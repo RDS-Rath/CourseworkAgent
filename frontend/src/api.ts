@@ -8,11 +8,13 @@ export type Assignment = {
   size: number;
   createdAt: string;
   status: "pending" | "uploaded";
+  university?: string;
 };
 type Draft = Omit<Assignment, "createdAt" | "status">;
 type Ticket = { url: string; fields: Record<string, string> };
 export type Brief = {
   sha256: string | null;
+  context?: { title: string; module: string; university?: string };
   lineCount: number;
   truncated: boolean;
   findings: {
@@ -35,25 +37,32 @@ const examples = [
     "COM2048 · Algorithms",
     "sorting-brief.md",
     200,
+    "Example University",
   ],
   [
     "Neural network classifier",
     "COM3013 · Machine learning",
     "classifier.zip",
     3198832,
+    "Example University",
   ],
-  ["Library database design", "COM1025 · Databases", "schema.docx", 123077],
+  ["Library database design", "COM1025 · Databases", "schema.docx", 123077, ""],
 ] as const;
 
 function demoWorkspace(): Workspace {
   const key = "courseworkagent.demo.v1";
   function read(): Assignment[] {
     const saved = localStorage.getItem(key);
-    if (saved) return JSON.parse(saved);
-    return examples.map(([title, module, filename, size], i) => ({
+    if (saved)
+      return (JSON.parse(saved) as Assignment[]).map((a) => ({
+        ...a,
+        university: a.university ?? "",
+      }));
+    return examples.map(([title, module, filename, size, university], i) => ({
       id: "sample-" + i,
       title,
       module,
+      university,
       filename,
       size,
       status: "uploaded",
@@ -65,7 +74,13 @@ function demoWorkspace(): Workspace {
     async brief(id) {
       if (id !== "sample-0")
         throw Error("Choose the sorting example for a sample brief.");
+      const sample = read().find((a) => a.id === id);
       return {
+        context: sample && {
+          title: sample.title,
+          module: sample.module,
+          university: sample.university ?? "",
+        },
         sha256: null,
         lineCount: 8,
         truncated: false,

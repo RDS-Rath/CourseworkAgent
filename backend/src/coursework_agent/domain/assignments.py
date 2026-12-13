@@ -24,15 +24,20 @@ class Assignment:
     size: int
     createdAt: str
     status: Status
+    university: str = ""
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
 
+    def context(self) -> dict[str, str]:
+        return {"title": self.title, "module": self.module, "university": self.university}
+
     def same_request(self, other: Assignment) -> bool:
-        return (self.id, self.title, self.module, self.filename, self.size) == (
+        return (self.id, self.title, self.module, self.university, self.filename, self.size) == (
             other.id,
             other.title,
             other.module,
+            other.university,
             other.filename,
             other.size,
         )
@@ -58,6 +63,15 @@ def _text(payload: dict[str, Any], name: str, limit: int = MAX_TEXT_LENGTH) -> s
     if any(ord(c) < 32 or ord(c) == 127 for c in value):
         raise ValidationError(f"{name} contains control characters")
     return value
+
+
+def _optional_text(payload: dict[str, Any], name: str) -> str:
+    if payload.get(name) is None:
+        return ""
+    value = payload[name]
+    if not isinstance(value, str):
+        raise ValidationError(f"{name} must be a string")
+    return _text(payload, name) if value.strip() else ""
 
 
 def _filename(payload: dict[str, Any]) -> str:
@@ -91,4 +105,5 @@ def new_assignment(payload: object) -> Assignment:
         size=size,
         createdAt=datetime.now(UTC).isoformat(timespec="milliseconds").replace("+00:00", "Z"),
         status="pending",
+        university=_optional_text(payload, "university"),
     )

@@ -18,6 +18,7 @@ def _to_assignment(item: dict[str, Any]) -> Assignment:
         size=int(item["size"]),
         createdAt=item["createdAt"],
         status=item["status"],
+        university=item.get("university", ""),
     )
 
 
@@ -46,7 +47,7 @@ class DynamoAssignmentRepository:
     def create(self, owner: str, assignment: Assignment) -> bool:
         try:
             self._table.put_item(
-                Item={"owner": owner, **assignment.to_dict()},
+                Item={"owner": owner, **{k: v for k, v in assignment.to_dict().items() if k != "university" or v}},
                 ConditionExpression="attribute_not_exists(#id)",
                 ExpressionAttributeNames={"#id": "id"},
             )

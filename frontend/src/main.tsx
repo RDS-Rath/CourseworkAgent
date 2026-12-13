@@ -51,6 +51,7 @@ function Upload({
   const [file, setFile] = useState<File>();
   const [title, setTitle] = useState(retry?.title ?? "");
   const [module, setModule] = useState(retry?.module ?? "");
+  const [university, setUniversity] = useState(retry?.university ?? "");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [drag, setDrag] = useState(false);
@@ -90,6 +91,7 @@ function Upload({
     const signature = JSON.stringify([
       title.trim(),
       module.trim(),
+      university.trim(),
       file.name,
       file.size,
     ]);
@@ -103,6 +105,7 @@ function Upload({
           id: id.current,
           title: title.trim(),
           module: module.trim(),
+          ...(university.trim() ? { university: university.trim() } : {}),
           filename: file.name,
           size: file.size,
         },
@@ -111,6 +114,7 @@ function Upload({
       setFile(undefined);
       setTitle("");
       setModule("");
+      setUniversity("");
       id.current = crypto.randomUUID();
       onChange(item);
       clear();
@@ -150,6 +154,16 @@ function Upload({
             disabled={!!retry}
             onChange={(e) => setModule(e.target.value)}
             placeholder="Module name or code"
+          />
+        </label>
+        <label>
+          University (optional)
+          <input
+            maxLength={200}
+            value={university}
+            disabled={!!retry}
+            onChange={(e) => setUniversity(e.target.value)}
+            placeholder="e.g. Example University"
           />
         </label>
         <label
@@ -235,7 +249,7 @@ function Dashboard({ api }: { api: Workspace }) {
   const visible = items.filter(
     (a) =>
       (filter === "all" || a.status === filter) &&
-      [a.title, a.module, a.filename]
+      [a.title, a.module, a.university ?? "", a.filename]
         .join(" ")
         .toLowerCase()
         .includes(query.trim().toLowerCase()),
@@ -308,7 +322,10 @@ function Dashboard({ api }: { api: Workspace }) {
                       </span>
                       <span className="name">
                         <strong>{a.title}</strong>
-                        <small>{a.module}</small>
+                        <small>
+                          {a.module}
+                          {a.university ? " · " + a.university : ""}
+                        </small>
                       </span>
                       <span className={a.status}>
                         {a.status === "uploaded" ? (
