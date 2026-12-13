@@ -11,10 +11,21 @@ export type Assignment = {
 };
 type Draft = Omit<Assignment, "createdAt" | "status">;
 type Ticket = { url: string; fields: Record<string, string> };
+export type Brief = {
+  sha256: string | null;
+  lineCount: number;
+  truncated: boolean;
+  findings: {
+    kind: "deadline" | "constraint" | "assessment" | "deliverable";
+    line: number;
+    text: string;
+  }[];
+};
 export interface Workspace {
   demo: boolean;
   signOut?: () => Promise<void>;
   list(): Promise<Assignment[]>;
+  brief(id: string): Promise<Brief>;
   upload(draft: Draft, file: File): Promise<Assignment>;
 }
 
@@ -22,8 +33,8 @@ const examples = [
   [
     "Sorting algorithm analysis",
     "COM2048 · Algorithms",
-    "sorting-brief.pdf",
-    218412,
+    "sorting-brief.md",
+    200,
   ],
   [
     "Neural network classifier",
@@ -51,6 +62,37 @@ function demoWorkspace(): Workspace {
   }
   return {
     demo: true,
+    async brief(id) {
+      if (id !== "sample-0")
+        throw Error("Choose the sorting example for a sample brief.");
+      return {
+        sha256: null,
+        lineCount: 8,
+        truncated: false,
+        findings: [
+          {
+            kind: "deadline",
+            line: 2,
+            text: "Deadline: 15 January 2027 at 16:00 GMT.",
+          },
+          {
+            kind: "deliverable",
+            line: 4,
+            text: "Submit a Python file and a benchmark report.",
+          },
+          {
+            kind: "constraint",
+            line: 5,
+            text: "You must not call built-in sorting functions.",
+          },
+          {
+            kind: "assessment",
+            line: 8,
+            text: "Correctness 40%, experiments 30%, discussion 30%.",
+          },
+        ],
+      };
+    },
     async list() {
       return read();
     },
@@ -135,6 +177,7 @@ export async function connect(): Promise<
     (await request<{ assignment: Assignment }>("/" + id)).assignment;
   return {
     demo: false,
+    brief: (id) => request<Brief>("/" + id + "/brief"),
     async signOut() {
       await manager.removeUser();
       location.assign(

@@ -2,6 +2,10 @@
 
 The first milestone is a browser workspace for coursework briefs. Users sign in, create an assignment, upload one file and reopen the dashboard to check receipt. The dashboard supports search, status filters and retries. Uploaded means S3 reported the expected byte count. Content analysis, agent execution, RAG and verification are future milestones in [ROADMAP.md](ROADMAP.md).
 
+## Review a brief
+
+Expand an uploaded assignment and choose **Review requirements**. The authenticated API reads UTF-8 TXT or Markdown files up to 256 KiB on demand. It returns rule-based matches for deadlines, deliverables, constraints and assessment weights with line numbers and a SHA-256 fingerprint. Review the original for missed instructions. The response marks truncation at 80 matches or 500 characters per quote. PDF, DOCX and ZIP support currently covers upload only.
+
 ## Try the dashboard
 
 For development, use Node 24 and npm 11. From the repository root in PowerShell run
@@ -12,7 +16,7 @@ $env:VITE_DEMO = "true"
 npm run dev --prefix frontend
 ```
 
-Open the loopback URL printed by Vite. Demo mode starts with synthetic records and stores assignment metadata in browser local storage. File bytes stay on the device. Use a fresh shell for the production build or explicitly set VITE_DEMO to false.
+Open the loopback URL printed by Vite. Expand **Sorting algorithm analysis** and select **Review sample requirements** to view a synthetic example. Demo mode stores assignment metadata in browser local storage. File bytes stay on the device. Use a fresh shell for the production build or explicitly set VITE_DEMO to false.
 
 ## Check the API
 

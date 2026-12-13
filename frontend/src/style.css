@@ -274,6 +274,24 @@ label input {
 .primary:hover {
   background: #0e533f;
 }
+.review h3 {
+  color: #182923;
+  margin: 18px 0 0;
+}
+.finding {
+  border-left: 3px solid #8bbaa9;
+  margin: 13px 0;
+  padding-left: 12px;
+  color: #182923;
+  white-space: pre-wrap;
+}
+.finding b {
+  color: var(--green);
+  text-transform: capitalize;
+}
+.review summary {
+  cursor: pointer;
+}
 .empty {
   padding: 45px 20px;
   text-align: center;

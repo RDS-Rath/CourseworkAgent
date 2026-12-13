@@ -14,6 +14,7 @@ import {
   X,
 } from "lucide-react";
 import { connect, type Assignment, type Workspace } from "./api";
+import { BriefReview } from "./BriefReview";
 import "./style.css";
 
 const root = createRoot(document.getElementById("root")!);
@@ -337,10 +338,7 @@ function Dashboard({ api }: { api: Workspace }) {
                             Resume upload
                           </button>
                         ) : (
-                          <p>
-                            {api.demo ? "Simulated upload." : "File received."}{" "}
-                            Analysis has yet to run.
-                          </p>
+                          <BriefReview api={api} item={a} />
                         )}
                       </div>
                     )}
