@@ -18,6 +18,10 @@ Follow DESIGN.md and ROADMAP.md. Keep Python domain logic independent of AWS SDK
 
 ## Git workflow
 
+For both Devin and Codex, publish one independently reviewable change at a time. Assign a single publisher per branch. Check the diff, run the relevant checks, commit just that change, then push that branch immediately. Verify the remote tip matches the new commit before starting the next change. If a push or check fails, resolve it before continuing. At each handoff include the last confirmed remote SHA and check results.
+
+Use separate pull requests for changes that can ship independently. Preserve individual commits when merging dependent changes. For a regression, branch from the affected tip, revert the faulty commit, check the affected paths and publish the fix for review. Preserve shared history. Track any database or infrastructure rollback separately because a Git revert alone cannot restore deployed data.
+
 Keep main ready to deploy. Start each scoped change from current main on a feature branch such as feature/aws-upload. Keep related changes together in small commits and review the diff before opening a pull request into main. Include the scope, checks performed and deployment impact in the PR. Merge through the PR after review. Do not commit directly to main or include local environments, credentials, coursework uploads or generated build output.
 
 When Devin hands work to Codex, continue on the same feature branch. Record its name and whether changes are committed. If the worktree contains unrelated edits, preserve them and use a separate checkout for the new task.
