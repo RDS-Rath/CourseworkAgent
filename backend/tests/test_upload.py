@@ -81,6 +81,44 @@ class UploadFlow(unittest.TestCase):
         self.s3.delete_object(Bucket="test-briefs", Key=key)
         self.call(409, path)
 
+    def test_university_is_optional_persisted_and_tenant_scoped(self):
+        draft = dict(self.draft, filename="brief.md", size=5, university="  Example University  ")
+        created = self.call(201, data=draft)
+        self.assertEqual(created["assignment"]["university"], "Example University")
+        self.call(200, data=draft)
+        self.call(409, data=dict(draft, university="Other University"))
+        self.call(409, data={k: v for k, v in draft.items() if k != "university"})
+        self.assertEqual(self.call(200, self.path)["assignment"]["university"], "Example University")
+        self.assertEqual(self.call(200)["assignments"][0]["university"], "Example University")
+        self.assertEqual(self.call(200, owner="bob")["assignments"], [])
+        self.call(404, self.path, owner="bob")
+        self.s3.put_object(Bucket="test-briefs", Key=created["upload"]["fields"]["key"], Body=b"Hello")
+        brief = self.call(200, self.path + "/brief")
+        self.assertEqual(brief["context"], {"title": "Algorithms", "module": "CS", "university": "Example University"})
+        self.call(404, self.path + "/brief", owner="bob")
+
+    def test_university_absent_or_blank_is_empty(self):
+        for value in (None, "", "   "):
+            draft = dict(self.draft, id=str(uuid.uuid4()), university=value)
+            self.assertEqual(self.call(201, data=draft)["assignment"]["university"], "")
+        self.assertEqual(self.call(201, data=dict(self.draft))["assignment"]["university"], "")
+
+    def test_legacy_record_without_university(self):
+        legacy = dict(owner="alice", id=self.draft["id"], title="Old", module="CS", filename="old.md",
+                      size=5, createdAt="2026-01-01T00:00:00.000Z", status="pending")
+        boto3.resource("dynamodb", region_name="eu-west-2").Table("assignments").put_item(Item=legacy)
+        self.assertEqual(self.call(200, self.path)["assignment"]["university"], "")
+        self.assertEqual(self.call(200)["assignments"][0]["university"], "")
+        self.call(200, data=dict(self.draft, title="Old", filename="old.md", size=5))
+        self.s3.put_object(Bucket="test-briefs", Key="uploads/alice" + self.path, Body=b"Hello")
+        brief = self.call(200, self.path + "/brief")
+        self.assertEqual(brief["context"], {"title": "Old", "module": "CS", "university": ""})
+
+    def test_invalid_university(self):
+        for invalid in (5, ["x"], "x" * 201, "Bad\x00name"):
+            self.call(400, data=dict(self.draft, university=invalid))
+        self.assertEqual(self.call(200)["assignments"], [])
+
     def test_invalid_requests(self):
         self.call(401, client="other")
         for invalid in ({"size": 0}, {"size": 10485761}, {"filename": "file.exe"}, {"filename": "../file.txt"}):

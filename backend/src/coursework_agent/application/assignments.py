@@ -24,7 +24,8 @@ class AssignmentService:
         if (assignment.size > MAX_BRIEF_BYTES
                 or assignment.filename.rsplit(".", 1)[-1].lower() not in SUPPORTED_EXTENSIONS):
             raise ValidationError("Use a UTF-8 TXT or Markdown brief up to 256 KiB.")
-        return extract_brief(assignment.filename, self._storage.read_upload(owner, assignment))
+        brief = extract_brief(assignment.filename, self._storage.read_upload(owner, assignment))
+        return {**brief, "context": assignment.context()}
 
     def create_assignment(self, owner: str, payload: object) -> tuple[Assignment, dict[str, Any], bool]:
         """Return (assignment, upload, created). Replays of an identical request are idempotent."""

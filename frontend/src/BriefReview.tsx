@@ -59,6 +59,12 @@ export function BriefReview({
       {brief && (
         <>
           <h3>{api.demo ? "Sample requirements" : "Possible requirements"}</h3>
+          {brief.context && (
+            <p>
+              {brief.context.title} · {brief.context.module}
+              {brief.context.university ? " · " + brief.context.university : ""}
+            </p>
+          )}
           <p>
             {brief.findings.length
               ? "Check these matches against the original brief."
