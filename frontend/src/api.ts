@@ -12,7 +12,26 @@ export type Assignment = {
 };
 type Draft = Omit<Assignment, "createdAt" | "status">;
 type Ticket = { url: string; fields: Record<string, string> };
+export type ReviewRole = {
+  role: string;
+  title: string;
+  mode: "rule-based";
+  status: "ok" | "failed";
+  summary: string;
+  items: { label: string; line: number | null; text: string }[];
+  missing: string[];
+  nextSteps: string[];
+  grade?: { status: "ungraded"; reason: string; score: null };
+};
+export type Review = {
+  mode: "rule-based";
+  label: string;
+  context: { title: string; module: string; university?: string };
+  roles: ReviewRole[];
+  grader: ReviewRole;
+};
 export type Brief = {
+  review?: Review;
   sha256: string | null;
   context?: { title: string; module: string; university?: string };
   lineCount: number;
@@ -75,7 +94,91 @@ function demoWorkspace(): Workspace {
       if (id !== "sample-0")
         throw Error("Choose the sorting example for a sample brief.");
       const sample = read().find((a) => a.id === id);
+      const context = {
+        title: sample?.title ?? "Sorting algorithm analysis",
+        module: sample?.module ?? "COM2048 · Algorithms",
+        university: sample?.university ?? "",
+      };
+      const label =
+        `"${context.title}" · ${context.module}` +
+        (context.university ? " · " + context.university : "");
+      const item = (name: string, line: number, text: string) => ({
+        label: name,
+        line,
+        text,
+      });
+      const deadline = item(
+        "Deadline",
+        2,
+        "Deadline: 15 January 2027 at 16:00 GMT.",
+      );
+      const deliverable = item(
+        "Deliverable",
+        4,
+        "Submit a Python file and a benchmark report.",
+      );
+      const constraint = item(
+        "Constraint",
+        5,
+        "You must not call built-in sorting functions.",
+      );
+      const rubric = item(
+        "Assessment",
+        8,
+        "Correctness 40%, experiments 30%, discussion 30%.",
+      );
+      const role = {
+        mode: "rule-based" as const,
+        status: "ok" as const,
+        missing: [],
+      };
+      const review: Review = {
+        mode: "rule-based",
+        label: "Rule-based review. No AI model was used and nothing is scored.",
+        context,
+        roles: [
+          {
+            ...role,
+            role: "requirements",
+            title: "Requirements and planning",
+            summary: `Found 3 possible requirements in ${label}.`,
+            items: [deadline, deliverable, constraint],
+            nextSteps: [
+              "Record the deadline from line 2.",
+              "Plan a task for the deliverable on line 4.",
+              "Check 1 constraint before starting work.",
+            ],
+          },
+          {
+            ...role,
+            role: "assessment",
+            title: "Assessment and rubric",
+            summary: `Found 1 assessment match in ${label}.`,
+            items: [rubric],
+            nextSteps: ["Map each weight to a deliverable before planning marks."],
+          },
+        ],
+        grader: {
+          ...role,
+          role: "grader",
+          title: "Evidence check",
+          summary:
+            "Ungraded: no submission was provided, so no score or marks are given. Evidence found for 3 of 3 checks.",
+          items: [
+            { ...deadline, label: "Deadline evidence" },
+            { ...deliverable, label: "Deliverable evidence" },
+            { ...rubric, label: "Rubric evidence" },
+          ],
+          nextSteps: ["Grading needs a submission. None was provided."],
+          grade: {
+            status: "ungraded",
+            reason: "No submission provided",
+            score: null,
+          },
+        },
+      };
       return {
+        review,
         context: sample && {
           title: sample.title,
           module: sample.module,

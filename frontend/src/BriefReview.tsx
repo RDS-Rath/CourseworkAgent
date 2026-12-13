@@ -81,6 +81,62 @@ export function BriefReview({
               <div>{f.text}</div>
             </div>
           ))}
+          {brief.review && (
+            <section className="roles" aria-label="Rule-based review">
+              <h3>Rule-based review</h3>
+              <p>
+                <b>{brief.review.label}</b>
+                {api.demo && " This is synthetic sample data."}
+              </p>
+              {[...brief.review.roles, brief.review.grader].map((r) => (
+                <div className="role" key={r.role}>
+                  <h4>{r.title}</h4>
+                  <p>{r.summary}</p>
+                  {r.status === "failed" && (
+                    <p role="alert">This check failed and was skipped.</p>
+                  )}
+                  {r.grade && (
+                    <p>
+                      <b>Status: {r.grade.status}</b> · {r.grade.reason}
+                    </p>
+                  )}
+                  {r.items.map((it, i) => (
+                    <div className="finding" key={i + ":" + it.label}>
+                      <small>
+                        <b>{it.label}</b>
+                        {it.line ? " · Line " + it.line : ""}
+                      </small>
+                      <div>{it.text}</div>
+                    </div>
+                  ))}
+                  {r.missing.length > 0 && (
+                    <>
+                      <small>
+                        <b>Missing or unclear</b>
+                      </small>
+                      <ul>
+                        {r.missing.map((m) => (
+                          <li key={m}>{m}</li>
+                        ))}
+                      </ul>
+                    </>
+                  )}
+                  {r.nextSteps.length > 0 && (
+                    <>
+                      <small>
+                        <b>Next steps</b>
+                      </small>
+                      <ul>
+                        {r.nextSteps.map((s) => (
+                          <li key={s}>{s}</li>
+                        ))}
+                      </ul>
+                    </>
+                  )}
+                </div>
+              ))}
+            </section>
+          )}
           {brief.sha256 && (
             <details>
               <summary>Source details</summary>

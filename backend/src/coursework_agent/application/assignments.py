@@ -4,15 +4,23 @@ from typing import Any
 
 from coursework_agent.application.errors import ConflictError, NotFoundError
 from coursework_agent.application.ports import AssignmentRepository, UploadStorage
+from coursework_agent.application.review import ReviewOrchestrator
+from coursework_agent.domain.review import ReviewRequest
 from coursework_agent.domain.assignments import Assignment, is_valid_assignment_id, new_assignment
 from coursework_agent.domain.brief import MAX_BRIEF_BYTES, SUPPORTED_EXTENSIONS, extract_brief
 from coursework_agent.domain.errors import ValidationError
 
 
 class AssignmentService:
-    def __init__(self, repository: AssignmentRepository, storage: UploadStorage) -> None:
+    def __init__(
+        self,
+        repository: AssignmentRepository,
+        storage: UploadStorage,
+        reviewer: ReviewOrchestrator | None = None,
+    ) -> None:
         self._repository = repository
         self._storage = storage
+        self._reviewer = reviewer or ReviewOrchestrator()
 
     def list_assignments(self, owner: str) -> list[Assignment]:
         return sorted(self._repository.list(owner), key=lambda a: (a.createdAt, a.id))
@@ -25,7 +33,15 @@ class AssignmentService:
                 or assignment.filename.rsplit(".", 1)[-1].lower() not in SUPPORTED_EXTENSIONS):
             raise ValidationError("Use a UTF-8 TXT, Markdown or HTML brief up to 256 KiB.")
         brief = extract_brief(assignment.filename, self._storage.read_upload(owner, assignment))
-        return {**brief, "context": assignment.context()}
+        request = ReviewRequest(
+            title=assignment.title,
+            module=assignment.module,
+            university=assignment.university,
+            findings=tuple(brief["findings"]),
+            line_count=brief["lineCount"],
+            truncated=brief["truncated"],
+        )
+        return {**brief, "context": assignment.context(), "review": self._reviewer.review(request)}
 
     def create_assignment(self, owner: str, payload: object) -> tuple[Assignment, dict[str, Any], bool]:
         """Return (assignment, upload, created). Replays of an identical request are idempotent."""

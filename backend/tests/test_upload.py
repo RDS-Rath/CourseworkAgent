@@ -78,6 +78,13 @@ class UploadFlow(unittest.TestCase):
         self.assertEqual(result["findings"][0], {
             "kind": "deadline", "line": 3, "text": "Submit a report by Friday."
         })
+        review = result["review"]
+        self.assertEqual(review["mode"], "rule-based")
+        self.assertEqual(review["context"]["title"], "Algorithms")
+        self.assertEqual([r["role"] for r in review["roles"]], ["requirements", "assessment"])
+        self.assertIn('"Algorithms" · CS', review["roles"][0]["summary"])
+        self.assertIn("No rubric weights or marks found.", review["roles"][1]["missing"])
+        self.assertEqual(review["grader"]["grade"], {"status": "ungraded", "reason": "No submission provided", "score": None})
         self.s3.delete_object(Bucket="test-briefs", Key=key)
         self.call(409, path)
 

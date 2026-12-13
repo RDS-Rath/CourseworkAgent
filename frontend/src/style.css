@@ -289,6 +289,24 @@ label input {
   color: var(--green);
   text-transform: capitalize;
 }
+.roles {
+  margin-top: 22px;
+  border-top: 1px solid #d5e0db;
+}
+.role {
+  margin: 14px 0;
+  padding: 10px 14px;
+  background: #f4f8f6;
+  border-radius: 8px;
+}
+.role h4 {
+  margin: 0 0 4px;
+  color: #182923;
+}
+.role ul {
+  margin: 4px 0 8px;
+  padding-left: 20px;
+}
 .review summary {
   cursor: pointer;
 }
