@@ -88,3 +88,19 @@ Check sign-in from the CloudFront address. Upload a small PDF, DOCX, TXT, MD, HT
 ## Cleanup
 
 Export any needed assignments and account data before retiring the stack. Empty only the two buckets created by this stack after confirming their names in Terraform state. Review `terraform -chdir=infra plan -destroy` and use `terraform -chdir=infra destroy` when ready to retire the deployment. This also removes the user pool and assignment table.
+
+
+## Answer questions and request a second review
+
+Build the frontend first. Keep the brief, original results and all subsequent reviews in a private location excluded from Git. The local viewer serves one selected run on a random loopback URL. It never serves the containing directory. To use it from the repository root in PowerShell, set $results and $brief to the respective file paths and run
+
+```powershell
+$env:PYTHONPATH = "backend/src"
+& ./.venv/Scripts/python.exe backend/review_server.py --results $results --brief $brief
+```
+
+Without a provider flag the viewer works offline. **Questions** separates feedback on criteria from requests for specific missing text. Reply to the questions you can verify. Draft answers appear immediately in **Drafts**. **Save replies** exports a private file bound to this version. Use **Resume from file** to load it again. The original assessment still applies to the original drafts.
+
+For an explicitly authorised local session add either `--enable-codex-review` (signed-in Codex CLI) or `--enable-hosted-review` (configured HTTPS provider). These are local development options. Open the printed address, choose **Revise and reassess** and confirm to send the brief, drafts and replies to the selected provider. This uses three calls and can consume quota or incur charges. The server preserves the plan, checks the source fingerprint and creates a new review file next to the original. Only runs with full source coverage support revisions. Keep the address private and stop the process when done.
+
+For a standalone offline copy use `--results $results --export $output` with a new HTML filename. This file contains the private work and brief excerpts. Keep it private. It cannot run live agents.

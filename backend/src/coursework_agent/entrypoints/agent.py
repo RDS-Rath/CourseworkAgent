@@ -15,6 +15,7 @@ from coursework_agent.application.grants import KNOWLEDGE_TOOLS, MAX_TTL_SECONDS
 from coursework_agent.application.knowledge import KnowledgeService
 from coursework_agent.application.mcp import McpSession
 from coursework_agent.application.ports import CompletionProvider
+from coursework_agent.application.replies import Revision
 from coursework_agent.domain.errors import DomainError
 
 _OWNER = "local-run"
@@ -42,7 +43,9 @@ def run_hosted_generation(
     return run_generation(provider, filename, content)
 
 
-def run_generation(provider: CompletionProvider, filename: str, content: bytes) -> dict[str, Any]:
+def run_generation(
+    provider: CompletionProvider, filename: str, content: bytes, *, revision: Revision | None = None,
+) -> dict[str, Any]:
     """Run planner, author, critic, reviser and grader over one brief.
 
     Returns {"status": "complete" | "incomplete" | "failed", "artifacts": {...}, "trace": {...}} and, on failure,
@@ -61,6 +64,6 @@ def run_generation(provider: CompletionProvider, filename: str, content: bytes) 
     except DomainError as error:
         trace = {"runId": run_id, "sourceSha256": None, "providerCalls": [], "toolCalls": [], "warnings": []}
         return {"status": "failed", "error": f"{type(error).__name__}: {error}"[:300], "artifacts": {}, "trace": trace}
-    result = GenerationPipeline(provider, client, summary).run(filename, content)
+    result = GenerationPipeline(provider, client, summary, revision=revision).run(filename, content)
     result["trace"]["runId"] = run_id
     return result

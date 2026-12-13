@@ -307,15 +307,31 @@ function Report({ run, onReset }: { run: Run; onReset?: () => void }) {
     )
       return;
     setBusy(true);
-    notify("Review in progress. Keep this page open.");
+    notify(
+      "The critic, writer and grader are reviewing your answers. This can take several minutes. Keep this tab open.",
+    );
     try {
       const res = await fetch(location.pathname, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(packet),
+        headers: {
+          "Content-Type": "application/json",
+          "X-Review-Action": "reassess",
+        },
+        body: JSON.stringify({
+          ...packet,
+          responses: packet.responses.map(({ id, answer }) => ({ id, answer })),
+        }),
         redirect: "error",
         cache: "no-store",
       });
+      if (res.status === 409) {
+        notify("A review is already in progress.");
+        return;
+      }
+      if (res.status === 400) {
+        notify("Check the version and try a smaller batch of replies.");
+        return;
+      }
       if (!res.ok) throw Error();
       const result = parseRunText(await res.text());
       if (
@@ -324,6 +340,7 @@ function Report({ run, onReset }: { run: Run; onReset?: () => void }) {
         result.trace.sourceSha256 !== run.trace.sourceSha256
       )
         throw Error();
+      window.scrollTo(0, 0);
       setUpdated(result);
       notify("");
     } catch {
@@ -409,6 +426,7 @@ function Report({ run, onReset }: { run: Run; onReset?: () => void }) {
           previous draft. Save your answers before closing.
         </p>
       )}
+      {busy && tab !== "questions" && <p role="status">{message}</p>}
       <div className="rs-panel">
         {tab === "overview" && (
           <>
@@ -523,7 +541,7 @@ function Report({ run, onReset }: { run: Run; onReset?: () => void }) {
               </label>
               <div className="guide-message">
                 <small>{current.document ? "WRITING AGENT" : "REVIEWER"}</small>
-                <h2>{current.section}</h2>
+                <h2>{plain(current.section)}</h2>
                 <p>{current.prompt}</p>
               </div>
               <label htmlFor="reply">
@@ -1110,7 +1128,7 @@ function Sources({ run }: { run: Run }) {
         <h2>Review steps</h2>
         <p>
           {trace.providerCalls.map((c) => c.role).join(" → ") ||
-            "No agent calls recorded"}
+            "Review history is kept in the original run file."}
         </p>
       </section>
     </div>

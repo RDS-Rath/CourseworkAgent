@@ -28,7 +28,8 @@ export function questions(run: Run): Reply[] {
         id: "criterion-" + v.id,
         section: v.criterion,
         prompt:
-          v.comment || "What evidence can you provide for this requirement?",
+          plain(v.comment) ||
+          "What evidence can you provide for this requirement?",
       });
     }
   for (const d of run.deliverables) {
