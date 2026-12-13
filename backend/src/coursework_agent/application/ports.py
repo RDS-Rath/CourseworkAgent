@@ -28,3 +28,6 @@ class UploadStorage(Protocol):
 
     def object_size(self, owner: str, assignment_id: str) -> int | None:
         """Return stored object size or None if absent."""
+
+    def read_upload(self, owner: str, assignment: Assignment) -> bytes:
+        """Read exactly the number of bytes declared at intake."""

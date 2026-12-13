@@ -7,6 +7,7 @@ from botocore.config import Config
 from botocore.exceptions import ClientError
 
 from coursework_agent.domain.assignments import Assignment
+from coursework_agent.application.errors import ConflictError
 
 UPLOAD_EXPIRES_SECONDS = 300
 
@@ -43,3 +44,20 @@ class S3UploadStorage:
                 return None
             raise
         return int(head["ContentLength"])
+
+    def read_upload(self, owner: str, assignment: Assignment) -> bytes:
+        try:
+            response = self._client.get_object(
+                Bucket=self._bucket, Key=object_key(owner, assignment.id)
+            )
+        except ClientError as error:
+            if error.response["Error"]["Code"] == "NoSuchKey":
+                raise ConflictError("The source file is no longer available.") from error
+            raise
+        body = response["Body"]
+        try:
+            if response["ContentLength"] != assignment.size:
+                raise ConflictError("The source size has changed. Upload the brief again.")
+            return body.read()
+        finally:
+            body.close()

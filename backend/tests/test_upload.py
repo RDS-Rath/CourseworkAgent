@@ -65,6 +65,22 @@ class UploadFlow(unittest.TestCase):
         self.assertEqual(self.call(200)["assignments"][0]["status"], "uploaded")
         self.call(409, data=self.draft)
 
+    def test_brief_access_requires_ownership_and_upload(self):
+        content = b"Scope\r\n\r\nSubmit a report by Friday."
+        draft = dict(self.draft, filename="brief.md", size=len(content))
+        key = self.call(201, data=draft)["upload"]["fields"]["key"]
+        path = self.path + "/brief"
+        self.call(409, path)
+        self.s3.put_object(Bucket="test-briefs", Key=key, Body=content)
+        self.call(404, path, owner="bob")
+        result = self.call(200, path)
+        self.assertEqual(result["lineCount"], 3)
+        self.assertEqual(result["findings"][0], {
+            "kind": "deadline", "line": 3, "text": "Submit a report by Friday."
+        })
+        self.s3.delete_object(Bucket="test-briefs", Key=key)
+        self.call(409, path)
+
     def test_invalid_requests(self):
         self.call(401, client="other")
         for invalid in ({"size": 0}, {"size": 10485761}, {"filename": "file.exe"}, {"filename": "../file.txt"}):

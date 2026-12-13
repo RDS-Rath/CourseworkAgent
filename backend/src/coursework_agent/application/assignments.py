@@ -5,6 +5,8 @@ from typing import Any
 from coursework_agent.application.errors import ConflictError, NotFoundError
 from coursework_agent.application.ports import AssignmentRepository, UploadStorage
 from coursework_agent.domain.assignments import Assignment, is_valid_assignment_id, new_assignment
+from coursework_agent.domain.brief import MAX_BRIEF_BYTES, SUPPORTED_EXTENSIONS, extract_brief
+from coursework_agent.domain.errors import ValidationError
 
 
 class AssignmentService:
@@ -14,6 +16,15 @@ class AssignmentService:
 
     def list_assignments(self, owner: str) -> list[Assignment]:
         return sorted(self._repository.list(owner), key=lambda a: (a.createdAt, a.id))
+
+    def get_brief(self, owner: str, assignment_id: str) -> dict[str, Any]:
+        assignment = self.get_assignment(owner, assignment_id)
+        if assignment.status != "uploaded":
+            raise ConflictError("Finish uploading the brief before reviewing requirements.")
+        if (assignment.size > MAX_BRIEF_BYTES
+                or assignment.filename.rsplit(".", 1)[-1].lower() not in SUPPORTED_EXTENSIONS):
+            raise ValidationError("Use a UTF-8 TXT or Markdown brief up to 256 KiB.")
+        return extract_brief(assignment.filename, self._storage.read_upload(owner, assignment))
 
     def create_assignment(self, owner: str, payload: object) -> tuple[Assignment, dict[str, Any], bool]:
         """Return (assignment, upload, created). Replays of an identical request are idempotent."""

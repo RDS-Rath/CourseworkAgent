@@ -21,7 +21,7 @@ logger = logging.getLogger()
 logger.setLevel(logging.INFO)
 
 MAX_BODY_BYTES = 16 * 1024
-_ITEM_PATH = re.compile(r"^/v1/assignments/([^/]+)$")
+_ITEM_PATH = re.compile(r"^/v1/assignments/([^/]+)(/brief)?$")
 
 
 class HttpError(Exception):
@@ -87,6 +87,8 @@ def _route(event: dict[str, Any]) -> dict[str, Any]:
     owner = verifier.verify(_bearer(event))
 
     if item:
+        if item.group(2):
+            return _response(200, service.get_brief(owner, item.group(1)))
         return _response(200, {"assignment": service.get_assignment(owner, item.group(1)).to_dict()})
     if method == "GET":
         return _response(200, {"assignments": [a.to_dict() for a in service.list_assignments(owner)]})
