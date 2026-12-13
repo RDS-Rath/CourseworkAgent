@@ -63,7 +63,7 @@ function Upload({
     setFile(undefined);
     if (
       files.length !== 1 ||
-      !/\.(pdf|docx|md|txt|zip)$/i.test(next.name) ||
+      !/\.(pdf|docx|md|txt|html?|zip)$/i.test(next.name) ||
       next.name.length > 255
     )
       return setError(
@@ -182,7 +182,7 @@ function Upload({
           <input
             type="file"
             aria-label="Choose brief"
-            accept=".pdf,.docx,.md,.txt,.zip"
+            accept=".pdf,.docx,.md,.txt,.html,.htm,.zip"
             onChange={(e) => {
               select(e.target.files);
               e.target.value = "";
@@ -193,7 +193,7 @@ function Upload({
           <small>
             {file
               ? size(file.size) + " · Choose another file"
-              : "PDF, DOCX, TXT, MD or ZIP · 10 MB max"}
+              : "PDF, DOCX, TXT, MD, HTML or ZIP · 10 MB max"}
           </small>
         </label>
         {error && <p role="alert">{error}</p>}

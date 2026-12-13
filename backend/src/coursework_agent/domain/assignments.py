@@ -8,7 +8,7 @@ from typing import Any, Literal
 from coursework_agent.domain.errors import ValidationError
 
 MAX_SIZE_BYTES = 10 * 1024 * 1024
-ALLOWED_EXTENSIONS = frozenset({"pdf", "docx", "txt", "md", "zip"})
+ALLOWED_EXTENSIONS = frozenset({"pdf", "docx", "txt", "md", "html", "htm", "zip"})
 MAX_TEXT_LENGTH = 200
 MAX_FILENAME_LENGTH = 255
 

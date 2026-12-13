@@ -23,7 +23,7 @@ class AssignmentService:
             raise ConflictError("Finish uploading the brief before reviewing requirements.")
         if (assignment.size > MAX_BRIEF_BYTES
                 or assignment.filename.rsplit(".", 1)[-1].lower() not in SUPPORTED_EXTENSIONS):
-            raise ValidationError("Use a UTF-8 TXT or Markdown brief up to 256 KiB.")
+            raise ValidationError("Use a UTF-8 TXT, Markdown or HTML brief up to 256 KiB.")
         brief = extract_brief(assignment.filename, self._storage.read_upload(owner, assignment))
         return {**brief, "context": assignment.context()}
 
