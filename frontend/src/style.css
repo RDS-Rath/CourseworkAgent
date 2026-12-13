@@ -656,10 +656,15 @@ button.rs-chip-link {
   background: #f3f8f6;
   text-overflow: ellipsis;
 }
-.rs-doc, .rs-deck, .rs-dlist {
+.rs-doc,
+.rs-deck,
+.rs-dlist {
   grid-template-columns: minmax(0, 1fr);
 }
-.rs-doc > *, .rs-deck > *, .rs-dlist, .rs-doc-head > * {
+.rs-doc > *,
+.rs-deck > *,
+.rs-dlist,
+.rs-doc-head > * {
   min-width: 0;
 }
 .rs-doc .md > :first-child {
@@ -943,35 +948,603 @@ button.rs-chip-link {
   }
 }
 
-.guided{max-width:1000px;margin:auto;overflow-wrap:anywhere}
-.guide-bar,.guide-task{display:flex;justify-content:space-between;align-items:center;gap:14px}
-.guide-bar{min-height:48px;margin:0 0 12px}
-.guided .rs-tabs{flex-wrap:wrap}
-.guided .rs-tabs button{padding:10px 13px}
-.guide-hero{padding:clamp(22px,4vw,42px);border-radius:20px;background:#123f36;color:white;margin-bottom:26px}
-.guide-hero small,.guide-message small{letter-spacing:.12em;font-weight:700;color:#a3e5c7}
-.guide-hero h1{font-size:clamp(28px,4vw,44px);letter-spacing:-.035em;margin:8px 0}
-.guide-hero p{color:#dfefe8;max-width:60ch}
-.guide-hero .rs-actions,.guide-chat .rs-actions{margin:20px 0 0;display:flex;flex-wrap:wrap;gap:10px}
-.guide-hero button.primary{background:#b8f3d1;color:#10392b}
-.guide-grid{display:grid;grid-template-columns:1.25fr 1fr;gap:26px}
-.guide-grid section,.guide-chat{background:white;border:1px solid var(--edge);border-radius:16px;padding:clamp(16px,3vw,28px);min-width:0}
-.guide-task{width:100%;white-space:normal;text-align:left;line-height:1.45;border:0;border-radius:0;border-top:1px solid var(--edge);padding:17px 0}
-.guide-task:hover{background:#eff8f3}
-.guide-task strong{flex:1;font-weight:550}
-.guide-task svg{flex-shrink:0}
-.guide-task small{display:block;color:#66756c;margin-top:4px;font-weight:400}
-.guided details{margin:14px 0}
-.guided summary{cursor:pointer;color:#11634e;font-weight:600}
-.guided details p,.guide-chat p{margin:12px 0;line-height:1.65}
-.guide-chat{max-width:740px;margin:auto}
-.guide-chat progress{accent-color:#14674d;width:37%}
-.guide-chat label{display:block;font-weight:600}
-.guide-chat textarea,.guide-chat select{font:inherit;font-weight:400;display:block;max-width:100%;width:100%;border:1px solid #b6c7be;border-radius:10px;background:#fff;color:inherit;padding:12px;margin:8px 0}
-.guide-chat textarea{min-height:150px;resize:vertical}
-.guide-message{background:#ecf6f0;border-radius:14px 14px 14px 0;padding:20px 24px;margin:24px 0}
-.guide-message small{color:#14674d}
-.guide-message h2{margin-top:8px}
-.guide-chat hr{margin:28px 0;border:0;border-top:1px solid var(--edge)}
-.guided .rs-note{margin:12px 0;white-space:normal}
-@media(max-width:760px){.guide-grid{grid-template-columns:1fr}.guided .rs-tabs button{padding:9px}.guide-task{flex-wrap:wrap}.guide-chat input{max-width:100%}}
+.guided {
+  max-width: 1000px;
+  margin: auto;
+  overflow-wrap: anywhere;
+}
+.guide-bar,
+.guide-task {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+}
+.guide-bar {
+  min-height: 48px;
+  margin: 0 0 12px;
+}
+.guided .rs-tabs {
+  flex-wrap: wrap;
+}
+.guided .rs-tabs button {
+  padding: 10px 13px;
+}
+.guide-hero {
+  padding: clamp(22px, 4vw, 42px);
+  border-radius: 20px;
+  background: #123f36;
+  color: white;
+  margin-bottom: 26px;
+}
+.guide-hero small,
+.guide-message small {
+  letter-spacing: 0.12em;
+  font-weight: 700;
+  color: #a3e5c7;
+}
+.guide-hero h1 {
+  font-size: clamp(28px, 4vw, 44px);
+  letter-spacing: -0.035em;
+  margin: 8px 0;
+}
+.guide-hero p {
+  color: #dfefe8;
+  max-width: 60ch;
+}
+.guide-hero .rs-actions,
+.guide-chat .rs-actions {
+  margin: 20px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.guide-hero button.primary {
+  background: #b8f3d1;
+  color: #10392b;
+}
+.guide-grid {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 26px;
+}
+.guide-grid section,
+.guide-chat {
+  background: white;
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+  padding: clamp(16px, 3vw, 28px);
+  min-width: 0;
+}
+.guide-task {
+  width: 100%;
+  white-space: normal;
+  text-align: left;
+  line-height: 1.45;
+  border: 0;
+  border-radius: 0;
+  border-top: 1px solid var(--edge);
+  padding: 17px 0;
+}
+.guide-task:hover {
+  background: #eff8f3;
+}
+.guide-task strong {
+  flex: 1;
+  font-weight: 550;
+}
+.guide-task svg {
+  flex-shrink: 0;
+}
+.guide-task small {
+  display: block;
+  color: #66756c;
+  margin-top: 4px;
+  font-weight: 400;
+}
+.guided details {
+  margin: 14px 0;
+}
+.guided summary {
+  cursor: pointer;
+  color: #11634e;
+  font-weight: 600;
+}
+.guided details p,
+.guide-chat p {
+  margin: 12px 0;
+  line-height: 1.65;
+}
+.guide-chat {
+  max-width: 740px;
+  margin: auto;
+}
+.guide-chat progress {
+  accent-color: #14674d;
+  width: 37%;
+}
+.guide-chat label {
+  display: block;
+  font-weight: 600;
+}
+.guide-chat textarea,
+.guide-chat select {
+  font: inherit;
+  font-weight: 400;
+  display: block;
+  max-width: 100%;
+  width: 100%;
+  border: 1px solid #b6c7be;
+  border-radius: 10px;
+  background: #fff;
+  color: inherit;
+  padding: 12px;
+  margin: 8px 0;
+}
+.guide-chat textarea {
+  min-height: 150px;
+  resize: vertical;
+}
+.guide-message {
+  background: #ecf6f0;
+  border-radius: 14px 14px 14px 0;
+  padding: 20px 24px;
+  margin: 24px 0;
+}
+.guide-message small {
+  color: #14674d;
+}
+.guide-message h2 {
+  margin-top: 8px;
+}
+.guide-chat hr {
+  margin: 28px 0;
+  border: 0;
+  border-top: 1px solid var(--edge);
+}
+.guided .rs-note {
+  margin: 12px 0;
+  white-space: normal;
+}
+@media (max-width: 760px) {
+  .guide-grid {
+    grid-template-columns: 1fr;
+  }
+  .guided .rs-tabs button {
+    padding: 9px;
+  }
+  .guide-task {
+    flex-wrap: wrap;
+  }
+  .guide-chat input {
+    max-width: 100%;
+  }
+}
+
+/* Review workspace */
+body:has(.guided) {
+  background:
+    radial-gradient(ellipse at 8% 0%, #e5f5ee, transparent 44rem), #f7f7f2;
+  color: #192e32;
+}
+body:has(.guided) header {
+  background: #ffffffda;
+}
+body:has(.guided) header > nav {
+  max-width: 1000px;
+  min-height: 66px;
+}
+body:has(.guided) .brand svg {
+  color: #087662;
+}
+main.rs:has(.guided) {
+  padding-top: 18px;
+}
+.guided {
+  --green: #096950;
+  --edge: #dae5df;
+  --shadow: 0 8px 30px #194b3810;
+  padding-bottom: 48px;
+}
+.guided button {
+  transition:
+    background-color 0.15s,
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+.guided button:focus-visible,
+.guided select:focus-visible {
+  outline: 3px solid #7881ec;
+}
+.workspace-name,
+.parent-link {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  color: var(--green);
+}
+.parent-link {
+  background: transparent;
+  border: 0;
+  padding-left: 0;
+}
+.guided .rs-tabs {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+  padding: 6px;
+  background: white;
+  border: 1px solid var(--edge);
+  box-shadow: var(--shadow);
+  border-radius: 18px;
+  overflow: visible;
+}
+.guided .rs-tabs button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 9px 4px;
+  gap: 7px;
+  border: 0;
+  border-radius: 12px;
+  color: #46605e;
+}
+.guided .rs-tabs button:hover {
+  background: #e7f5ee;
+}
+.guided .rs-tabs button.on {
+  color: white;
+  background: #16584f;
+  box-shadow: 0 3px 6px #11413724;
+}
+.guide-hero {
+  position: relative;
+  background:
+    radial-gradient(circle at 97% -45%, #51a59160 0 30%, transparent 30.2%),
+    linear-gradient(118deg, #133b3b, #185c58);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  padding-right: 245px;
+}
+.orbit {
+  position: absolute;
+  top: 50%;
+  right: 6%;
+  transform: translateY(-50%) rotate(-12deg);
+  width: 140px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: conic-gradient(#ccf58c var(--percent), #ffffff30 0);
+  display: grid;
+  place-items: center;
+  box-shadow: 0 0 0 15px #ffffff0b;
+}
+.orbit span {
+  display: grid;
+  place-items: center;
+  background: #164c47;
+  width: 82%;
+  height: 82%;
+  border-radius: 50%;
+  color: #d8fa98;
+}
+.orbit:after,
+.orbit:before {
+  content: "";
+  position: absolute;
+  background: #ffab87;
+  width: 20px;
+  height: 20px;
+  left: -8%;
+  top: 0;
+  transform: rotate(30deg);
+  border-radius: 6px;
+}
+.orbit:after {
+  top: 96%;
+  left: 86%;
+  width: 15px;
+  height: 15px;
+  background: #c4b9fa;
+  border-radius: 100%;
+}
+.guide-hero .rs-actions .primary {
+  background: #d0f891;
+  color: #123d36;
+}
+.guide-hero .rs-actions button:hover {
+  background: white;
+  box-shadow: 0 0 0 3px #ffffff30;
+}
+.guide-grid section,
+.review-card,
+.rs-doc,
+.guide-chat,
+.rs-criterion,
+.plan > section,
+.sources > section,
+.draft-cover {
+  box-shadow: var(--shadow);
+  border: 1px solid var(--edge);
+  background: white;
+  border-radius: 18px;
+  min-width: 0;
+}
+.guided .guide-task {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  width: 100%;
+  gap: 12px;
+  justify-content: start;
+  text-align: left;
+}
+.guide-task strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.guide-task small {
+  margin-top: 3px;
+}
+.guide-task .rs-verdict {
+  white-space: nowrap;
+}
+.section-intro {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-bottom: 24px;
+}
+.guided .rs-panel h1 {
+  font-size: clamp(26px, 4vw, 36px);
+  letter-spacing: -0.035em;
+}
+.guided .rs-panel .guide-hero h1 {
+  font-size: clamp(28px, 4vw, 44px);
+}
+.section-intro p {
+  color: #526861;
+}
+.review-card,
+.guide-chat,
+.rs-criterion,
+.plan > section,
+.sources > section {
+  padding: clamp(16px, 3vw, 28px);
+}
+.review-card {
+  margin-top: 16px;
+}
+.review-card .guide-task:last-child {
+  padding-bottom: 6px;
+}
+.number,
+.pill {
+  font-weight: 650;
+  background: #ece9ff;
+  color: #51408e;
+  border-radius: 12px;
+  padding: 6px 12px;
+  font-size: 14px;
+}
+.number {
+  width: 34px;
+  text-align: center;
+  padding: 6px 0;
+}
+.number.done {
+  background: #d9f3da;
+  color: #14674d;
+}
+.guide-chat .guide-bar,
+.guide-chat .rs-actions {
+  flex-wrap: wrap;
+}
+.guide-chat input,
+.guide-chat .rs-actions > * {
+  max-width: 100%;
+  min-width: 0;
+}
+.guide-chat .rs-actions label {
+  width: 100%;
+  font-size: 14px;
+}
+.guide-chat .rs-actions input {
+  margin-top: 6px;
+  display: block;
+}
+.guide-chat textarea {
+  font-size: 16px;
+}
+.guide-message p {
+  white-space: pre-line;
+}
+.guided .rs-criterion {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.guided .rs-criterion h2 {
+  margin: 0;
+}
+.rs-criterion button {
+  justify-self: start;
+}
+.rs-criterion .rs-comment {
+  max-width: none;
+}
+.rs-criterion-head {
+  justify-content: space-between;
+}
+.plan .rs-plan-item {
+  padding: 14px 0 0;
+  border: 0;
+  border-radius: 0;
+  border-top: 1px solid var(--edge);
+}
+.plan .rs-plan-item .rs-prose {
+  max-width: 74ch;
+}
+.sources details {
+  border-top: 1px solid var(--edge);
+  padding-top: 14px;
+}
+.sources .rs-bar {
+  max-width: 100%;
+}
+.draft-library {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 20px;
+}
+.draft-cover {
+  padding: 14px 14px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  text-align: left;
+  justify-content: flex-start;
+  color: #47625b;
+}
+.draft-cover:hover {
+  border-color: #66b598;
+  box-shadow: 0 8px 24px #094f4320;
+}
+.draft-cover strong {
+  font-size: 20px;
+  color: #193634;
+}
+.draft-cover > *:not(.cover-art) {
+  padding-inline: 8px;
+}
+.cover-art {
+  display: grid;
+  place-items: center;
+  height: 140px;
+  border-radius: 12px;
+  background:
+    radial-gradient(circle at 90% 120%, #f6ad78 0 30%, transparent 30.5%),
+    radial-gradient(circle at 0 5%, #ffecb5 0 28%, transparent 28.5%), #ffdbb8;
+  color: #823b26;
+  margin-bottom: 8px;
+}
+.draft-cover:nth-child(even) .cover-art {
+  background:
+    radial-gradient(circle at 90% 110%, #bdb3ff 0 30%, transparent 30.5%),
+    radial-gradient(circle at 0 0, #ece5ff 0 35%, transparent 35.5%), #dbd6fc;
+  color: #57449d;
+}
+.cover-art svg {
+  transform: rotate(-8deg);
+}
+.open-draft {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 10px;
+  color: var(--green);
+  font-weight: 700;
+}
+.rs-dlist button {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+.rs-dlist button small {
+  grid-column: 2;
+}
+.rs-deck .rs-slidelist {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rs-slidelist button {
+  min-width: 36px;
+  min-height: 36px;
+}
+.rs-slide {
+  background: linear-gradient(150deg, #f2f9ee, white 55%);
+  border-top: 4px solid #7db88d;
+}
+.guided .md-table {
+  max-width: 100%;
+  min-width: 0;
+  overflow: auto;
+}
+@media (max-width: 800px) {
+  .guided .rs-tabs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .guide-hero {
+    padding-right: 170px;
+  }
+  .orbit {
+    width: 105px;
+  }
+  .guide-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 560px) {
+  .guided .rs-tabs button {
+    flex-direction: column;
+    font-size: 13px;
+    gap: 4px;
+  }
+  .guide-hero {
+    padding: 22px;
+  }
+  .orbit {
+    display: none;
+  }
+  .guide-task .rs-verdict {
+    grid-column: 1/-1;
+    justify-self: start;
+  }
+  .guide-task .rs-verdict + strong {
+    grid-column: 1/3;
+  }
+  .guided .guide-bar {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .rs-filter button {
+    font-size: 13px;
+    padding: 8px;
+  }
+  .rs-deck-bar {
+    gap: 4px;
+  }
+  .rs-deck-bar button {
+    padding: 9px;
+  }
+  .rs-doc,
+  .rs-slide {
+    padding: 14px;
+  }
+}
+@media print {
+  .guided .rs-tabs,
+  .guide-bar,
+  .orbit {
+    display: none;
+  }
+}
+
+.question-list .reply-tools {
+  max-width: none;
+  margin: 16px 0;
+  background: #f2f7ff;
+}
+.reply-tools .rs-actions {
+  align-items: center;
+}
+.reply-tools .rs-actions label {
+  flex: 1 1 210px;
+}
+.guided .rs-extra {
+  margin: 0;
+}

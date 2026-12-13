@@ -240,24 +240,73 @@ console.log("guided answer and document checks passed");
 
 // Long outlines must occupy one control in normal flow, never a fixed-height header.
 const { DeliverableView } = await load("Results");
-const renderDraft = (markdown) => renderToStaticMarkup(createElement(DeliverableView, {
-  d: { ...clean, title: "Report", markdown, citations: ["S1"] },
-  chips: () => "Brief line 1",
-}));
-const longOutline = Array.from({ length: 24 }, (_, i) =>
-  "## Section " + i + " " + "a long heading ".repeat(10) + "\n\nContent"
+const renderDraft = (markdown) =>
+  renderToStaticMarkup(
+    createElement(DeliverableView, {
+      d: { ...clean, title: "Report", markdown, citations: ["S1"] },
+      chips: () => "Brief line 1",
+    }),
+  );
+const longOutline = Array.from(
+  { length: 24 },
+  (_, i) =>
+    "## Section " + i + " " + "a long heading ".repeat(10) + "\n\nContent",
 ).join("\n\n");
 const reader = renderDraft("# Report\n\n" + longOutline);
 assert.equal(reader.match(/>Report<\//g)?.length, 1);
 assert.equal(reader.match(/<select /g)?.length, 1);
-const targets = Array.from(reader.matchAll(/<option value="([^"]+)"/g), m => m[1]);
+const targets = Array.from(
+  reader.matchAll(/<option value="([^"]+)"/g),
+  (m) => m[1],
+);
 assert.equal(targets.length, 24);
 for (const id of targets) assert.ok(reader.includes('id="' + id + '"'));
 assert.ok(reader.indexOf("</select>") < reader.indexOf('class="md"'));
 assert.ok(reader.indexOf("<details>") > reader.lastIndexOf("Content"));
 assert.doesNotMatch(reader, /SHA-256|Markdown source|<nav/);
-assert.match(renderDraft("# A different heading\n\nText"), /A different heading/);
+assert.match(
+  renderDraft("# A different heading\n\nText"),
+  /A different heading/,
+);
 const css = readFileSync(join(root, "src", "style.css"), "utf8");
 assert.doesNotMatch(css, /^nav\s*[,\{]/m);
 assert.doesNotMatch(css, /\.rs-outline\s*\{[^}]*\bheight\s*:/);
 console.log("long document navigation checks passed");
+
+// Page hierarchy is independent of the route used to open a document or question.
+const { Report, readPage, parentPage } = await load("Results");
+const screen = (initialPath) =>
+  renderToStaticMarkup(createElement(Report, { run: parsed, initialPath }));
+for (const route of [
+  "overview",
+  "questions",
+  "drafts",
+  "feedback",
+  "plan",
+  "sources",
+]) {
+  const path = "#review/" + route;
+  const view = screen(path);
+  assert.equal(view.match(/aria-current="page"/g)?.length, 1, path);
+  if (route !== "overview") assert.match(view, /Back to Overview/);
+  assert.equal(parentPage(readPage(path, parsed, items.length)), "overview");
+}
+assert.match(screen("#review/drafts"), /Open draft/);
+assert.match(screen("#review/questions"), /Reviewer feedback/);
+for (const d of parsed.deliverables) {
+  const path = "#review/drafts/" + d.id;
+  assert.equal(
+    parentPage(readPage(path, parsed, items.length)),
+    "deliverables",
+  );
+  assert.match(screen(path), /Back to Drafts/);
+}
+for (const [i] of items.entries()) {
+  const path = "#review/questions/" + (i + 1);
+  assert.equal(parentPage(readPage(path, parsed, items.length)), "questions");
+  assert.match(screen(path), /Back to Questions/);
+}
+assert.match(screen("#review/questions/99999"), /Reviewer feedback/);
+assert.match(screen("#review/drafts/missing"), /Open draft/);
+assert.match(screen("#review/unknown"), /Your drafts/);
+console.log("all six sections and parent navigation passed");
