@@ -2,6 +2,14 @@ import { drafts, questions, plain, restore, type Answers } from "./guidance";
 import { useEffect, useMemo, useState } from "react";
 import {
   ArrowLeft,
+  LayoutDashboard,
+  MessagesSquare,
+  ListChecks,
+  Files,
+  Map as MapIcon,
+  Library,
+  Presentation,
+  Sparkles,
   Boxes,
   ChevronLeft,
   ChevronRight,
@@ -168,6 +176,7 @@ export function Results({ route }: { route: ResultsRoute }) {
         {state.phase === "ready" ? (
           <Report
             run={state.run}
+            linked={embedded}
 
             onReset={embedded ? undefined : () => setState({ phase: "empty" })}
           />
@@ -250,11 +259,70 @@ export function gapsOf(run: Run): string[] {
   return gaps;
 }
 
-function Report({ run, onReset }: { run: Run; onReset?: () => void }) {
-  const [trail, setTrail] = useState<
-    { tab: Tab; active: string; index: number }[]
-  >([{ tab: "overview", active: run.deliverables[0]?.id ?? "", index: 0 }]);
-  const { tab, active, index } = trail[trail.length - 1];
+const icons = {
+  overview: LayoutDashboard,
+  questions: MessagesSquare,
+  criteria: ListChecks,
+  deliverables: Files,
+  plan: MapIcon,
+  sources: Library,
+};
+const routes: Record<Tab, string> = {
+  overview: "overview",
+  questions: "questions",
+  criteria: "feedback",
+  deliverables: "drafts",
+  plan: "plan",
+  sources: "sources",
+};
+export function readPage(hash: string, run: Run, total: number) {
+  const [root, route, child] = hash.split("/");
+  const tab =
+    root === "#review"
+      ? (TABS.find(([key]) => routes[key] === route)?.[0] ?? "overview")
+      : "overview";
+  const active =
+    tab === "deliverables"
+      ? (run.deliverables.find((d) => d.id === child)?.id ?? "")
+      : "";
+  const index =
+    tab === "questions" &&
+    Number.isInteger(Number(child)) &&
+    Number(child) > 0 &&
+    Number(child) <= total
+      ? Number(child) - 1
+      : -1;
+  return { tab, active, index };
+}
+export function parentPage(page: ReturnType<typeof readPage>): Tab {
+  return page.active || page.index >= 0 ? page.tab : "overview";
+}
+function sectionName(key: Tab) {
+  return TABS.find(([k]) => k === key)?.[1];
+}
+
+export function Report({
+  run,
+  onReset,
+  initialPath,
+  linked = false,
+}: {
+  run: Run;
+  onReset?: () => void;
+  initialPath?: string;
+  linked?: boolean;
+}) {
+  const [path, setPath] = useState(
+    () =>
+      initialPath ??
+      (linked && typeof location !== "undefined" ? location.hash : ""),
+  );
+  useEffect(() => {
+    if (!linked) return;
+    const sync = () => setPath(location.hash);
+    window.addEventListener("hashchange", sync);
+    return () => window.removeEventListener("hashchange", sync);
+  }, [linked]);
   const [answers, reply] = useState<Answers>({});
   const [message, notify] = useState("");
   const items = useMemo(() => questions(run), [run]);
@@ -262,19 +330,25 @@ function Report({ run, onReset }: { run: Run; onReset?: () => void }) {
   const answered = items.filter((q) => answers[q.id]?.trim());
   const original = run.assessment?.verdicts ?? [];
   const issues = original.filter((v) => v.verdict !== "Met");
+  const page = readPage(path, run, items.length);
+  const { tab, active, index } = page;
+  const parent = parentPage(page);
+  function go(next: Tab, doc = "", i = -1) {
+    const child =
+      next === "questions" && i >= 0
+        ? "/" + (i + 1)
+        : next === "deliverables" && doc
+          ? "/" + doc
+          : "";
+    const target = "#review/" + routes[next] + child;
+    if (linked && location.hash !== target) history.pushState(null, "", target);
+    setPath(target);
+    window.scrollTo(0, 0);
+  }
   const current = items[index];
   const remaining = items.length - answered.length;
   const pending = items.findIndex((q) => !answers[q.id]?.trim());
   const lines = new Map(run.trace.evidence.map((s) => [s.label, s.line]));
-  function go(next: Tab, doc = active, i = index) {
-    if (next === tab && doc === active && i === index) return;
-    setTrail((t) => [...t.slice(-49), { tab: next, active: doc, index: i }]);
-    window.scrollTo(0, 0);
-  }
-  function back() {
-    setTrail((t) => (t.length > 1 ? t.slice(0, -1) : t));
-    window.scrollTo(0, 0);
-  }
   const packet = {
     version: 1,
     runId: run.trace.runId,
@@ -341,6 +415,7 @@ function Report({ run, onReset }: { run: Run; onReset?: () => void }) {
       )
         throw Error();
       window.scrollTo(0, 0);
+      if (linked) history.replaceState(null, "", "#review/overview");
       setUpdated(result);
       notify("");
     } catch {
@@ -351,6 +426,58 @@ function Report({ run, onReset }: { run: Run; onReset?: () => void }) {
       setBusy(false);
     }
   }
+  const replyActions = (
+    <>
+      <h2>{service ? "Review your changes" : "Save your progress"}</h2>
+      <p>
+        {service
+          ? "A revision and a new assessment will use the answers you provide."
+          : "Offline mode. Save replies for the revision and grading agents. No replies are sent automatically."}
+      </p>
+      <div className="rs-actions">
+        {service && (
+          <button disabled={busy || !answered.length} onClick={review}>
+            Revise and reassess
+          </button>
+        )}
+        <button
+          disabled={!answered.length}
+          onClick={() =>
+            save("review-answers.json", JSON.stringify(packet, null, 2))
+          }
+        >
+          Save replies
+        </button>
+        <label>
+          Resume from file
+          <input
+            type="file"
+            disabled={busy}
+            accept=".json"
+            onChange={async (e) => {
+              const file = e.target.files?.[0];
+              e.target.value = "";
+              if (!file) return;
+              try {
+                if (file.size > 8 * 1024 * 1024) throw Error();
+                const saved = restore(await file.text(), run, items);
+                if (
+                  !answered.length ||
+                  confirm("Replace your current replies?")
+                ) {
+                  reply(saved);
+                  notify("Replies restored.");
+                }
+              } catch {
+                notify("Choose a replies file saved for this version.");
+              }
+            }}
+          />
+        </label>
+      </div>
+      <p role="status">{message}</p>
+    </>
+  );
   if (updated)
     return (
       <>
@@ -358,7 +485,7 @@ function Report({ run, onReset }: { run: Run; onReset?: () => void }) {
           <ArrowLeft size={16} />
           Back to previous version
         </button>
-        <Report key={updated.trace.runId} run={updated} />
+        <Report key={updated.trace.runId} run={updated} linked={linked} />
       </>
     );
   function chips(labels: string[]) {
@@ -378,13 +505,15 @@ function Report({ run, onReset }: { run: Run; onReset?: () => void }) {
   return (
     <div className="guided">
       <div className="guide-bar">
-        {trail.length > 1 ? (
-          <button onClick={back}>
+        {tab !== "overview" ? (
+          <button className="parent-link" onClick={() => go(parent)}>
             <ArrowLeft size={16} />
-            Back
+            Back to {sectionName(parent)}
           </button>
         ) : (
-          <strong>Coursework review</strong>
+          <strong className="workspace-name">
+            <Sparkles size={17} /> Review workspace
+          </strong>
         )}
         {onReset && (
           <button
@@ -410,6 +539,10 @@ function Report({ run, onReset }: { run: Run; onReset?: () => void }) {
             aria-current={tab === id ? "page" : undefined}
             onClick={() => go(id)}
           >
+            {(() => {
+              const Icon = icons[id];
+              return <Icon size={17} aria-hidden="true" />;
+            })()}
             {label}
           </button>
         ))}
@@ -431,6 +564,23 @@ function Report({ run, onReset }: { run: Run; onReset?: () => void }) {
         {tab === "overview" && (
           <>
             <section className="guide-hero">
+              <div
+                className="orbit"
+                aria-hidden="true"
+                style={
+                  {
+                    "--percent":
+                      (original.length
+                        ? (100 * (original.length - issues.length)) /
+                          original.length
+                        : 0) + "%",
+                  } as React.CSSProperties
+                }
+              >
+                <span>
+                  <Sparkles size={38} />
+                </span>
+              </div>
               <small>FORMATIVE REVIEW</small>
               <h1>
                 {original.length
@@ -514,9 +664,112 @@ function Report({ run, onReset }: { run: Run; onReset?: () => void }) {
             </div>
           </>
         )}
+        {tab === "questions" && index < 0 && (
+          <section className="question-list">
+            <div className="section-intro">
+              <div>
+                <h1>Questions</h1>
+                <p>
+                  Start with feedback, then fill in missing details in each
+                  draft.
+                </p>
+              </div>
+              <span className="pill">
+                {answered.length} of {items.length} answered
+              </span>
+            </div>
+            {items.length > 0 && (
+              <section className="guide-chat reply-tools">
+                {replyActions}
+              </section>
+            )}
+            {!items.length && <p>No missing information was flagged.</p>}
+            {[
+              { id: undefined, title: "Reviewer feedback" },
+              ...run.deliverables,
+            ].map((d) => {
+              const group = items
+                .map((q, i) => ({ q, i }))
+                .filter(({ q }) => q.document === d.id);
+              return group.length ? (
+                <section key={d.id ?? "feedback"} className="review-card">
+                  <h2>{d.title}</h2>
+                  {group.map(({ q, i }) => (
+                    <button
+                      className="guide-task"
+                      key={q.id}
+                      onClick={() => go("questions", "", i)}
+                    >
+                      <span
+                        className={
+                          answers[q.id]?.trim() ? "number done" : "number"
+                        }
+                      >
+                        {answers[q.id]?.trim() ? "✓" : i + 1}
+                      </span>
+                      <strong>
+                        {plain(q.section.replace(d.title + " · ", ""))}
+                      </strong>
+                      <ChevronRight size={17} />
+                    </button>
+                  ))}
+                </section>
+              ) : null;
+            })}
+          </section>
+        )}
+        {tab === "deliverables" && !active && (
+          <section>
+            <div className="section-intro">
+              <div>
+                <h1>Drafts</h1>
+                <p>
+                  Open a document to read, edit missing sections or download a
+                  copy.
+                </p>
+              </div>
+            </div>
+            <div className="draft-library">
+              {edited.map((d) => {
+                const slides =
+                  d.markdown && splitSlides(parseMarkdown(d.markdown));
+                return (
+                  <button
+                    key={d.id}
+                    className="draft-cover"
+                    onClick={() => go("deliverables", d.id)}
+                  >
+                    <span className="cover-art">
+                      {slides ? (
+                        <Presentation size={44} />
+                      ) : (
+                        <FileText size={44} />
+                      )}
+                    </span>
+                    <strong>{d.title}</strong>
+                    <span>
+                      {slides
+                        ? slides.slides.length + " slides"
+                        : d.words.toLocaleString() + " words"}
+                      {d.missing > 0
+                        ? " · " + d.missing + " inputs needed"
+                        : ""}
+                    </span>
+                    <span className="open-draft">
+                      Open draft <ChevronRight size={18} />
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            {!edited.length && <p>No drafts were produced.</p>}
+          </section>
+        )}
         {tab === "questions" &&
+          index >= 0 &&
           (current ? (
             <section className="guide-chat">
+              <h1>Question {index + 1}</h1>
               <div className="guide-bar">
                 <strong>
                   {answered.length} of {items.length} answered
@@ -581,7 +834,7 @@ function Report({ run, onReset }: { run: Run; onReset?: () => void }) {
                     if (next >= 0) go("questions", active, next);
                     else if (pending >= 0 && pending !== index)
                       go("questions", active, pending);
-                    else go("overview");
+                    else go("questions");
                   }}
                 >
                   {answers[current.id]?.trim() ? "Continue" : "Skip for now"}
@@ -593,54 +846,7 @@ function Report({ run, onReset }: { run: Run; onReset?: () => void }) {
                 )}
               </div>
               <hr />
-              <h2>Send for a fresh review</h2>
-              <p>
-                {service
-                  ? "A revision and a new assessment will use the answers you provide."
-                  : "Offline mode. Save replies for the revision and grading agents. No replies are sent automatically."}
-              </p>
-              <div className="rs-actions">
-                {service && (
-                  <button disabled={busy || !answered.length} onClick={review}>
-                    Revise and reassess
-                  </button>
-                )}
-                <button
-                  disabled={!answered.length}
-                  onClick={() =>
-                    save("review-answers.json", JSON.stringify(packet, null, 2))
-                  }
-                >
-                  Save replies
-                </button>
-                <label>
-                  Resume from file
-                  <input
-                    type="file"
-                    disabled={busy}
-                    accept=".json"
-                    onChange={async (e) => {
-                      const file = e.target.files?.[0];
-                      e.target.value = "";
-                      if (!file) return;
-                      try {
-                        if (file.size > 8 * 1024 * 1024) throw Error();
-                        const saved = restore(await file.text(), run, items);
-                        if (
-                          !answered.length ||
-                          confirm("Replace your current replies?")
-                        ) {
-                          reply(saved);
-                          notify("Replies restored.");
-                        }
-                      } catch {
-                        notify("Choose a replies file saved for this version.");
-                      }
-                    }}
-                  />
-                </label>
-              </div>
-              <p role="status">{message}</p>
+              {replyActions}
             </section>
           ) : (
             <p>No questions are waiting.</p>
@@ -658,7 +864,7 @@ function Report({ run, onReset }: { run: Run; onReset?: () => void }) {
             }
           />
         )}
-        {tab === "deliverables" && (
+        {tab === "deliverables" && active && (
           <>
             {edited.find((d) => d.id === active)?.missing ? (
               <button
@@ -716,7 +922,8 @@ function Criteria({
   if (!run.assessment) return <p>No assessment was produced.</p>;
   const shown = rows.filter((r) => filter === "all" || r.verdict === filter);
   return (
-    <div className="rs-stack">
+    <div className="rs-stack feedback">
+      <h1>Feedback</h1>
       <div className="rs-filter" role="group" aria-label="Filter by verdict">
         {(["all", ...VERDICTS] as const).map((v) => (
           <button
@@ -741,12 +948,12 @@ function Criteria({
       {shown.map((r) => (
         <article key={r.id} className="rs-criterion">
           <div className="rs-criterion-head">
-            <b>{r.id}</b>
+            <b>Criterion {r.id.replace(/^C/, "")}</b>
             <span className={"rs-verdict " + VERDICT_CLASS[r.verdict]}>
               {r.verdict}
             </span>
           </div>
-          <p className="rs-prose">{r.criterion}</p>
+          <h2>{plain(r.criterion)}</h2>
           <div className="rs-evidence">
             <small>Evidence</small>
             {r.evidence.length ? (
@@ -792,7 +999,7 @@ function Deliverables({
             aria-current={d.id === current.id}
             onClick={() => onSelect(d.id)}
           >
-            <b>{d.id}</b>
+            <FileText size={16} />
             <span>{d.title}</span>
             {d.markdown === null && <small>Not produced</small>}
           </button>
@@ -955,9 +1162,16 @@ function Deck({
   const [n, setN] = useState(0);
   const go = (to: number) => setN(Math.max(0, Math.min(slides.length - 1, to)));
   const slide = slides[n];
+  const blocks = slide.blocks.map(({ block }) => block);
+  const notes = blocks.findIndex(
+    (b) =>
+      (b.t === "heading" || b.t === "p") &&
+      /^speaker notes:?$/i.test(plainText(b.text).trim()),
+  );
+  const separateNotes = notes > 0 && notes < blocks.length - 1;
   return (
     <>
-      {deck.before.length > 1 && (
+      {deck.before.length > 0 && (
         <Extra
           items={deck.before}
           prefix={`${prefix}-pre`}
@@ -1004,19 +1218,32 @@ function Deck({
         </div>
         <section className="rs-slide md" aria-label={slide.title}>
           <RenderBlocks
-            blocks={slide.blocks.map((b) => b.block)}
+            blocks={separateNotes ? blocks.slice(0, notes) : blocks}
             prefix={`${prefix}-s${n}`}
           />
         </section>
-        <ol className="rs-slidelist">
+        {separateNotes && (
+          <details key={n} className="rs-extra">
+            <summary>Speaker notes</summary>
+            <div className="md">
+              <RenderBlocks
+                blocks={blocks.slice(notes + 1)}
+                prefix={prefix + "-notes-" + n}
+              />
+            </div>
+          </details>
+        )}
+        <ol className="rs-slidelist" aria-label="Jump to slide">
           {slides.map((s, i) => (
             <li key={i}>
               <button
                 className={i === n ? "on" : ""}
+                title={s.title}
+                aria-label={s.title}
                 aria-current={i === n}
                 onClick={() => go(i)}
               >
-                {s.title}
+                {i + 1}
               </button>
             </li>
           ))}
@@ -1045,7 +1272,7 @@ function PlanView({ run }: { run: Run }) {
         items.map((item) => (
           <article key={item.id} className="rs-plan-item">
             <p>
-              <b>{item.id}</b> {item.title}
+              <strong>{plain(item.title)}</strong>
             </p>
             {item.description && (
               <p className="rs-prose">{plain(item.description)}</p>
@@ -1070,7 +1297,8 @@ function PlanView({ run }: { run: Run }) {
     </section>
   );
   return (
-    <div className="rs-stack">
+    <div className="rs-stack plan">
+      <h1>Plan</h1>
       {group("Planned deliverables", plan.deliverables, "None.")}
       {group("Criteria", plan.criteria, "None.")}
       {group(
@@ -1079,10 +1307,12 @@ function PlanView({ run }: { run: Run }) {
         "The planner recorded no assumptions.",
       )}
       {group("Optional guidance", plan.optional, "None.")}
-      <section>
-        <h2>Not planned (over the limits)</h2>
-        <List items={plan.dropped} empty="Nothing was dropped." />
-      </section>
+      {plan.dropped.length > 0 && (
+        <section>
+          <h2>Not assessed</h2>
+          <List items={plan.dropped} empty="Nothing was dropped." />
+        </section>
+      )}
     </div>
   );
 }
@@ -1092,7 +1322,8 @@ function Sources({ run }: { run: Run }) {
 
   const cov = trace.coverage;
   return (
-    <div className="rs-stack">
+    <div className="rs-stack sources">
+      <h1>Sources</h1>
       <section>
         <h2>Source coverage</h2>
         {cov ? (
@@ -1143,13 +1374,15 @@ function Sources({ run }: { run: Run }) {
           </details>
         ))}
       </section>
-      <section>
-        <h2>Review steps</h2>
-        <p>
-          {trace.providerCalls.map((c) => c.role).join(" → ") ||
-            "Review history is kept in the original run file."}
-        </p>
-      </section>
+      {trace.providerCalls.length > 0 && (
+        <section>
+          <h2>Review steps</h2>
+          <p>
+            {trace.providerCalls.map((c) => c.role).join(" → ") ||
+              "Review history is kept in the original run file."}
+          </p>
+        </section>
+      )}
     </div>
   );
 }
