@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { connect, type Assignment, type Workspace } from "./api";
 import { BriefReview } from "./BriefReview";
+import { Results, resultsRoute } from "./results/Results";
 import "./style.css";
 
 const root = createRoot(document.getElementById("root")!);
@@ -259,14 +260,20 @@ function Dashboard({ api }: { api: Workspace }) {
       <header>
         <nav>
           <Brand />
-          {api.demo ? (
-            <span className="demo">Demo workspace</span>
-          ) : (
-            <button onClick={api.signOut}>
-              <LogOut size={16} />
-              Sign out
-            </button>
-          )}
+          <div className="navgroup">
+            <a className="navlink" href="#/results">
+              <FileText size={16} />
+              Results report
+            </a>
+            {api.demo ? (
+              <span className="demo">Demo workspace</span>
+            ) : (
+              <button onClick={api.signOut}>
+                <LogOut size={16} />
+                Sign out
+              </button>
+            )}
+          </div>
         </nav>
       </header>
       <main>
@@ -408,7 +415,24 @@ function Dashboard({ api }: { api: Workspace }) {
   );
 }
 
+function embeddedRun(): string | null {
+  const element = document.getElementById("embedded-run");
+  return element instanceof HTMLScriptElement && element.type === "application/json"
+    ? (element.textContent ?? "")
+    : null;
+}
+
 async function start() {
+  const embedded = embeddedRun();
+  if (embedded !== null) {
+    root.render(<Results route={{ kind: "embedded", text: embedded }} />);
+    return;
+  }
+  const route = resultsRoute(location.hash);
+  if (route) {
+    root.render(<Results key={location.hash} route={route} />);
+    return;
+  }
   try {
     const api = await connect();
     if ("login" in api) {
@@ -439,4 +463,7 @@ function showError(err: unknown) {
     </main>,
   );
 }
+addEventListener("hashchange", () => {
+  if (embeddedRun() === null) void start();
+});
 void start();
