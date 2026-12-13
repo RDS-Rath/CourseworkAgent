@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+node_modules/
+dist/
+.aws-sam/
+.terraform/
+*.tfstate*
+*.tfvars
+!*.example.tfvars
+.env
+.env.*
+!.env.example
