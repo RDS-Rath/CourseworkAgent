@@ -13,15 +13,9 @@ export function BriefReview({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  if (api.demo && item.id !== "sample-0")
-    return (
-      <p>
-        Simulated upload. Open Sorting algorithm analysis to try the sample
-        review.
-      </p>
-    );
+  if (api.demo)
+    return <p>Only the file details are saved here. <a href="#/results">Open a saved review</a> to work through the feedback.</p>;
   if (
-    !api.demo &&
     (!/\.(md|txt|html?)$/i.test(item.filename) || item.size > 256 * 1024)
   )
     return (
@@ -50,15 +44,13 @@ export function BriefReview({
           <ListChecks size={17} />
           {loading
             ? "Reading brief…"
-            : api.demo
-              ? "Review sample requirements"
-              : "Review requirements"}
+            : "Review requirements"}
         </button>
       )}
       {error && <p role="alert">{error}</p>}
       {brief && (
         <>
-          <h3>{api.demo ? "Sample requirements" : "Possible requirements"}</h3>
+          <h3>Possible requirements</h3>
           {brief.context && (
             <p>
               {brief.context.title} · {brief.context.module}
@@ -86,7 +78,6 @@ export function BriefReview({
               <h3>Rule-based review</h3>
               <p>
                 <b>{brief.review.label}</b>
-                {api.demo && " This is synthetic sample data."}
               </p>
               {[...brief.review.roles, brief.review.grader].map((r) => (
                 <div className="role" key={r.role}>
