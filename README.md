@@ -1,0 +1,65 @@
+# CourseworkAgent
+
+The first milestone is a browser workspace for coursework briefs. Users sign in, create an assignment, upload one file and reopen the dashboard to check receipt. The dashboard supports search, status filters and retries. Uploaded means S3 reported the expected byte count. Content analysis, agent execution, RAG and verification are future milestones in [ROADMAP.md](ROADMAP.md).
+
+## Try the dashboard
+
+For development, use Node 24 and npm 11. From the repository root in PowerShell run
+
+```powershell
+npm ci --prefix frontend
+$env:VITE_DEMO = "true"
+npm run dev --prefix frontend
+```
+
+Open the loopback URL printed by Vite. Demo mode starts with synthetic records and stores assignment metadata in browser local storage. File bytes stay on the device. Use a fresh shell for the production build or explicitly set VITE_DEMO to false.
+
+## Check the API
+
+Use Python 3.13 and the repository virtual environment. Create it with `py -3.13 -m venv .venv` on a fresh Windows checkout. The tests use Moto and generated RSA keys to exercise the Lambda handler, JWT validation, database and storage adapters.
+
+```powershell
+& ./.venv/Scripts/python.exe -m pip install -r backend/requirements.txt "moto[s3,dynamodb]==5.2.7"
+$env:PYTHONPATH = "backend/src"
+& ./.venv/Scripts/python.exe -m unittest discover -s backend/tests -v
+```
+
+## Prepare the AWS stack
+
+Use Terraform 1.6 or later and an AWS CLI profile for the target account. The default region is London. Build the Linux package before validation. The package script downloads pinned binary wheels for Lambda and copies the Python application into dist/api.zip.
+
+```powershell
+& ./.venv/Scripts/python.exe backend/package_lambda.py
+terraform -chdir=infra init
+terraform -chdir=infra validate
+terraform -chdir=infra plan
+```
+
+Review the plan and account billing limits. The stack uses a public Lambda function URL with Cognito token verification in the handler. Requests consume compute even when rejected. S3 storage, requests, logs, data transfer and usage above applicable allowances can incur charges. DynamoDB uses five provisioned read and five write units. Keep Terraform state private and retain it for updates and cleanup.
+
+## Deploy a private beta
+
+The following commands create AWS resources and publish the web build. Terraform generates the callback origin and public client configuration. Invite users through the Cognito console for the pool in the output. This is an invite-only configuration.
+
+```powershell
+terraform -chdir=infra apply
+$config = terraform -chdir=infra output -json frontend_config | ConvertFrom-Json
+$env:VITE_API_URL = $config.VITE_API_URL
+$env:VITE_USER_POOL_ID = $config.VITE_USER_POOL_ID
+$env:VITE_CLIENT_ID = $config.VITE_CLIENT_ID
+$env:VITE_AUTH_URL = $config.VITE_AUTH_URL
+$env:VITE_DEMO = "false"
+npm ci --prefix frontend
+npm run build --prefix frontend
+if ($LASTEXITCODE -ne 0) { throw "Dashboard build failed" }
+$bucket = terraform -chdir=infra output -raw web_bucket
+aws s3 sync frontend/dist/ "s3://$bucket/" --exclude index.html
+aws s3 cp frontend/dist/index.html "s3://$bucket/index.html" --cache-control "no-cache"
+terraform -chdir=infra output -raw dashboard
+```
+
+Check sign-in from the CloudFront address. Upload a small PDF, DOCX, TXT, MD or ZIP (up to 10 MiB) and reopen the dashboard in another session. The API creates a tenant-scoped record and issues a five-minute S3 form restricted to its object key and declared size. Opening a pending item through the API checks storage. The dashboard does this on load and refresh. If a transfer failed, expand the row and select Resume upload with the original file. File type checks use extensions at intake. Treat the bytes as untrusted until the ingestion stage validates them.
+
+## Cleanup
+
+Export any needed assignments and account data before retiring the stack. Empty only the two buckets created by this stack after confirming their names in Terraform state. Review `terraform -chdir=infra plan -destroy` and use `terraform -chdir=infra destroy` when ready to retire the deployment. This also removes the user pool and assignment table.
