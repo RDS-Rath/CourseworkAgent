@@ -32,7 +32,7 @@ $env:VITE_DEMO = "true"
 npm run dev --prefix frontend
 ```
 
-Open the loopback URL printed by Vite. Expand **Sorting algorithm analysis** and select **Review sample requirements** to view a synthetic example. Demo mode stores assignment metadata in browser local storage. File bytes stay on the device. Use a fresh shell for the production build or explicitly set VITE_DEMO to false.
+Open the loopback URL printed by Vite. New workspaces start empty. Select **Open a review** to read a run file in the browser, answer questions and export draft revisions. Save replies before closing the tab. Demo mode stores assignment metadata in browser local storage. File bytes stay on the device. Use a fresh shell for the production build or explicitly set VITE_DEMO to false.
 
 ## Check the API
 

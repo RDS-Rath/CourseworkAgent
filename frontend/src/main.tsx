@@ -143,7 +143,7 @@ function Upload({
             value={title}
             disabled={!!retry}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="e.g. Algorithm analysis"
+            placeholder="Assignment title"
           />
         </label>
         <label>
@@ -164,7 +164,7 @@ function Upload({
             value={university}
             disabled={!!retry}
             onChange={(e) => setUniversity(e.target.value)}
-            placeholder="e.g. Example University"
+            placeholder="University name"
           />
         </label>
         <label
@@ -263,7 +263,7 @@ function Dashboard({ api }: { api: Workspace }) {
           <div className="navgroup">
             <a className="navlink" href="#/results">
               <FileText size={16} />
-              Results report
+              Open a review
             </a>
             {api.demo ? (
               <span className="demo">Demo workspace</span>
