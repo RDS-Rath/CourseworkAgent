@@ -1,5 +1,7 @@
 # Coding workflow
 
+The AWS out-of-pocket budget for this project is £0. Use the synthetic demo and emulated services during development. Before any real deployment confirm the target has an active Free plan, the services are eligible and the user has authorized deployment. Avoid paid upgrades, automatic upgrade triggers and metered extras. If the plan is unknown or paid, keep working offline. Treat alerts and credit balances as information only. Keep credentials and account details out of the repository.
+
 Use Devin first for implementation tasks. Choose an available model within the included allowance for each task. Use local sessions for work that needs the existing checkout or virtual environment. Cloud sessions need a branch accessible from the remote and their own Linux virtual environment. Give each concurrent writer a separate branch and non-overlapping scope. Include the relevant acceptance criteria from ROADMAP.md.
 
 Before starting a Codex coding task or taking over from Devin, check the account usage meter when available. If either the five-hour or weekly allowance is at least 50% used, select Astra Medium for new Codex tasks that support effort selection. Otherwise use Astra High. Recheck at task boundaries. Missing usage data is unknown. If the current chat is still on High after reaching the threshold and its effort cannot be changed, tell the user once. This workflow depends on the host's controls and does not change a running turn.

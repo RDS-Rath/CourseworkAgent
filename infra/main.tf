@@ -1,9 +1,35 @@
 terraform {
   required_version = ">= 1.6"
   required_providers {
+    external = {
+      source  = "hashicorp/external"
+      version = "~> 2.3"
+    }
     aws = {
       source  = "hashicorp/aws"
       version = "~> 6.0"
+    }
+  }
+}
+
+data "aws_caller_identity" "deployment" {}
+
+# The AWS provider has no Free Tier plan data source. Only return string fields
+# from the CLI, and confirm both credential chains resolved to the same account.
+data "external" "free_plan" {
+  program = [
+    "aws", "freetier", "get-account-plan-state",
+    "--region", "us-east-1", "--no-cli-pager", "--output", "json",
+    "--query", "{account:accountId,plan:accountPlanType,status:accountPlanStatus}"
+  ]
+
+  lifecycle {
+    postcondition {
+      condition = (
+        self.result.account == data.aws_caller_identity.deployment.account_id &&
+        self.result.plan == "FREE" && self.result.status == "ACTIVE"
+      )
+      error_message = "Deployment requires an active AWS Free plan for the same account in Terraform and the AWS CLI. Use demo mode if the plan cannot be verified."
     }
   }
 }

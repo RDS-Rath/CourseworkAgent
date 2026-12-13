@@ -26,7 +26,11 @@ $env:PYTHONPATH = "backend/src"
 
 ## Prepare the AWS stack
 
-Use Terraform 1.6 or later and an AWS CLI profile for the target account. The default region is London. Build the Linux package before validation. The package script downloads pinned binary wheels for Lambda and copies the Python application into dist/api.zip.
+The project has a £0 out-of-pocket budget. Use demo mode until you have confirmed an active Free plan. Keep paid services, paid upgrades and automatic upgrade triggers disabled. See [AWS plan conditions](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/free-tier-plans.html).
+
+Use Terraform 1.6 or later and a current AWS CLI v2 with permission for `freetier:GetAccountPlanState`. Use the same AWS profile for both tools. Normal Terraform plans check the live account type, status and identity. A missing CLI, denied lookup, paid plan or account mismatch blocks planning. Always use a fresh full plan. A saved plan or targeted operation can skip this check. It cannot limit an AWS bill or detect later changes to your plan.
+
+The default deployment region is London. Build the Linux package before validation. The package script downloads pinned binary wheels for Lambda and copies the Python application into dist/api.zip.
 
 ```powershell
 & ./.venv/Scripts/python.exe backend/package_lambda.py
@@ -43,6 +47,7 @@ The following commands create AWS resources and publish the web build. Terraform
 
 ```powershell
 terraform -chdir=infra apply
+if ($LASTEXITCODE -ne 0) { throw "Deployment stopped" }
 $config = terraform -chdir=infra output -json frontend_config | ConvertFrom-Json
 $env:VITE_API_URL = $config.VITE_API_URL
 $env:VITE_USER_POOL_ID = $config.VITE_USER_POOL_ID
