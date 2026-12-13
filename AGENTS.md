@@ -1,6 +1,8 @@
 # Coding workflow
 
-Use Devin first for implementation tasks. Start one scoped task at a time and give it the relevant acceptance criteria from ROADMAP.md. Keep working changes in this repository so Codex can continue from the same files.
+Use Devin first for implementation tasks. Choose an available model within the included allowance for each task. Use local sessions for work that needs the existing checkout or virtual environment. Cloud sessions need a branch accessible from the remote and their own Linux virtual environment. Give each concurrent writer a separate branch and non-overlapping scope. Include the relevant acceptance criteria from ROADMAP.md.
+
+Before starting a Codex coding task or taking over from Devin, check the account usage meter when available. If either the five-hour or weekly allowance is at least 50% used, select Astra Medium for new Codex tasks that support effort selection. Otherwise use Astra High. Recheck at task boundaries. Missing usage data is unknown. If the current chat is still on High after reaching the threshold and its effort cannot be changed, tell the user once. This workflow depends on the host's controls and does not change a running turn.
 
 If Devin reports a daily or weekly quota limit, let it stop and use Codex for the rest of the task. Capture any available summary, inspect the working tree and diff, and finish from the last usable change. A quota failure requires no fresh session or paid upgrade. If Devin is still editing, wait for it to stop before Codex edits the same files. Use Devin again for a later task once its allowance resets.
 
@@ -13,3 +15,9 @@ Reuse the existing Windows virtual environment. Run Python and pip through `& ./
 ## Architecture
 
 Follow DESIGN.md and ROADMAP.md. Keep Python domain logic independent of AWS SDKs, HTTP events and provider SDKs. The application layer owns use cases and persistence contracts. AWS and provider adapters implement those contracts. Put tenant ownership checks in application use cases and use tenant-scoped storage keys. The React client consumes versioned API contracts and never receives AWS credentials. Keep runtime agent adapters separate from Devin and Codex's role as project development tools.
+
+## Git workflow
+
+Keep main ready to deploy. Start each scoped change from current main on a feature branch such as feature/aws-upload. Keep related changes together in small commits and review the diff before opening a pull request into main. Include the scope, checks performed and deployment impact in the PR. Merge through the PR after review. Do not commit directly to main or include local environments, credentials, coursework uploads or generated build output.
+
+When Devin hands work to Codex, continue on the same feature branch. Record its name and whether changes are committed. If the worktree contains unrelated edits, preserve them and use a separate checkout for the new task.
