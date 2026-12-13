@@ -1,0 +1,167 @@
+import { UserManager, WebStorageStateStore } from "oidc-client-ts";
+
+export type Assignment = {
+  id: string;
+  title: string;
+  module: string;
+  filename: string;
+  size: number;
+  createdAt: string;
+  status: "pending" | "uploaded";
+};
+type Draft = Omit<Assignment, "createdAt" | "status">;
+type Ticket = { url: string; fields: Record<string, string> };
+export interface Workspace {
+  demo: boolean;
+  signOut?: () => Promise<void>;
+  list(): Promise<Assignment[]>;
+  upload(draft: Draft, file: File): Promise<Assignment>;
+}
+
+const examples = [
+  [
+    "Sorting algorithm analysis",
+    "COM2048 · Algorithms",
+    "sorting-brief.pdf",
+    218412,
+  ],
+  [
+    "Neural network classifier",
+    "COM3013 · Machine learning",
+    "classifier.zip",
+    3198832,
+  ],
+  ["Library database design", "COM1025 · Databases", "schema.docx", 123077],
+] as const;
+
+function demoWorkspace(): Workspace {
+  const key = "courseworkagent.demo.v1";
+  function read(): Assignment[] {
+    const saved = localStorage.getItem(key);
+    if (saved) return JSON.parse(saved);
+    return examples.map(([title, module, filename, size], i) => ({
+      id: "sample-" + i,
+      title,
+      module,
+      filename,
+      size,
+      status: "uploaded",
+      createdAt: new Date(Date.now() - (i + 1) * 86400000).toISOString(),
+    }));
+  }
+  return {
+    demo: true,
+    async list() {
+      return read();
+    },
+    async upload(draft) {
+      const item: Assignment = {
+        ...draft,
+        status: "uploaded",
+        createdAt: new Date().toISOString(),
+      };
+      localStorage.setItem(
+        key,
+        JSON.stringify([item, ...read().filter((a) => a.id !== item.id)]),
+      );
+      return item;
+    },
+  };
+}
+
+export async function connect(): Promise<
+  Workspace | { login: () => Promise<void> }
+> {
+  if (import.meta.env.VITE_DEMO === "true") return demoWorkspace();
+  const {
+    VITE_API_URL: base,
+    VITE_USER_POOL_ID: pool,
+    VITE_CLIENT_ID: client,
+    VITE_AUTH_URL: domain,
+  } = import.meta.env;
+  if (!base || !pool || !domain || !client)
+    throw Error("Missing cloud configuration. See the deployment guide.");
+  const redirect = location.origin + "/";
+  const authority =
+    "https://cognito-idp." + pool.split("_")[0] + ".amazonaws.com/" + pool;
+  const manager = new UserManager({
+    authority,
+    client_id: client,
+    redirect_uri: redirect,
+    response_type: "code",
+    scope: "openid email",
+    loadUserInfo: false,
+    automaticSilentRenew: false,
+    userStore: new WebStorageStateStore({ store: sessionStorage }),
+  });
+  const params = new URLSearchParams(location.search);
+  if (params.has("code") || params.has("error")) {
+    try {
+      await manager.signinRedirectCallback();
+    } finally {
+      history.replaceState({}, "", "/");
+    }
+  }
+  const login = () => manager.signinRedirect();
+  const current = await manager.getUser();
+  if (!current || current.expired) return { login };
+
+  async function request<T>(path = "", draft?: Draft): Promise<T> {
+    const user = await manager.getUser();
+    if (!user || user.expired) {
+      await login();
+      throw Error("Your session expired. Sign in again.");
+    }
+    const response = await fetch(
+      base.replace(/\/$/, "") + "/v1/assignments" + path,
+      {
+        method: draft ? "POST" : "GET",
+        headers: {
+          Authorization: "Bearer " + user.access_token,
+          ...(draft && { "Content-Type": "application/json" }),
+        },
+        body: draft && JSON.stringify(draft),
+      },
+    );
+    if (!response.ok) {
+      const message = (await response.json().catch(() => ({}))).error;
+      throw Error(
+        message || "Unable to load the assignment. Please try again.",
+      );
+    }
+    return response.json();
+  }
+  const get = async (id: string) =>
+    (await request<{ assignment: Assignment }>("/" + id)).assignment;
+  return {
+    demo: false,
+    async signOut() {
+      await manager.removeUser();
+      location.assign(
+        domain +
+          "/logout?" +
+          new URLSearchParams({ client_id: client, logout_uri: redirect }),
+      );
+    },
+    async list() {
+      const { assignments } = await request<{ assignments: Assignment[] }>();
+      for (const [i, item] of assignments.entries()) {
+        if (item.status === "pending") assignments[i] = await get(item.id);
+      }
+      return assignments;
+    },
+    async upload(draft, file) {
+      const { upload } = await request<{ upload: Ticket }>("", draft);
+      const form = new FormData();
+      for (const [key, value] of Object.entries(upload.fields))
+        form.append(key, value);
+      form.append("file", file);
+      const result = await fetch(upload.url, { method: "POST", body: form });
+      if (!result.ok)
+        throw Error(
+          "Storage rejected the upload. Retry to get a fresh upload link.",
+        );
+      return get(draft.id);
+    },
+  };
+}
