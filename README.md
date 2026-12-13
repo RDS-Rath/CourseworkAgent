@@ -6,6 +6,22 @@ The first milestone is a browser workspace for coursework briefs. Users sign in,
 
 Expand an uploaded assignment and choose **Review requirements**. The authenticated API reads UTF-8 TXT, Markdown, HTML or HTM files up to 256 KiB on demand. HTML is parsed as text only: head, script, style and template content is ignored, and block elements and table cells are reviewed separately. The response returns rule-based matches for deadlines, deliverables, constraints and assessment weights with line numbers (the start line of the block for HTML) and a SHA-256 fingerprint of the original bytes. Mandatory wording such as must, need to, have to, required to and a leading Ensure counts as a constraint. Suggestions such as should, could and can do not. Review the original for missed instructions. The response marks truncation at 80 matches or 500 characters per quote. PDF, DOCX and ZIP support currently covers upload only.
 
+## Generate drafts with a hosted model (offline pipeline, not wired to the API)
+
+`coursework_agent.entrypoints.agent` runs a five-step pipeline over one TXT, Markdown or HTML brief. Each step is one provider call: planner, author, critic, reviser and grader. The brief is indexed in memory and read only through the scoped MCP `knowledge.search` and `knowledge.open` tools. A short brief (up to 256 chunks and 24,000 characters) is read in full, including lines no rule flagged. A longer one is sampled and searched, and the result says so.
+
+- `run_generation(provider, filename, content)` takes any object with `complete(role: str, prompt: str) -> str` and returns `{"status": "complete" | "incomplete" | "failed", "artifacts": {...}, "trace": {...}}`.
+- `run_hosted_generation(filename, content, *, consent)` builds the hosted provider first. It reads `CA_*` settings from the root `.env` and from the process environment. Non-empty process values win. It fails closed unless `CA_PROVIDER=openai-compatible`, `CA_MODEL`, `CA_API_URL` (https, no credentials), and `CA_API_KEY` are set, `CA_MAX_CALLS` is at least 5 and `consent=True`. Consent means you agree to send the brief and the generated drafts to that provider.
+- Copy `.env.example` to `.env` and fill it in. `.env` is ignored by Git. The code never logs its contents, and the tests use only synthetic files.
+- The provider uses HTTPS chat completions, follows no redirects, and counts every attempt against `CA_MAX_CALLS`. A response cut off at `CA_MAX_OUTPUT_TOKENS` is an error, not a partial result.
+
+Results:
+
+- **Deliverables:** one Markdown document per planned deliverable, each with a SHA-256, the brief lines it cites, and automated checks. Citations to sources that were not retrieved are removed and recorded. Anything only the student can supply is left as `[TO BE COMPLETED BY STUDENT: ...]`. Claims of consent, approvals or work performed are flagged, never assumed.
+- **Plan:** when the brief lets the student choose between options, the planner picks one feasible route and records it as an assumption to confirm. Optional guidance is kept apart from criteria. Related checks are grouped, up to 8 deliverables and 20 criteria. Anything over the limit is listed as not evaluated and the status becomes `incomplete`.
+- **Assessment:** formative, with a Met, Partly met, Not met or Cannot judge verdict per criterion and the evidence cited. It gives no marks. If the brief states weights, they are shown as context only. Unused options and optional guidance are not penalised.
+- **Trace:** brief hash, coverage, evidence labels with chunk IDs and lines, what each role saw, tool calls, and a hash, size and role for each provider call. Prompts and outputs are not stored.
+
 ## Try the dashboard
 
 For development, use Node 24 and npm 11. From the repository root in PowerShell run

@@ -23,6 +23,11 @@ class AssignmentRepository(Protocol):
         """Conditionally move pending -> uploaded; return False if not pending."""
 
 
+class CompletionProvider(Protocol):
+    def complete(self, role: str, prompt: str) -> str:
+        """Return plain markdown for one role's prompt. Raise ProviderError on any failure."""
+
+
 class KnowledgeStore(Protocol):
     def add(self, scope: tuple[str, str, str], index: KnowledgeIndex) -> None:
         """Store an immutable index for (owner, assignment, run); raise ConflictError if present."""
