@@ -1,0 +1,43 @@
+from __future__ import annotations
+
+from typing import Any
+
+from coursework_agent.application.errors import ConflictError, NotFoundError
+from coursework_agent.application.ports import AssignmentRepository, UploadStorage
+from coursework_agent.domain.assignments import Assignment, is_valid_assignment_id, new_assignment
+
+
+class AssignmentService:
+    def __init__(self, repository: AssignmentRepository, storage: UploadStorage) -> None:
+        self._repository = repository
+        self._storage = storage
+
+    def list_assignments(self, owner: str) -> list[Assignment]:
+        return sorted(self._repository.list(owner), key=lambda a: (a.createdAt, a.id))
+
+    def create_assignment(self, owner: str, payload: object) -> tuple[Assignment, dict[str, Any], bool]:
+        """Return (assignment, upload, created). Replays of an identical request are idempotent."""
+        candidate = new_assignment(payload)
+        created = self._repository.create(owner, candidate)
+        assignment = candidate
+        if not created:
+            existing = self._repository.get(owner, candidate.id)
+            if existing is None or not existing.same_request(candidate):
+                raise ConflictError("assignment id already exists with different details")
+            if existing.status != "pending":
+                raise ConflictError("assignment has already been uploaded")
+            assignment = existing
+        return assignment, self._storage.create_upload(owner, assignment), created
+
+    def get_assignment(self, owner: str, assignment_id: str) -> Assignment:
+        if not is_valid_assignment_id(assignment_id):
+            raise NotFoundError("assignment not found")
+        assignment = self._repository.get(owner, assignment_id)
+        if assignment is None:
+            raise NotFoundError("assignment not found")
+        if assignment.status == "pending" and self._storage.object_size(owner, assignment_id) == assignment.size:
+            self._repository.mark_uploaded(owner, assignment_id)
+            assignment = self._repository.get(owner, assignment_id)
+            if assignment is None:
+                raise NotFoundError("assignment not found")
+        return assignment

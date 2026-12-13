@@ -1,0 +1,30 @@
+from __future__ import annotations
+
+from typing import Any, Protocol
+
+from coursework_agent.domain.assignments import Assignment
+
+
+class TokenVerifier(Protocol):
+    def verify(self, token: str) -> str:
+        """Return the tenant (subject) for a valid access token or raise UnauthorizedError."""
+
+
+class AssignmentRepository(Protocol):
+    def get(self, owner: str, assignment_id: str) -> Assignment | None: ...
+
+    def list(self, owner: str) -> list[Assignment]: ...
+
+    def create(self, owner: str, assignment: Assignment) -> bool:
+        """Conditionally insert; return False if the id already exists."""
+
+    def mark_uploaded(self, owner: str, assignment_id: str) -> bool:
+        """Conditionally move pending -> uploaded; return False if not pending."""
+
+
+class UploadStorage(Protocol):
+    def create_upload(self, owner: str, assignment: Assignment) -> dict[str, Any]:
+        """Return {'url': str, 'fields': dict} for a short-lived, exact-key, exact-size POST."""
+
+    def object_size(self, owner: str, assignment_id: str) -> int | None:
+        """Return stored object size or None if absent."""

@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "coursework-agent"
+version = "0.1.0"
+requires-python = ">=3.13"
+dependencies = [
+    "boto3>=1.35,<2",
+    "PyJWT[crypto]>=2.9,<3",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
