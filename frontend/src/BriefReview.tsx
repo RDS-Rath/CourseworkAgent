@@ -22,12 +22,12 @@ export function BriefReview({
     );
   if (
     !api.demo &&
-    (!/\.(md|txt)$/i.test(item.filename) || item.size > 256 * 1024)
+    (!/\.(md|txt|html?)$/i.test(item.filename) || item.size > 256 * 1024)
   )
     return (
       <p>
-        File received. Requirement review supports UTF-8 TXT and Markdown files
-        up to 256 KiB.
+        File received. Requirement review supports UTF-8 TXT, Markdown and HTML
+        files up to 256 KiB.
       </p>
     );
 
@@ -73,8 +73,8 @@ export function BriefReview({
           {brief.truncated && (
             <p role="alert">Some lines or matches were shortened or omitted.</p>
           )}
-          {brief.findings.map((f) => (
-            <div className="finding" key={f.line + f.kind}>
+          {brief.findings.map((f, i) => (
+            <div className="finding" key={i + ":" + f.line + f.kind}>
               <small>
                 <b>{f.kind}</b> · Line {f.line}
               </small>

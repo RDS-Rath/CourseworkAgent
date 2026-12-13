@@ -4,7 +4,7 @@ The first milestone is a browser workspace for coursework briefs. Users sign in,
 
 ## Review a brief
 
-Expand an uploaded assignment and choose **Review requirements**. The authenticated API reads UTF-8 TXT or Markdown files up to 256 KiB on demand. It returns rule-based matches for deadlines, deliverables, constraints and assessment weights with line numbers and a SHA-256 fingerprint. Review the original for missed instructions. The response marks truncation at 80 matches or 500 characters per quote. PDF, DOCX and ZIP support currently covers upload only.
+Expand an uploaded assignment and choose **Review requirements**. The authenticated API reads UTF-8 TXT, Markdown, HTML or HTM files up to 256 KiB on demand. HTML is parsed as text only: head, script, style and template content is ignored, and block elements and table cells are reviewed separately. The response returns rule-based matches for deadlines, deliverables, constraints and assessment weights with line numbers (the start line of the block for HTML) and a SHA-256 fingerprint of the original bytes. Mandatory wording such as must, need to, have to, required to and a leading Ensure counts as a constraint. Suggestions such as should, could and can do not. Review the original for missed instructions. The response marks truncation at 80 matches or 500 characters per quote. PDF, DOCX and ZIP support currently covers upload only.
 
 ## Try the dashboard
 
@@ -67,7 +67,7 @@ aws s3 cp frontend/dist/index.html "s3://$bucket/index.html" --cache-control "no
 terraform -chdir=infra output -raw dashboard
 ```
 
-Check sign-in from the CloudFront address. Upload a small PDF, DOCX, TXT, MD or ZIP (up to 10 MiB) and reopen the dashboard in another session. The API creates a tenant-scoped record and issues a five-minute S3 form restricted to its object key and declared size. Opening a pending item through the API checks storage. The dashboard does this on load and refresh. If a transfer failed, expand the row and select Resume upload with the original file. File type checks use extensions at intake. Treat the bytes as untrusted until the ingestion stage validates them.
+Check sign-in from the CloudFront address. Upload a small PDF, DOCX, TXT, MD, HTML, HTM or ZIP (up to 10 MiB) and reopen the dashboard in another session. The API creates a tenant-scoped record and issues a five-minute S3 form restricted to its object key and declared size. Opening a pending item through the API checks storage. The dashboard does this on load and refresh. If a transfer failed, expand the row and select Resume upload with the original file. File type checks use extensions at intake. Treat the bytes as untrusted until the ingestion stage validates them.
 
 ## Cleanup
 

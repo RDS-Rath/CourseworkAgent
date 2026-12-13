@@ -81,6 +81,18 @@ class UploadFlow(unittest.TestCase):
         self.s3.delete_object(Bucket="test-briefs", Key=key)
         self.call(409, path)
 
+    def test_html_brief_upload_and_review(self):
+        content = b"<html><body>\n<p>Submit a <b>report</b> by Friday.</p></body></html>"
+        for name in ("brief.html", "brief.HTM"):
+            draft = dict(self.draft, id=str(uuid.uuid4()), filename=name, size=len(content))
+            key = self.call(201, data=draft)["upload"]["fields"]["key"]
+            self.s3.put_object(Bucket="test-briefs", Key=key, Body=content)
+            result = self.call(200, "/" + draft["id"] + "/brief")
+            self.assertEqual(result["lineCount"], 2)
+            self.assertEqual(result["findings"][0], {
+                "kind": "deadline", "line": 2, "text": "Submit a report by Friday."
+            })
+
     def test_university_is_optional_persisted_and_tenant_scoped(self):
         draft = dict(self.draft, filename="brief.md", size=5, university="  Example University  ")
         created = self.call(201, data=draft)
