@@ -911,3 +911,36 @@ button.rs-chip-link {
     padding: 19px;
   }
 }
+
+.guided{max-width:1000px;margin:auto;overflow-wrap:anywhere}
+.guide-bar,.guide-task{display:flex;justify-content:space-between;align-items:center;gap:14px}
+.guide-bar{min-height:48px;margin:0 0 12px}
+.guided .rs-tabs{flex-wrap:wrap}
+.guided .rs-tabs button{padding:10px 13px}
+.guide-hero{padding:clamp(22px,4vw,42px);border-radius:20px;background:#123f36;color:white;margin-bottom:26px}
+.guide-hero small,.guide-message small{letter-spacing:.12em;font-weight:700;color:#a3e5c7}
+.guide-hero h1{font-size:clamp(28px,4vw,44px);letter-spacing:-.035em;margin:8px 0}
+.guide-hero p{color:#dfefe8;max-width:60ch}
+.guide-hero .rs-actions,.guide-chat .rs-actions{margin:20px 0 0;display:flex;flex-wrap:wrap;gap:10px}
+.guide-hero button.primary{background:#b8f3d1;color:#10392b}
+.guide-grid{display:grid;grid-template-columns:1.25fr 1fr;gap:26px}
+.guide-grid section,.guide-chat{background:white;border:1px solid var(--edge);border-radius:16px;padding:clamp(16px,3vw,28px);min-width:0}
+.guide-task{width:100%;white-space:normal;text-align:left;line-height:1.45;border:0;border-radius:0;border-top:1px solid var(--edge);padding:17px 0}
+.guide-task:hover{background:#eff8f3}
+.guide-task strong{flex:1;font-weight:550}
+.guide-task svg{flex-shrink:0}
+.guide-task small{display:block;color:#66756c;margin-top:4px;font-weight:400}
+.guided details{margin:14px 0}
+.guided summary{cursor:pointer;color:#11634e;font-weight:600}
+.guided details p,.guide-chat p{margin:12px 0;line-height:1.65}
+.guide-chat{max-width:740px;margin:auto}
+.guide-chat progress{accent-color:#14674d;width:37%}
+.guide-chat label{display:block;font-weight:600}
+.guide-chat textarea,.guide-chat select{font:inherit;font-weight:400;display:block;max-width:100%;width:100%;border:1px solid #b6c7be;border-radius:10px;background:#fff;color:inherit;padding:12px;margin:8px 0}
+.guide-chat textarea{min-height:150px;resize:vertical}
+.guide-message{background:#ecf6f0;border-radius:14px 14px 14px 0;padding:20px 24px;margin:24px 0}
+.guide-message small{color:#14674d}
+.guide-message h2{margin-top:8px}
+.guide-chat hr{margin:28px 0;border:0;border-top:1px solid var(--edge)}
+.guided .rs-note{margin:12px 0;white-space:normal}
+@media(max-width:760px){.guide-grid{grid-template-columns:1fr}.guided .rs-tabs button{padding:9px}.guide-task{flex-wrap:wrap}.guide-chat input{max-width:100%}}
