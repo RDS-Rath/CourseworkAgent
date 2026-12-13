@@ -1,0 +1,473 @@
+{
+  "status": "complete",
+  "artifacts": {
+    "plan": {
+      "deliverables": [
+        {
+          "id": "D1",
+          "title": "Briefing note",
+          "description": "Compare two options in a table.",
+          "sources": [
+            "S2",
+            "S3"
+          ]
+        },
+        {
+          "id": "D2",
+          "title": "Presentation",
+          "description": "At least four slides.",
+          "sources": [
+            "S2",
+            "S4"
+          ]
+        }
+      ],
+      "criteria": [
+        {
+          "id": "C1",
+          "title": "Clarity",
+          "description": "",
+          "sources": [
+            "S7"
+          ]
+        },
+        {
+          "id": "C2",
+          "title": "Evidence",
+          "description": "",
+          "sources": [
+            "S7"
+          ]
+        },
+        {
+          "id": "C3",
+          "title": "Structure",
+          "description": "",
+          "sources": [
+            "S7"
+          ]
+        }
+      ],
+      "assumptions": [
+        {
+          "id": "A1",
+          "title": "Chose option A because it is the more feasible route; confirm this choice.",
+          "description": "",
+          "sources": [
+            "S6"
+          ]
+        }
+      ],
+      "optional": [
+        {
+          "id": "O1",
+          "title": "Add a glossary",
+          "description": "",
+          "sources": [
+            "S5"
+          ]
+        }
+      ],
+      "dropped": []
+    },
+    "deliverables": [
+      {
+        "id": "D1",
+        "title": "Briefing note",
+        "filename": "d1-briefing-note.md",
+        "markdown": "# Briefing note\n\n# Briefing note\n\n## Summary\nThis note compares **option A** and *option B* using the brief [S3]. alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta\n\n## Comparison\n| Aspect | Option A | Option B |\n|:--|:-:|--:|\n| Effort | Low | High |\n| Risk | Medium | `Low` |\n\n## Method\n- Gather the evidence [S3]\n- Compare the options\n  - Check cost\n  - Check risk\n1. Decide\n2. Explain\n\n> Raw markup such as <script>alert(1)</script> and ![x](https://example.invalid/a.png) stays as text.\n\n```\nsample code block\n```\n\n[TO BE COMPLETED BY STUDENT: add your own reflection]\n\n## Source references\n- [S3] brief line 4: \"The briefing note must compare two options in a table.\"\n\nBrief fingerprint (SHA-256): e031df431d81154563f5a987f454959d199c1c5e07513a6f1a7a4cad201ce73f\n",
+        "sha256": "cae3b4cc95dd163ce5d44bc19a9235aebec84e43c712e5eecf9b966f95d93778",
+        "words": 213,
+        "citations": [
+          "S3"
+        ],
+        "checks": []
+      },
+      {
+        "id": "D2",
+        "title": "Presentation",
+        "filename": "d2-presentation.md",
+        "markdown": "# Presentation\n\n## Slide 1: Context\nalpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta [S2]\n## Slide 2: Options\n- Option A\n- Option B\n## Slide 3: Evidence\nalpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta alpha beta gamma delta [S4]\n## Slide 4: Recommendation\nChoose option A [S6].\n\n## Source references\n- [S2] brief line 3: \"Prepare a briefing note and a short presentation.\"\n- [S4] brief line 5: \"The presentation must have at least four slides.\"\n- [S6] brief line 7: \"You may choose either option A or option B for the case study.\"\n\nBrief fingerprint (SHA-256): e031df431d81154563f5a987f454959d199c1c5e07513a6f1a7a4cad201ce73f\n",
+        "sha256": "e9ed71c5034907b126f9fbd5d685e948f5d2380d84a3879a2660592492cf8094",
+        "words": 302,
+        "citations": [
+          "S2",
+          "S4",
+          "S6"
+        ],
+        "checks": []
+      }
+    ],
+    "assessment": {
+      "formative": true,
+      "marks": null,
+      "weightsInBrief": true,
+      "weightSources": [
+        "S7"
+      ],
+      "verdicts": [
+        {
+          "id": "C1",
+          "criterion": "Clarity",
+          "verdict": "Met",
+          "evidence": [
+            "S7",
+            "D1"
+          ],
+          "comment": "The note is easy to follow."
+        },
+        {
+          "id": "C2",
+          "criterion": "Evidence",
+          "verdict": "Partly met",
+          "evidence": [
+            "S3",
+            "D1"
+          ],
+          "comment": "Some claims lack a cited source."
+        },
+        {
+          "id": "C3",
+          "criterion": "Structure",
+          "verdict": "Cannot judge",
+          "evidence": [],
+          "comment": "The sources do not say what structure is expected."
+        }
+      ],
+      "overall": "A clear draft that needs stronger evidence and a student reflection.",
+      "nextSteps": [
+        "Complete the reflection placeholder",
+        "Add sources for the unsupported claims"
+      ],
+      "assumptions": [
+        {
+          "id": "A1",
+          "title": "Chose option A because it is the more feasible route; confirm this choice.",
+          "description": "",
+          "sources": [
+            "S6"
+          ]
+        }
+      ],
+      "optionalGuidance": [
+        {
+          "id": "O1",
+          "title": "Add a glossary",
+          "description": "",
+          "sources": [
+            "S5"
+          ]
+        }
+      ],
+      "notEvaluated": [],
+      "markdown": "# Formative assessment\n\nFormative feedback from an automated reviewer. It is not a mark, a grade or a prediction of one.\nThe brief states weights or marks (S7). They are context only: no marks are given and verdicts are not converted into marks.\n\n| Criterion | Verdict | Evidence |\n|---|---|---|\n| C1: Clarity | Met | S7, D1 |\n| C2: Evidence | Partly met | S3, D1 |\n| C3: Structure | Cannot judge | none cited |\n\n## Comments\n- **C1** (Met): The note is easy to follow.\n- **C2** (Partly met): Some claims lack a cited source.\n- **C3** (Cannot judge): The sources do not say what structure is expected.\n\n## Assumptions to confirm\nThe planner assumed the following. Judgements depend on them.\n- A1: Chose option A because it is the more feasible route; confirm this choice.\n\n## Optional guidance (not assessed)\n- O1: Add a glossary\n\n## Overall formative feedback\nA clear draft that needs stronger evidence and a student reflection.\n\n## Next steps\n- Complete the reflection placeholder\n- Add sources for the unsupported claims\n\n## Automated checks\n- D1: no issues found\n- D2: no issues found\n"
+    }
+  },
+  "trace": {
+    "sourceSha256": "e031df431d81154563f5a987f454959d199c1c5e07513a6f1a7a4cad201ce73f",
+    "coverage": {
+      "mode": "full",
+      "chunksRead": 7,
+      "chunksTotal": 7
+    },
+    "providerCalls": [
+      {
+        "role": "planner",
+        "promptChars": 3217,
+        "promptSha256": "233cf90905600718422eadc52b33976aaf07d9a371e4522ace7a15e9d744759f",
+        "outputChars": 413,
+        "outputSha256": "599638263644525a303b16a07e7b3f8ece1e141822b4ffe32d9ba90c4389a3cb"
+      },
+      {
+        "role": "author",
+        "promptChars": 2317,
+        "promptSha256": "331d561c895a4f5ceffbb747d444b1881057ed3634d4e249f7826cbaa15151a7",
+        "outputChars": 3125,
+        "outputSha256": "a0f035737fd6e7dc54e2cb5d606950de05e70194039ead1767e31f1d12bad9f0"
+      },
+      {
+        "role": "critic",
+        "promptChars": 5689,
+        "promptSha256": "ef530c6bf155ace91c107700c6d1341cb1f798a28682a8bb7e698210118a2535",
+        "outputChars": 70,
+        "outputSha256": "5713b67014c687fb47d09694d2f1ebd23d7cd20fcc82bb7b7799593686bbecde"
+      },
+      {
+        "role": "reviser",
+        "promptChars": 5688,
+        "promptSha256": "ca4a3060ef2423e0a9238c54441887efe1c14dcecfcae722bb077ae6ab0364b6",
+        "outputChars": 3125,
+        "outputSha256": "a0f035737fd6e7dc54e2cb5d606950de05e70194039ead1767e31f1d12bad9f0"
+      },
+      {
+        "role": "grader",
+        "promptChars": 6272,
+        "promptSha256": "f80806ccfdf9486ecda5ae085fb37e6d6e0574c4e521cfea733cc65b502bfae1",
+        "outputChars": 481,
+        "outputSha256": "f21aed90f03e1471f8291e7377425e6fd00016cebb6c90b2e0d01cfa27be9e12"
+      }
+    ],
+    "toolCalls": [
+      {
+        "tool": "knowledge.search",
+        "hits": 1
+      },
+      {
+        "tool": "knowledge.open",
+        "line": 1
+      },
+      {
+        "tool": "knowledge.open",
+        "line": 3
+      },
+      {
+        "tool": "knowledge.open",
+        "line": 4
+      },
+      {
+        "tool": "knowledge.open",
+        "line": 5
+      },
+      {
+        "tool": "knowledge.open",
+        "line": 6
+      },
+      {
+        "tool": "knowledge.open",
+        "line": 7
+      },
+      {
+        "tool": "knowledge.open",
+        "line": 8
+      },
+      {
+        "tool": "knowledge.open",
+        "line": 1
+      },
+      {
+        "tool": "knowledge.open",
+        "line": 3
+      },
+      {
+        "tool": "knowledge.open",
+        "line": 4
+      },
+      {
+        "tool": "knowledge.open",
+        "line": 5
+      },
+      {
+        "tool": "knowledge.open",
+        "line": 6
+      },
+      {
+        "tool": "knowledge.open",
+        "line": 7
+      },
+      {
+        "tool": "knowledge.open",
+        "line": 8
+      },
+      {
+        "tool": "knowledge.search",
+        "hits": 4
+      },
+      {
+        "tool": "knowledge.search",
+        "hits": 2
+      },
+      {
+        "tool": "knowledge.open",
+        "line": 3
+      },
+      {
+        "tool": "knowledge.open",
+        "line": 4
+      },
+      {
+        "tool": "knowledge.open",
+        "line": 5
+      },
+      {
+        "tool": "knowledge.open",
+        "line": 6
+      },
+      {
+        "tool": "knowledge.open",
+        "line": 7
+      },
+      {
+        "tool": "knowledge.search",
+        "hits": 1
+      },
+      {
+        "tool": "knowledge.search",
+        "hits": 1
+      },
+      {
+        "tool": "knowledge.search",
+        "hits": 1
+      },
+      {
+        "tool": "knowledge.open",
+        "line": 3
+      },
+      {
+        "tool": "knowledge.open",
+        "line": 4
+      },
+      {
+        "tool": "knowledge.open",
+        "line": 5
+      },
+      {
+        "tool": "knowledge.open",
+        "line": 6
+      },
+      {
+        "tool": "knowledge.open",
+        "line": 7
+      },
+      {
+        "tool": "knowledge.open",
+        "line": 8
+      },
+      {
+        "tool": "knowledge.open",
+        "line": 3
+      },
+      {
+        "tool": "knowledge.open",
+        "line": 4
+      },
+      {
+        "tool": "knowledge.open",
+        "line": 5
+      },
+      {
+        "tool": "knowledge.open",
+        "line": 6
+      },
+      {
+        "tool": "knowledge.open",
+        "line": 7
+      },
+      {
+        "tool": "knowledge.open",
+        "line": 8
+      },
+      {
+        "tool": "knowledge.search",
+        "hits": 1
+      },
+      {
+        "tool": "knowledge.search",
+        "hits": 1
+      },
+      {
+        "tool": "knowledge.search",
+        "hits": 1
+      },
+      {
+        "tool": "knowledge.open",
+        "line": 3
+      },
+      {
+        "tool": "knowledge.open",
+        "line": 4
+      },
+      {
+        "tool": "knowledge.open",
+        "line": 5
+      },
+      {
+        "tool": "knowledge.open",
+        "line": 7
+      },
+      {
+        "tool": "knowledge.open",
+        "line": 8
+      }
+    ],
+    "roleEvidence": {
+      "planner": [
+        "S1",
+        "S2",
+        "S3",
+        "S4",
+        "S5",
+        "S6",
+        "S7"
+      ],
+      "author": [
+        "S2",
+        "S3",
+        "S4",
+        "S5",
+        "S6"
+      ],
+      "critic": [
+        "S2",
+        "S3",
+        "S4",
+        "S5",
+        "S6",
+        "S7"
+      ],
+      "reviser": [
+        "S2",
+        "S3",
+        "S4",
+        "S5",
+        "S6",
+        "S7"
+      ],
+      "grader": [
+        "S2",
+        "S3",
+        "S4",
+        "S6",
+        "S7"
+      ]
+    },
+    "evidence": [
+      {
+        "label": "S1",
+        "id": "e031df431d81154563f5a987f454959d199c1c5e07513a6f1a7a4cad201ce73f#L1.0",
+        "line": 1
+      },
+      {
+        "label": "S2",
+        "id": "e031df431d81154563f5a987f454959d199c1c5e07513a6f1a7a4cad201ce73f#L3.0",
+        "line": 3
+      },
+      {
+        "label": "S3",
+        "id": "e031df431d81154563f5a987f454959d199c1c5e07513a6f1a7a4cad201ce73f#L4.0",
+        "line": 4
+      },
+      {
+        "label": "S4",
+        "id": "e031df431d81154563f5a987f454959d199c1c5e07513a6f1a7a4cad201ce73f#L5.0",
+        "line": 5
+      },
+      {
+        "label": "S5",
+        "id": "e031df431d81154563f5a987f454959d199c1c5e07513a6f1a7a4cad201ce73f#L6.0",
+        "line": 6
+      },
+      {
+        "label": "S6",
+        "id": "e031df431d81154563f5a987f454959d199c1c5e07513a6f1a7a4cad201ce73f#L7.0",
+        "line": 7
+      },
+      {
+        "label": "S7",
+        "id": "e031df431d81154563f5a987f454959d199c1c5e07513a6f1a7a4cad201ce73f#L8.0",
+        "line": 8
+      }
+    ],
+    "warnings": [],
+    "runId": "346b36cdb52b491691bf734ab9936ab1"
+  }
+}

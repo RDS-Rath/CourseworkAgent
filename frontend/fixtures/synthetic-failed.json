@@ -1,0 +1,134 @@
+{
+  "status": "failed",
+  "artifacts": {},
+  "trace": {
+    "sourceSha256": "e031df431d81154563f5a987f454959d199c1c5e07513a6f1a7a4cad201ce73f",
+    "coverage": {
+      "mode": "full",
+      "chunksRead": 7,
+      "chunksTotal": 7
+    },
+    "providerCalls": [
+      {
+        "role": "planner",
+        "promptChars": 3217,
+        "promptSha256": "233cf90905600718422eadc52b33976aaf07d9a371e4522ace7a15e9d744759f",
+        "outputChars": 14,
+        "outputSha256": "368a03d161a18f7af491725eb86fb4bac5cd311eb00725e34985ade7e540c9e0"
+      }
+    ],
+    "toolCalls": [
+      {
+        "tool": "knowledge.search",
+        "hits": 1
+      },
+      {
+        "tool": "knowledge.open",
+        "line": 1
+      },
+      {
+        "tool": "knowledge.open",
+        "line": 3
+      },
+      {
+        "tool": "knowledge.open",
+        "line": 4
+      },
+      {
+        "tool": "knowledge.open",
+        "line": 5
+      },
+      {
+        "tool": "knowledge.open",
+        "line": 6
+      },
+      {
+        "tool": "knowledge.open",
+        "line": 7
+      },
+      {
+        "tool": "knowledge.open",
+        "line": 8
+      },
+      {
+        "tool": "knowledge.open",
+        "line": 1
+      },
+      {
+        "tool": "knowledge.open",
+        "line": 3
+      },
+      {
+        "tool": "knowledge.open",
+        "line": 4
+      },
+      {
+        "tool": "knowledge.open",
+        "line": 5
+      },
+      {
+        "tool": "knowledge.open",
+        "line": 6
+      },
+      {
+        "tool": "knowledge.open",
+        "line": 7
+      },
+      {
+        "tool": "knowledge.open",
+        "line": 8
+      }
+    ],
+    "roleEvidence": {
+      "planner": [
+        "S1",
+        "S2",
+        "S3",
+        "S4",
+        "S5",
+        "S6",
+        "S7"
+      ]
+    },
+    "evidence": [
+      {
+        "label": "S1",
+        "id": "e031df431d81154563f5a987f454959d199c1c5e07513a6f1a7a4cad201ce73f#L1.0",
+        "line": 1
+      },
+      {
+        "label": "S2",
+        "id": "e031df431d81154563f5a987f454959d199c1c5e07513a6f1a7a4cad201ce73f#L3.0",
+        "line": 3
+      },
+      {
+        "label": "S3",
+        "id": "e031df431d81154563f5a987f454959d199c1c5e07513a6f1a7a4cad201ce73f#L4.0",
+        "line": 4
+      },
+      {
+        "label": "S4",
+        "id": "e031df431d81154563f5a987f454959d199c1c5e07513a6f1a7a4cad201ce73f#L5.0",
+        "line": 5
+      },
+      {
+        "label": "S5",
+        "id": "e031df431d81154563f5a987f454959d199c1c5e07513a6f1a7a4cad201ce73f#L6.0",
+        "line": 6
+      },
+      {
+        "label": "S6",
+        "id": "e031df431d81154563f5a987f454959d199c1c5e07513a6f1a7a4cad201ce73f#L7.0",
+        "line": 7
+      },
+      {
+        "label": "S7",
+        "id": "e031df431d81154563f5a987f454959d199c1c5e07513a6f1a7a4cad201ce73f#L8.0",
+        "line": 8
+      }
+    ],
+    "warnings": [],
+    "runId": "f7e6efb0bb6b41fea3ede926d945ce86"
+  },
+  "error": "ProviderError: planner produced no deliverables"
+}
