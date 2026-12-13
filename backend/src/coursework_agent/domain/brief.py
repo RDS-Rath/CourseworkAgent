@@ -172,10 +172,16 @@ def _kinds(line: str) -> list[str]:
     return kinds
 
 
-def extract_brief(filename: str, content: bytes) -> dict[str, Any]:
+def read_segments(filename: str, content: bytes) -> tuple[str, int, list[tuple[int, str]]]:
+    """Return (sha256 of raw bytes, source line count, all visible (start line, text) segments)."""
     text = _decode(filename, content)
     lines = _split_lines(text)
     segments = _html_segments(text) if _extension(filename) in _HTML_EXTENSIONS else list(enumerate(lines, start=1))
+    return hashlib.sha256(bytes(content)).hexdigest(), len(lines), segments
+
+
+def extract_brief(filename: str, content: bytes) -> dict[str, Any]:
+    sha256, line_count, segments = read_segments(filename, content)
     findings: list[dict[str, Any]] = []
     truncated = False
     for number, line in segments:
@@ -189,8 +195,8 @@ def extract_brief(filename: str, content: bytes) -> dict[str, Any]:
         if truncated and len(findings) >= MAX_FINDINGS:
             break
     return {
-        "sha256": hashlib.sha256(bytes(content)).hexdigest(),
-        "lineCount": len(lines),
+        "sha256": sha256,
+        "lineCount": line_count,
         "findings": findings,
         "truncated": truncated,
     }

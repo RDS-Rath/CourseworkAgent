@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import Any, Protocol
 
 from coursework_agent.domain.assignments import Assignment
+from coursework_agent.domain.knowledge import KnowledgeIndex
 
 
 class TokenVerifier(Protocol):
@@ -20,6 +21,13 @@ class AssignmentRepository(Protocol):
 
     def mark_uploaded(self, owner: str, assignment_id: str) -> bool:
         """Conditionally move pending -> uploaded; return False if not pending."""
+
+
+class KnowledgeStore(Protocol):
+    def add(self, scope: tuple[str, str, str], index: KnowledgeIndex) -> None:
+        """Store an immutable index for (owner, assignment, run); raise ConflictError if present."""
+
+    def get(self, scope: tuple[str, str, str]) -> KnowledgeIndex | None: ...
 
 
 class UploadStorage(Protocol):
