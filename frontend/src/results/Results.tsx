@@ -803,26 +803,29 @@ function Deliverables({
   );
 }
 
-function DeliverableView({
+export function DeliverableView({
   d,
   chips,
 }: {
   d: Deliverable;
   chips: (labels: string[]) => React.ReactNode;
 }) {
-  const [raw, setRaw] = useState(false);
   const blocks = useMemo(
     () =>
       d.markdown === null
         ? null
-        : parseMarkdown(d.markdown.replace(/^# [^\n]+\n+/, "")),
+        : parseMarkdown(
+            d.markdown.replace(/^# ([^\n]+)\n+/, (full, title: string) =>
+              title.trim() === d.title.trim() ? "" : full,
+            ),
+          ),
     [d.markdown],
   );
   const deck = useMemo(() => (blocks ? splitSlides(blocks) : null), [blocks]);
   const headings = useMemo(() => (blocks ? outline(blocks) : []), [blocks]);
   const prefix = "md-" + d.id;
   return (
-    <article className="rs-doc">
+    <article className="rs-doc" id={prefix} tabIndex={-1}>
       <div className="rs-doc-head">
         <div>
           <h3>{d.title}</h3>
@@ -832,9 +835,6 @@ function DeliverableView({
         </div>
         {d.markdown !== null && (
           <div className="rs-actions">
-            <button onClick={() => setRaw(!raw)} aria-pressed={raw}>
-              {raw ? "Rendered view" : "Markdown source"}
-            </button>
             <button
               onClick={() =>
                 save(
@@ -844,15 +844,11 @@ function DeliverableView({
               }
             >
               <Download size={16} />
-              Download Markdown
+              Download draft
             </button>
           </div>
         )}
       </div>
-      <details>
-        <summary>Brief references</summary>
-        {chips(d.citations)}
-      </details>
       {d.checks.length > 0 && (
         <div className="rs-note" role="note">
           <b>Automated checks</b>
@@ -863,35 +859,58 @@ function DeliverableView({
         <p className="rs-empty">
           No content was produced for this deliverable.
         </p>
-      ) : raw ? (
-        <pre className="md-code rs-raw" tabIndex={0}>
-          <code>{d.markdown}</code>
-        </pre>
       ) : deck ? (
         <Deck deck={deck} prefix={prefix} />
       ) : (
         <>
           {headings.length > 1 && (
-            <nav className="rs-outline" aria-label="Sections">
-              {headings.map((h) => (
-                <button
-                  key={h.index}
-                  style={{ paddingLeft: 8 + (h.level - 1) * 14 }}
-                  onClick={() =>
-                    document
-                      .getElementById(headingId(prefix, h.index))
-                      ?.scrollIntoView({ block: "start" })
-                  }
-                >
-                  {h.text}
-                </button>
-              ))}
-            </nav>
+            <div className="rs-outline">
+              <select
+                aria-label="Jump to section"
+                value=""
+                onChange={(event) => {
+                  const target = document.getElementById(
+                    event.currentTarget.value,
+                  );
+                  if (!target) return;
+                  target.tabIndex = -1;
+                  target.focus({ preventScroll: true });
+                  target.scrollIntoView({ block: "start" });
+                }}
+              >
+                <option value="" disabled>
+                  Jump to section
+                </option>
+                {headings.map((h) => (
+                  <option key={h.index} value={headingId(prefix, h.index)}>
+                    {h.text}
+                  </option>
+                ))}
+              </select>
+            </div>
           )}
           <div className="md">
             <RenderBlocks blocks={blocks} prefix={prefix} />
           </div>
         </>
+      )}
+      {d.citations.length > 0 && (
+        <details>
+          <summary>Brief references</summary>
+          {chips(d.citations)}
+        </details>
+      )}
+      {blocks && (
+        <div className="rs-foot">
+          <button
+            onClick={() => {
+              document.getElementById(prefix)?.focus({ preventScroll: true });
+              window.scrollTo(0, 0);
+            }}
+          >
+            Back to top
+          </button>
+        </div>
       )}
     </article>
   );

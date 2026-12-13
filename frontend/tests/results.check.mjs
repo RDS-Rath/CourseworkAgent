@@ -237,3 +237,27 @@ const ui = renderToStaticMarkup(
 assert.match(ui, /Answer questions/);
 assert.doesNotMatch(ui, /TO BE COMPLETED BY STUDENT|SHA-256|Prompt hash/);
 console.log("guided answer and document checks passed");
+
+// Long outlines must occupy one control in normal flow, never a fixed-height header.
+const { DeliverableView } = await load("Results");
+const renderDraft = (markdown) => renderToStaticMarkup(createElement(DeliverableView, {
+  d: { ...clean, title: "Report", markdown, citations: ["S1"] },
+  chips: () => "Brief line 1",
+}));
+const longOutline = Array.from({ length: 24 }, (_, i) =>
+  "## Section " + i + " " + "a long heading ".repeat(10) + "\n\nContent"
+).join("\n\n");
+const reader = renderDraft("# Report\n\n" + longOutline);
+assert.equal(reader.match(/>Report<\//g)?.length, 1);
+assert.equal(reader.match(/<select /g)?.length, 1);
+const targets = Array.from(reader.matchAll(/<option value="([^"]+)"/g), m => m[1]);
+assert.equal(targets.length, 24);
+for (const id of targets) assert.ok(reader.includes('id="' + id + '"'));
+assert.ok(reader.indexOf("</select>") < reader.indexOf('class="md"'));
+assert.ok(reader.indexOf("<details>") > reader.lastIndexOf("Content"));
+assert.doesNotMatch(reader, /SHA-256|Markdown source|<nav/);
+assert.match(renderDraft("# A different heading\n\nText"), /A different heading/);
+const css = readFileSync(join(root, "src", "style.css"), "utf8");
+assert.doesNotMatch(css, /^nav\s*[,\{]/m);
+assert.doesNotMatch(css, /\.rs-outline\s*\{[^}]*\bheight\s*:/);
+console.log("long document navigation checks passed");
