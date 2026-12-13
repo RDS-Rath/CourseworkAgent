@@ -27,3 +27,15 @@ Use separate pull requests for changes that can ship independently. Preserve ind
 Keep main ready to deploy. Start each scoped change from current main on a feature branch such as feature/aws-upload. Keep related changes together in small commits and review the diff before opening a pull request into main. Include the scope, checks performed and deployment impact in the PR. Merge through the PR after review. Do not commit directly to main or include local environments, credentials, coursework uploads or generated build output.
 
 When Devin hands work to Codex, continue on the same feature branch. Record its name and whether changes are committed. If the worktree contains unrelated edits, preserve them and use a separate checkout for the new task.
+
+<!-- BEGIN AWS Agent Toolkit rules -->
+## AWS project guidance
+
+Adapted from the [AWS starter rules](https://github.com/aws/agent-toolkit-for-aws/blob/main/rules/aws-starter-rules.md). The project budget and repository instructions above take precedence.
+
+- Use the new AWS experience vocabulary of projects and team members. Use AWS Settings for project details, permissions, credits and plan status. Use the AWS Management Console for resources. Leave human access under AWS management.
+- Confirm the selected Region in AWS Settings under the project’s Additional info and match the named CLI profile. This project uses Stockholm (`eu-north-1`). Keep regional resources there. Global CloudFront dependencies may require WAF or logs in `us-east-1`. Include those in inventories. Avoid cross-region replication, routing and keys, Lambda@Edge and StackSets.
+- For AWS tasks, search the AWS MCP documentation with topic `agent_skills` and retrieve the relevant skill. Use official documentation and the CLI skill catalog when MCP is unavailable. Check regional availability before selecting a service.
+- Check plan eligibility and the [supported services](https://docs.aws.amazon.com/accounts/latest/reference/supported-services-sign-up-new.html) before proposing changes. For unexpected access failures check spend controls and managed policies. Keep the Free plan. Identify cleanup options for any authorized resources and confirm before removing them.
+- Keep MCP profiles and machine-specific paths local. The project MCP connection uses read-only mode. CLI commands have separate credentials and permissions.
+<!-- END AWS Agent Toolkit rules -->
