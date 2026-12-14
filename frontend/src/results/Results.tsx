@@ -161,10 +161,10 @@ export function Results({ route }: { route: ResultsRoute }) {
     <>
       <header>
         <nav>
-          <div className="brand">
+          <a className="brand" href={embedded ? "#home" : "#/"}>
             <Boxes size={29} strokeWidth={1.8} />
             CourseworkAgent
-          </div>
+          </a>
           {!embedded && (
             <a className="rs-back" href="#/">
               <ArrowLeft size={16} />
@@ -320,7 +320,10 @@ export function Report({
   );
   useEffect(() => {
     if (!linked) return;
-    const sync = () => setPath(location.hash);
+    const sync = () => {
+      setPath(location.hash);
+      window.scrollTo(0, 0);
+    };
     window.addEventListener("hashchange", sync);
     return () => window.removeEventListener("hashchange", sync);
   }, [linked]);
@@ -513,6 +516,39 @@ export function Report({
       ) : null;
     });
   }
+  if (linked && (!path || path === "#home" || path === "#/"))
+    return (
+      <div className="guided project-home">
+        <section className="guide-hero">
+          <div className="orbit" aria-hidden="true">
+            <span>
+              <Library size={48} />
+            </span>
+          </div>
+          <small>PRIVATE WORKSPACE</small>
+          <h1>Your coursework</h1>
+          <p>
+            Pick up where you left off or explore the original instructions.
+          </p>
+        </section>
+        <section>
+          <small>Current project</small>
+          <h2>{run.trace.sourceName || "Saved coursework review"}</h2>
+          <p>
+            {run.deliverables.length} drafts · {original.length} criteria
+          </p>
+          <div className="rs-actions">
+            <button className="primary" onClick={() => go("overview")}>
+              Open project <ChevronRight size={16} />
+            </button>
+            <button onClick={() => go("sources")}>
+              <FileText size={16} /> Read instructions
+            </button>
+          </div>
+          {busy && <p role="status">{message}</p>}
+        </section>
+      </div>
+    );
   return (
     <div className="guided">
       <div className="guide-bar">
@@ -521,6 +557,10 @@ export function Report({
             <ArrowLeft size={16} />
             Back to {sectionName(parent)}
           </button>
+        ) : linked ? (
+          <a href="#home" className="parent-link">
+            <ArrowLeft size={16} /> Back to Home
+          </a>
         ) : (
           <strong className="workspace-name">
             <Sparkles size={17} /> Review workspace
