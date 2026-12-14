@@ -1,6 +1,17 @@
 import { DocumentReader } from "./DocumentReader";
 import { drafts, questions, plain, restore, type Answers } from "./guidance";
 import { analyzeTopics, type TopicAnalysis, type TopicOption } from "./topics";
+import {
+  addPoint,
+  addSection,
+  buildOutline,
+  outlineKey,
+  removePoint,
+  removeSection,
+  setPointText,
+  setSectionTitle,
+  type Outline,
+} from "./outline";
 import { useEffect, useMemo, useState } from "react";
 import {
   ArrowLeft,
@@ -344,6 +355,9 @@ export function Report({
   const topicAnalysis = useMemo(() => analyzeTopics(run), [run]);
   const [topicChoice, setTopicChoice] = useState<TopicChoice | null>(null);
   const [customTopic, setCustomTopic] = useState("");
+  const [outlineDraft, setOutlineDraft] = useState<Outline | null>(null);
+  const [outlineOpen, setOutlineOpen] = useState(false);
+  const [outlineApproval, setOutlineApproval] = useState<string | null>(null);
   const original = run.assessment?.verdicts ?? [];
   const issues = original.filter((v) => v.verdict !== "Met");
   const page = readPage(path, run, items.length);
@@ -712,7 +726,7 @@ export function Report({
                     <FileText size={18} />
                     <strong>
                       {d.title}
-                      <small>View document</small>
+                      <small>View document · Previous version</small>
                     </strong>
                     <ChevronRight size={18} />
                   </button>
@@ -726,14 +740,77 @@ export function Report({
           </>
         )}
         {tab === "topic" && (
-          <TopicSelection
-            analysis={topicAnalysis}
-            selected={selectedTopic}
-            custom={customTopic}
-            onSelect={chooseTopic}
-            onCustom={chooseCustom}
-            chips={chips}
-          />
+          <>
+            <TopicSelection
+              analysis={topicAnalysis}
+              selected={selectedTopic}
+              custom={customTopic}
+              onSelect={chooseTopic}
+              onCustom={chooseCustom}
+              chips={chips}
+            />
+            {selectedTopic &&
+              (outlineDraft && outlineOpen ? (
+                <OutlineEditor
+                  outline={outlineDraft}
+                  topic={selectedTopic.title}
+                  criteria={
+                    run.plan?.criteria.length
+                      ? run.plan.criteria.map((c) => ({
+                          id: c.id,
+                          title: c.title,
+                        }))
+                      : original.map((v) => ({ id: v.id, title: v.criterion }))
+                  }
+                  deliverables={
+                    run.plan?.deliverables.map((d) => ({
+                      id: d.id,
+                      title: d.title,
+                    })) ?? []
+                  }
+                  approved={
+                    outlineApproval !== null &&
+                    outlineApproval ===
+                      outlineKey(selectedTopic.title, outlineDraft)
+                  }
+                  stale={
+                    outlineApproval !== null &&
+                    outlineApproval !==
+                      outlineKey(selectedTopic.title, outlineDraft)
+                  }
+                  onChange={setOutlineDraft}
+                  onApprove={() =>
+                    setOutlineApproval(
+                      outlineKey(selectedTopic.title, outlineDraft),
+                    )
+                  }
+                  onBack={() => setOutlineOpen(false)}
+                />
+              ) : (
+                <div className="rs-actions outline-start">
+                  <button
+                    className="primary"
+                    onClick={() => {
+                      if (!outlineDraft)
+                        setOutlineDraft(
+                          buildOutline(run, selectedTopic.title),
+                        );
+                      setOutlineOpen(true);
+                    }}
+                  >
+                    {outlineDraft ? "Continue outline" : "Create outline"}
+                  </button>
+                  {outlineDraft &&
+                    outlineApproval !== null &&
+                    outlineApproval ===
+                      outlineKey(selectedTopic.title, outlineDraft) && (
+                      <span className="pill outline-approved" role="status">
+                        Outline approved
+                      </span>
+                    )}
+                </div>
+              ))}
+          </>
         )}
         {tab === "deliverables" && !active && (
           <section>
@@ -764,6 +841,7 @@ export function Report({
                       )}
                     </span>
                     <strong>{d.title}</strong>
+                    <span className="prev-badge">Previous version</span>
                     <span>
                       {slides
                         ? slides.slides.length + " slides"
@@ -1044,6 +1122,185 @@ function TopicSelection({
   );
 }
 
+function OutlineEditor({
+  outline,
+  topic,
+  criteria,
+  deliverables,
+  approved,
+  stale,
+  onChange,
+  onApprove,
+  onBack,
+}: {
+  outline: Outline;
+  topic: string;
+  criteria: { id: string; title: string }[];
+  deliverables: { id: string; title: string }[];
+  approved: boolean;
+  stale: boolean;
+  onChange: (outline: Outline) => void;
+  onApprove: () => void;
+  onBack: () => void;
+}) {
+  const topicChanged = outline.topic !== topic;
+  return (
+    <section className="outline-editor" aria-label="Outline editor">
+      <div className="section-intro compact">
+        <div>
+          <h2>Your outline</h2>
+          <p>
+            Built in this browser from your chosen topic and the deliverables
+            and criteria in the supplied plan. Edit every part freely; nothing
+            is generated and no facts are added.
+          </p>
+        </div>
+        {approved && (
+          <span className="pill outline-approved" role="status">
+            Approved
+          </span>
+        )}
+      </div>
+      <p className="outline-topic">
+        <small>TOPIC</small>
+        <strong>{outline.topic}</strong>
+      </p>
+      {topicChanged && (
+        <p className="rs-note" role="alert">
+          The selected topic changed since this outline was created. Any
+          approval no longer applies; review the outline against the new topic.
+        </p>
+      )}
+      {stale && !topicChanged && (
+        <p className="rs-note" role="status">
+          The outline changed since it was approved. Review it and approve
+          again.
+        </p>
+      )}
+      {(deliverables.length > 0 || criteria.length > 0) && (
+        <details className="outline-reference">
+          <summary>Required deliverables and criteria</summary>
+          {deliverables.length > 0 && (
+            <>
+              <h3>Deliverables</h3>
+              <ul>
+                {deliverables.map((item) => (
+                  <li key={item.id}>{plain(item.title)}</li>
+                ))}
+              </ul>
+            </>
+          )}
+          {criteria.length > 0 && (
+            <>
+              <h3>Criteria</h3>
+              <ul>
+                {criteria.map((item) => (
+                  <li key={item.id}>{plain(item.title)}</li>
+                ))}
+              </ul>
+            </>
+          )}
+        </details>
+      )}
+      {outline.sections.map((section, index) => (
+        <article key={section.key} className="outline-section">
+          <div className="outline-section-head">
+            <label>
+              <span>Section {index + 1} title</span>
+              <input
+                type="text"
+                value={section.title}
+                maxLength={240}
+                placeholder="Section title"
+                onChange={(event) =>
+                  onChange(
+                    setSectionTitle(outline, section.key, event.target.value),
+                  )
+                }
+              />
+            </label>
+            {outline.sections.length > 1 && (
+              <button
+                type="button"
+                className="outline-remove"
+                aria-label={"Remove section " + (index + 1)}
+                onClick={() => onChange(removeSection(outline, section.key))}
+              >
+                Remove
+              </button>
+            )}
+          </div>
+          {section.deliverableId && (
+            <small className="outline-linked">
+              Linked to deliverable {section.deliverableId}
+            </small>
+          )}
+          <ol className="outline-points">
+            {section.points.map((point, pointIndex) => (
+              <li key={point.key}>
+                <label>
+                  <span className="sr-only">
+                    Point {pointIndex + 1} of section {index + 1}
+                  </span>
+                  <textarea
+                    rows={2}
+                    maxLength={2000}
+                    value={point.text}
+                    placeholder="Add your own point"
+                    onChange={(event) =>
+                      onChange(
+                        setPointText(
+                          outline,
+                          section.key,
+                          point.key,
+                          event.target.value,
+                        ),
+                      )
+                    }
+                  />
+                </label>
+                {section.points.length > 1 && (
+                  <button
+                    type="button"
+                    className="outline-remove"
+                    aria-label={
+                      "Remove point " + (pointIndex + 1) + " of section " + (index + 1)
+                    }
+                    onClick={() =>
+                      onChange(removePoint(outline, section.key, point.key))
+                    }
+                  >
+                    Remove
+                  </button>
+                )}
+              </li>
+            ))}
+          </ol>
+          <button
+            type="button"
+            className="outline-add"
+            onClick={() => onChange(addPoint(outline, section.key))}
+          >
+            Add point
+          </button>
+        </article>
+      ))}
+      <div className="rs-actions">
+        <button type="button" onClick={() => onChange(addSection(outline))}>
+          Add section
+        </button>
+        <button type="button" className="primary" onClick={onApprove}>
+          {approved ? "Approved" : stale ? "Approve again" : "Approve outline"}
+        </button>
+        <button type="button" onClick={onBack}>
+          <ArrowLeft size={16} />
+          Back to topic selection
+        </button>
+      </div>
+    </section>
+  );
+}
+
 function Criteria({
   run,
   chips,
@@ -1192,7 +1449,8 @@ export function DeliverableView({
         <div>
           <h3>{d.title}</h3>
           <p className="rs-fine">
-            {d.words.toLocaleString()} words · Working draft
+            {d.words.toLocaleString()} words · Working draft ·{" "}
+            <span className="prev-badge">Previous version</span>
           </p>
         </div>
         {d.markdown !== null && (
