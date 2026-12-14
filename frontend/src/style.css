@@ -1785,13 +1785,33 @@ a.brand:hover, a.parent-link:hover {color:#086951}
   font-weight: 400;
 }
 .draft-inputs {
-  display: grid;
-  gap: 16px;
   margin-bottom: 20px;
   background: #f8fbff;
+  padding: 0;
 }
-.draft-inputs h2 {
-  margin-bottom: 5px;
+.draft-inputs > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  padding: 10px 18px;
+  font-weight: 700;
+  color: #24443d;
+  list-style-position: inside;
+}
+.draft-inputs > summary small {
+  display: block;
+  margin-top: 1px;
+  font-weight: 400;
+  color: #64786f;
+}
+.draft-inputs[open] {
+  display: grid;
+  gap: 16px;
+  padding: clamp(16px, 3vw, 26px);
+}
+.draft-inputs[open] > summary {
+  padding: 0;
 }
 .draft-inputs p {
   color: #526861;

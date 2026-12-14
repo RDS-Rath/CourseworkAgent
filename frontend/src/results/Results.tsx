@@ -535,7 +535,19 @@ export function Report({
       </>
     );
   function chips(labels: string[]) {
-    return labels.map((l) => {
+    const deduped: string[] = [];
+    for (const l of labels) {
+      const prev = deduped[deduped.length - 1];
+      if (
+        prev !== undefined &&
+        lines.has(l) &&
+        lines.has(prev) &&
+        lines.get(l) === lines.get(prev)
+      )
+        continue;
+      deduped.push(l);
+    }
+    return deduped.map((l) => {
       const doc = run.deliverables.find((d) => d.id === l);
       return doc ? (
         <button key={l} onClick={() => go("deliverables", l)}>
@@ -882,14 +894,21 @@ export function Report({
         {tab === "deliverables" && active && (
           <>
             {draftInputs.length > 0 && (
-              <section className="draft-inputs">
-                <div>
-                  <h2>Optional details for this draft</h2>
-                  <p>
-                    Add only information you can verify. Your wording appears
-                    in the preview immediately; blank details are left out.
-                  </p>
-                </div>
+              <details className="draft-inputs">
+                <summary>
+                  <span>
+                    Optional details for this draft
+                    <small>
+                      {draftInputs.length}{" "}
+                      {draftInputs.length === 1 ? "field" : "fields"} · expand
+                      to edit; blank details are left out
+                    </small>
+                  </span>
+                </summary>
+                <p>
+                  Add only information you can verify. Your wording appears in
+                  the preview immediately; blank details are left out.
+                </p>
                 {draftInputs.map((item) => (
                   <label key={item.id}>
                     <span>{plain(item.section)}</span>
@@ -905,7 +924,7 @@ export function Report({
                     />
                   </label>
                 ))}
-              </section>
+              </details>
             )}
             <Deliverables
               run={{ ...run, deliverables: edited }}
