@@ -1,17 +1,25 @@
 # CourseworkAgent feature list
 
-This file is the handoff between contributors. The development snapshot is [a2f52a0](https://github.com/RDS-Rath/CourseworkAgent/tree/a2f52a026c58d6163e9122e73ac231fdb15acc81). The default branch has a separate review process. A feature on a branch may still need a browser check, a merge or a deployment.
+This file is the handoff between contributors. The development snapshot is [cd37b58](https://github.com/RDS-Rath/CourseworkAgent/tree/cd37b58dfef3bdb8d4d24d307de34e64c01bd5fa). The default branch has a separate review process. A feature on a branch may still need a browser check, a merge or a deployment.
 
 ## How to update this file
 
 Pick one open item. Link its branch or PR here, record what you tested and leave a specific next step for anything unverified. Use **Planned**, **In review**, **Verified** or **Blocked**. For partial work, say exactly which part works. Keep dates and commits accurate. Include the tracker update in the same PR as the feature when possible.
 
-## Next for Devin
+## Delivery queue
 
-1. **Topic selection** · Planned. Start from the private review UI on `feature/project-home`. Replace the mandatory question queue with a summary of the supplied instructions, coverage and any missing marking scheme. Offer several distinct options drawn from the actual document, link each to its passage and allow a custom topic. Explain the recommended choice. Skip suggestions for a prescribed topic. Test new and old reports, split passages, no examples and fixed topics.
-2. **Outline approval** · Planned after topic selection. Build an editable outline for the chosen topic from applicable requirements. Switching to Sources and back preserves edits. Changing topics invalidates approval. Keep old drafts accessible. Ask only for information that cannot be inferred. Do not invent personal evidence or require the user to write the assignment in a form.
-3. **Run the approved plan** · Planned after approval. Show what will be sent, to which provider and the call limit. Only an explicit review confirmation may start generation. Pass the approved direction to the planner, author, critic, reviser and grader. Test cancellation, changed topics, retries, duplicate submissions, unavailable providers and previous versions with a fake provider.
-4. **Browser walkthrough** · Blocked on a working browser connection. Check Home, Overview, the topic flow, Feedback, Drafts, Plan and Sources at phone and desktop widths. Check every draft and slide, keyboard focus, long headings, no overlap, no raw markers, no internal traces, real download contents and refresh. Record the browser and viewport sizes. Never publish private screenshots.
+| Step | Status | Evidence or next check |
+| --- | --- | --- |
+| 6a. Topic selection | In review | [PR 15](https://github.com/RDS-Rath/CourseworkAgent/pull/15) replaces the question queue. Three source-linked choices appeared in the private pilot, including a question spanning two passages. |
+| 6b. Editable outline | In review | [PR 16](https://github.com/RDS-Rath/CourseworkAgent/pull/16) and [PR 18](https://github.com/RDS-Rath/CourseworkAgent/pull/18). Verified edits survive a visit to Sources and invalidate approval. Starting suggestions still use local heuristics. |
+| Browser walkthrough | Verified in local preview | [PR 17](https://github.com/RDS-Rath/CourseworkAgent/pull/17). Checked all six sections, both drafts, eight slides, Home, source highlighting and the optional editor. Verify exports separately. |
+| 6c. Approved run | In review | [PR 19](https://github.com/RDS-Rath/CourseworkAgent/pull/19). Synthetic provider checks cover five roles. A real run requires explicit confirmation. |
+| 7. Research | Next | Ingest multiple approved sources. Show course and module provenance, link each claim to the correct file and test cross-tenant isolation. |
+| 8. Hosted jobs | Planned | Queue, resume, retry, cancel and deduplicate work. Check progress after closing the browser and simulate worker failure. |
+| 9. Agent connections | Planned | Add revocable provider authorization with an explicit budget and no credentials in the browser. |
+| 10. Verification | Planned | Isolate execution and check output files, evidence and privacy. Never report a successful run without artifacts and logs. |
+| 11. Portfolio | Planned | Benchmark the baseline with synthetic inputs. Keep funded experiments separate. |
+| 12. Dynamic execution | Planned after the existing backlog | Have a planner produce a dependency graph for any combination of code, data analysis, presentation and report. Discover authorized tools at runtime and create scoped workers. See [roadmap](ROADMAP.md). |
 
 ## Product status
 
@@ -25,7 +33,7 @@ Pick one open item. Link its branch or PR here, record what you tested and leave
 | Drafts and privacy | In review · `3e0b3b4`, `c85a956`, `1a3b16a`, `464668c`. Markdown and slide previews, cleaner exports and empty initial state. Check repeated titles, citation visibility, missing sections and presentation layout. |
 | Navigation | In review · [PR 12](https://github.com/RDS-Rath/CourseworkAgent/pull/12), [PR 13](https://github.com/RDS-Rath/CourseworkAgent/pull/13). Logo opens Home. App Back follows the parent screen. Browser Back follows visit history. Verify reopening the private project without losing work. |
 | Source reader | In review · `bc5a739`. Show the original filename and searchable text. A citation reuses Sources, centers its passage and highlights it yellow for three seconds. Verify repeated clicks and reduced motion. External research references still need a separate verifiable source library. |
-| Revisions | In review · `16dab1b`. Version-bound replies and consent-gated reassessment exist in the private viewer. Replace repetitive prompts through steps 1–3 above. |
+| Revisions | In review · `16dab1b`. Version-bound replies and consent-gated reassessment exist in the private viewer. See the approved-run workflow above. |
 | Bring your own agent | Planned · Support user-authorized Codex and Claude Code connections in isolated hosted sessions where permitted. Add scoped consent, revocation, provider limits and failure recovery. A local test adapter does not meet the browser-only requirement. |
 | Hosted workflow | Planned · Connect intake to durable asynchronous analysis, grading and downloads with progress, resume and cancellation. End users should need only a browser. Test worker failures, idempotency, bounded retries, storage retention and isolated execution before accepting runnable submissions. |
 | Portfolio evidence | Planned · Follow [DESIGN.md](DESIGN.md) section 9. Start with synthetic assignments, gold passages and seeded defects. Measure retrieval recall, rubric coverage, failure recovery, latency, throughput and cost. Publish reproducible results, a browser demo and an architecture diagram. Use only measured résumé claims. |
@@ -41,4 +49,4 @@ Pick one open item. Link its branch or PR here, record what you tested and leave
 
 ## Latest handoff
 
-The Home branch was verified remotely at `a2f52a0`. Six report routes passed static rendering checks and the frontend production build passed. The previous source-reader change passed 133 backend tests. Interactive browser checks remain open. The next development task is topic selection. No live model run or cloud deployment is part of this handoff.
+Approved-run branch at cd37b58. Backend tests, frontend checks and build passed. No new private model calls or AWS deployment. Next work starts with multi-source retrieval.

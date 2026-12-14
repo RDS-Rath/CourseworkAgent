@@ -25,14 +25,14 @@ The [feature list](feturelist.md) records the evidence and outstanding checks fo
 | 3. Internal retrieval and MCP | Partial | Retrieve relevant passages across permitted documents. Prove isolation, distinguish full from partial coverage and reject out-of-scope tool calls. |
 | 4. Draft and assess | Local pipeline | Run planner, author, critic, reviser and grader on a synthetic assignment. Check every required artifact, citation and criterion. Flag unsupported claims without inventing evidence. |
 | 5. Browser review | Preview | Check Home, breadcrumbs or parent links, drafts, slides, feedback and plan on mobile and desktop. A citation should reopen Sources, center the exact named passage and highlight it for three seconds. |
-| 6. Topic and outline | Next | Complete the three separate tasks below. A user can direct the work without completing a questionnaire. |
+| 6. Topic and outline | In review | Complete the three separate tasks below. A user can direct the work without completing a questionnaire. |
 | 7. Course research and tools | Planned | Add permission-scoped course materials and academic references. Show the provenance of each source. Isolate untrusted documents and tool output from instructions. |
 | 8. Hosted execution | Planned | Connect browser intake to queued work, status, cancellation, resumable runs and downloads. Simulate a worker crash and duplicate delivery. Recover without duplicate writes or unbounded provider calls. |
 | 9. Provider choice | Planned | Add hosted bring-your-own-agent connections for supported providers. Show usage before starting, test revocation and keep credentials away from the browser. End users need no local runtime. |
 | 10. Verification and release | Planned | Run untrusted coursework checks in isolation, enforce resource limits and verify tenant boundaries, retention, grading quality and export privacy. Test restore and rollback before release. |
 | 11. Portfolio benchmarks | Planned | Publish reproducible synthetic evaluation, failure recovery, retrieval quality, throughput, latency and cost. Link measured evidence to the architecture. Separate funded experiments from the free baseline. |
 
-## Next Devin assignments
+## Stage 6 acceptance checks
 
 ### 6a. Choose a topic
 
@@ -57,3 +57,12 @@ Read DESIGN.md and AGENTS.md. Implement the browser upload and status flow in sm
 Acceptance for this task requires an authenticated user to create an assignment, upload an allowed file using a short-lived signed S3 POST with a size limit, and reopen the dashboard to see the persisted status. Derive ownership from validated authentication. A second tenant must be unable to access the assignment. Report observed upload status from the cloud and keep unprocessed work distinct from verified work. Document installation, deployment, billing assumptions and cleanup.
 
 Keep development offline using synthetic data and emulated services. The AWS spending budget is £0. Live deployment requires explicit authorization and verified Free plan eligibility. A credit balance alone cannot authorize deployment.
+
+## 12. Dynamic execution after the existing backlog
+
+Use one agent loop across assignments. The planner maps the actual brief to artifacts, constraints and checks. It discovers authorized capabilities from MCP tool descriptions, the worker runtime and user connections. It delegates each ready task to a worker with only the inputs and permissions needed. An independent verifier compares returned artifacts and execution evidence with the rubric.
+
+1. Test an unfamiliar tool through a synthetic capability manifest. The planner must be able to select it without adding a new assignment type or application-specific workflow.
+2. Match runtime requirements to available resources. A user may offer a managed notebook such as Colab or a remote cluster. Verify supported access, resource limits, data permissions and cost before sending anything. If a connection is unavailable, show the missing capability. Offer a portable notebook or job bundle where appropriate.
+3. Record the input hashes, environment, logs, metrics and files. Never infer a training result from generated code. Test lost connections, revoked credentials, failed jobs and cancellation.
+4. Demonstrate a mixed assignment with a reproducible experiment, data summary, slides and report. A separate phone application is outside scope.
