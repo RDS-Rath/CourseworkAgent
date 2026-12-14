@@ -28,9 +28,63 @@ function nextKey(existing: string[], prefix: string) {
   return prefix + (highest + 1);
 }
 
+const literatureReviewPoints = (topic: string, method: string | null) => [
+  `Review focus — ${topic}`,
+  method ??
+    "State your review method: how you will search for and select literature.",
+  "Compare the evidence you find across themes, noting agreement, difference or uncertainty.",
+  "Identify a research gap or unresolved question to explore.",
+  "Draw out implications for your essay without treating the literature as settled.",
+];
+
+const presentationPoints = (topic: string) => [
+  `Opening question — ${topic}`,
+  "Context: give the background the audience needs.",
+  "Main points: arrange your key ideas in a logical order.",
+  "Support: leave room for examples, explanations or sources you can discuss.",
+  "Close: summarise the takeaway and invite questions if appropriate.",
+];
+
+const presentationPattern = /\bpresentations?\b|\bslides?\b|\btalks?\b/;
+const literatureMethodPattern = /literature|sources?|studies|select|search/i;
+
+// A short question from the supplied guide about selecting literature, used
+// verbatim as the review-method prompt. Anything long or non-question is skipped.
+function literatureGuideQuestion(run: Run): string | null {
+  for (const entry of run.trace.evidence) {
+    if (!entry.text) continue;
+    for (const sentence of sentences(entry.text)) {
+      if (sentence.length > 300) continue;
+      if (sentence.endsWith("?") && literatureMethodPattern.test(sentence))
+        return sentence;
+    }
+  }
+  return null;
+}
+
+function suggestedPoints(
+  title: string,
+  description: string,
+  topic: string,
+  method: string | null,
+): string[] | null {
+  if (!description.trim()) return null;
+  if (!topic.trim()) return null;
+  const combined = `${title}\n${description}`.toLowerCase();
+  const presentation = presentationPattern.test(combined);
+  const literatureReview =
+    /(?:literature|research|systematic)[\s-]+reviews?\b/.test(combined) ||
+    /\breviews? of (?:the )?(?:literature|research)\b/.test(combined);
+  const presentationTitle = presentationPattern.test(title.toLowerCase());
+  if (presentation && presentationTitle) return presentationPoints(topic);
+  if (literatureReview) return literatureReviewPoints(topic, method);
+  if (presentation) return presentationPoints(topic);
+  return null;
+}
+
 // Builds a starting outline using only the topic the student chose and the
-// deliverable titles and descriptions already derived from the brief. No
-// content is generated beyond what the supplied plan states.
+// deliverable titles and descriptions already derived from the brief.
+// Recognised formats receive non-committal structural suggestions.
 export function buildOutline(run: Run, topic: string): Outline {
   const planned = run.plan?.deliverables ?? [];
   const source = planned.length
@@ -41,10 +95,17 @@ export function buildOutline(run: Run, topic: string): Outline {
         description: "",
         sources: [] as string[],
       }));
+  const method = literatureGuideQuestion(run);
   const sections: OutlineSection[] = source.map((item, index) => {
-    const seeded = sentences(item.description)
-      .slice(0, 8)
-      .map((text, point) => ({ key: `p${index}-${point}`, text }));
+    const suggested = suggestedPoints(
+      item.title,
+      item.description,
+      topic,
+      method,
+    );
+    const seeded = (suggested ?? sentences(item.description).slice(0, 8)).map(
+      (text, point) => ({ key: `p${index}-${point}`, text }),
+    );
     return {
       key: "s" + index,
       deliverableId: item.id,
