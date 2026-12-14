@@ -16,6 +16,7 @@ for (const [name, ext] of [
   ["schema", "ts"],
   ["guidance", "ts"],
   ["markdown", "tsx"],
+  ["DocumentReader", "tsx"],
   ["Results", "tsx"],
 ]) {
   const source = readFileSync(
@@ -310,3 +311,21 @@ assert.match(screen("#review/questions/99999"), /Reviewer feedback/);
 assert.match(screen("#review/drafts/missing"), /Open draft/);
 assert.match(screen("#review/unknown"), /Your drafts/);
 console.log("all six sections and parent navigation passed");
+
+const sourceData = JSON.parse(fixture("synthetic-results.json"));
+const firstLabel = sourceData.trace.evidence[0].label;
+sourceData.document = {
+  name: "Module instructions.html",
+  passages: { [firstLabel]: "A <script> example" },
+};
+const linked = parseRun(sourceData);
+const sourceMarkup = renderToStaticMarkup(
+  createElement(Report, {
+    run: linked,
+    initialPath: "#review/sources/" + firstLabel,
+  }),
+);
+assert.match(sourceMarkup, /Module instructions.html/);
+assert.match(sourceMarkup, /passage highlighted/);
+assert.match(sourceMarkup, /A &lt;script&gt; example/);
+console.log("document targeting and HTML escaping passed");

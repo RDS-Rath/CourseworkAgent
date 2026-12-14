@@ -1,3 +1,4 @@
+import { DocumentReader } from "./DocumentReader";
 import { drafts, questions, plain, restore, type Answers } from "./guidance";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -337,13 +338,19 @@ export function Report({
     const child =
       next === "questions" && i >= 0
         ? "/" + (i + 1)
-        : next === "deliverables" && doc
+        : (next === "deliverables" || next === "sources") && doc
           ? "/" + doc
           : "";
     const target = "#review/" + routes[next] + child;
     if (linked && location.hash !== target) history.pushState(null, "", target);
     setPath(target);
     window.scrollTo(0, 0);
+  }
+  const [pulse, flash] = useState(0);
+  const target = tab === "sources" ? (path.split("/")[2] ?? "") : "";
+  function cite(label: string) {
+    flash((p) => p + 1);
+    go("sources", label);
   }
   const current = items[index];
   const remaining = items.length - answered.length;
@@ -496,9 +503,13 @@ export function Report({
           {doc.title}
         </button>
       ) : lines.has(l) ? (
-        <span className="rs-chip" key={l}>
-          Brief line {lines.get(l)}
-        </span>
+        <button
+          className="rs-chip rs-chip-link"
+          key={l}
+          onClick={() => cite(l)}
+        >
+          {run.trace.sourceName || "Instructions"} · line {lines.get(l)}
+        </button>
       ) : null;
     });
   }
@@ -890,8 +901,15 @@ export function Report({
             />
           </>
         )}
-        {tab === "plan" && <PlanView run={run} />}
-        {tab === "sources" && <Sources run={run} />}
+        {tab === "plan" && <PlanView run={run} chips={chips} />}
+        {tab === "sources" && (
+          <DocumentReader
+            run={run}
+            target={target}
+            pulse={pulse}
+            key={target}
+          />
+        )}
       </div>
     </div>
   );
@@ -940,7 +958,7 @@ function Criteria({
         <p className="rs-note">
           The brief states weights or marks
           {run.assessment.weightSources.length
-            ? ` (${run.assessment.weightSources.join(", ")})`
+            ? chips(run.assessment.weightSources)
             : ""}
           . They are context only; no marks are given.
         </p>
@@ -1258,7 +1276,13 @@ function Deck({
   );
 }
 
-function PlanView({ run }: { run: Run }) {
+function PlanView({
+  run,
+  chips,
+}: {
+  run: Run;
+  chips: (ids: string[]) => React.ReactNode;
+}) {
   const plan = run.plan;
   if (!plan) return <p>No plan was recorded.</p>;
   const group = (
@@ -1278,16 +1302,7 @@ function PlanView({ run }: { run: Run }) {
               <p className="rs-prose">{plain(item.description)}</p>
             )}
             {item.sources.length > 0 && (
-              <p className="rs-fine">
-                Brief lines:{" "}
-                {item.sources
-                  .map(
-                    (id) =>
-                      run.trace.evidence.find((e) => e.label === id)?.line,
-                  )
-                  .filter(Boolean)
-                  .join(", ")}
-              </p>
+              <div className="rs-evidence">{chips(item.sources)}</div>
             )}
           </article>
         ))
@@ -1311,76 +1326,6 @@ function PlanView({ run }: { run: Run }) {
         <section>
           <h2>Not assessed</h2>
           <List items={plan.dropped} empty="Nothing was dropped." />
-        </section>
-      )}
-    </div>
-  );
-}
-
-function Sources({ run }: { run: Run }) {
-  const { trace } = run;
-
-  const cov = trace.coverage;
-  return (
-    <div className="rs-stack sources">
-      <h1>Sources</h1>
-      <section>
-        <h2>Source coverage</h2>
-        {cov ? (
-          <>
-            <p>
-              {cov.mode === "full"
-                ? "The whole brief was read."
-                : "Only part of the brief was read."}{" "}
-              {cov.chunksRead} of {cov.chunksTotal} sections.
-            </p>
-            <div className="rs-bar" aria-hidden="true">
-              <span
-                style={{
-                  width: `${cov.chunksTotal ? Math.min(100, (cov.chunksRead / cov.chunksTotal) * 100) : 0}%`,
-                }}
-              />
-            </div>
-          </>
-        ) : (
-          <p className="rs-fine">No coverage was recorded.</p>
-        )}
-      </section>
-      <section>
-        <h2>Where your drafts use the brief</h2>
-        {run.deliverables.map((d) => (
-          <details key={d.id}>
-            <summary>{d.title}</summary>
-            <p>
-              Brief lines{" "}
-              {Array.from(
-                new Set(
-                  trace.evidence
-                    .filter((e) => d.citations.includes(e.label))
-                    .map((e) => e.line),
-                ),
-              )
-                .sort((a, b) => a - b)
-                .join(", ") || "unavailable"}
-            </p>
-            {d.markdown
-              ?.split("## Source references")
-              .at(1)
-              ?.split("\n")
-              .filter((l) => l.startsWith("- [S"))
-              .map((l, i) => (
-                <p key={i}>{l.replace(/^- \[S\d+\] /, "")}</p>
-              ))}
-          </details>
-        ))}
-      </section>
-      {trace.providerCalls.length > 0 && (
-        <section>
-          <h2>Review steps</h2>
-          <p>
-            {trace.providerCalls.map((c) => c.role).join(" → ") ||
-              "Review history is kept in the original run file."}
-          </p>
         </section>
       )}
     </div>
