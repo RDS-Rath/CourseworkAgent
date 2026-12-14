@@ -734,6 +734,29 @@ assert.match(fixedMarkup, /Create outline/);
 assert.doesNotMatch(topicMarkup, /Create outline/);
 assert.doesNotMatch(topicMarkup, /outline-editor/);
 
+// The approved-plan payload is plain bounded text with only the student's titles and points.
+const { outlineText } = await load("Results");
+const plainOutline = outlineText(outline);
+assert.match(plainOutline, /^1\. Briefing note/m);
+assert.match(plainOutline, /- Compare two options in a table\./);
+assert.match(plainOutline, /2\. Presentation/);
+assert.doesNotMatch(plainOutline, /A chosen synthetic topic\n\nA chosen synthetic topic/);
+assert.equal(
+  outlineText({
+    topic: "x",
+    sections: [
+      { key: "s0", deliverableId: "", title: " ", points: [{ key: "p", text: " " }] },
+    ],
+  }),
+  "",
+);
+const resultsSource = readFileSync(join(root, "src", "results", "Results.tsx"), "utf8");
+assert.match(resultsSource, /original guide, chosen topic and outline will be sent/);
+assert.match(resultsSource, /up to 5 model calls/);
+assert.match(resultsSource, /"X-Review-Action": action/);
+assert.match(resultsSource, /approvedCurrent/);
+assert.doesNotMatch(screen("#review/topic"), /Review and generate/);
+
 // Original drafts are clearly labelled as previous versions everywhere they appear.
 const draftListMarkup = screen("#review/drafts");
 assert.match(draftListMarkup, /Previous version/);
