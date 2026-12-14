@@ -29,12 +29,12 @@ const date = new Intl.DateTimeFormat("en-GB", {
   year: "numeric",
 });
 
-function Brand() {
+function Brand({ onHome }: { onHome?: () => void }) {
   return (
-    <div className="brand">
+    <a className="brand" href="#/" onClick={onHome}>
       <Boxes size={29} strokeWidth={1.8} />
       CourseworkAgent
-    </div>
+    </a>
   );
 }
 
@@ -259,7 +259,14 @@ function Dashboard({ api }: { api: Workspace }) {
     <>
       <header>
         <nav>
-          <Brand />
+          <Brand
+            onHome={() => {
+              setOpen("");
+              setRetry(undefined);
+              setQuery("");
+              setFilter("all");
+            }}
+          />
           <div className="navgroup">
             <a className="navlink" href="#/results">
               <FileText size={16} />
@@ -417,7 +424,8 @@ function Dashboard({ api }: { api: Workspace }) {
 
 function embeddedRun(): string | null {
   const element = document.getElementById("embedded-run");
-  return element instanceof HTMLScriptElement && element.type === "application/json"
+  return element instanceof HTMLScriptElement &&
+    element.type === "application/json"
     ? (element.textContent ?? "")
     : null;
 }

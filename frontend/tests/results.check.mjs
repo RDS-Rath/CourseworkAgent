@@ -235,7 +235,19 @@ const ui = renderToStaticMarkup(
     route: { kind: "embedded", text: JSON.stringify(guided) },
   }),
 );
-assert.match(ui, /Answer questions/);
+assert.match(ui, /Your coursework/);
+assert.match(ui, /href="#home"/);
+assert.match(ui, /Open project/);
+assert.match(
+  renderToStaticMarkup(
+    createElement((await load("Results")).Report, {
+      run: parsed,
+      linked: true,
+      initialPath: "#review/overview",
+    }),
+  ),
+  /Back to Home/,
+);
 assert.doesNotMatch(ui, /TO BE COMPLETED BY STUDENT|SHA-256|Prompt hash/);
 console.log("guided answer and document checks passed");
 

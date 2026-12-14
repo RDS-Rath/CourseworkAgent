@@ -1600,3 +1600,11 @@ main.rs:has(.guided) {
     transition: none;
   }
 }
+
+a.brand, a.parent-link {color:inherit;text-decoration:none}
+a.brand:hover, a.parent-link:hover {color:#086951}
+.project-home {display:grid;gap:20px;overflow-wrap:anywhere}
+.project-home section {min-width:0}
+.project-home .orbit {background:#c8f593}
+.project-home .rs-actions {flex-wrap:wrap}
+.project-home .rs-actions button {display:inline-flex;align-items:center;gap:6px}
