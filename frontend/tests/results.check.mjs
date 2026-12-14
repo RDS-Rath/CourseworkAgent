@@ -15,6 +15,7 @@ mkdirSync(out, { recursive: true });
 for (const [name, ext] of [
   ["schema", "ts"],
   ["guidance", "ts"],
+  ["topics", "ts"],
   ["markdown", "tsx"],
   ["DocumentReader", "tsx"],
   ["Results", "tsx"],
@@ -202,6 +203,147 @@ assert.ok(
     gapsOf(run).some((g) => g.startsWith("C3 Cannot judge:")),
 );
 
+// Topic extraction uses only the supplied document passages, even when a research question is split.
+const { analyzeTopics } = await load("topics");
+const withPassages = (passages, change = () => {}) => {
+  const data = JSON.parse(fixture("synthetic-results.json"));
+  data.document = { name: "Synthetic unrelated brief.html", passages };
+  change(data);
+  return parseRun(data);
+};
+const splitRun = withPassages({
+  S1: "Coursework instructions\nResearch question: How do urban",
+  S2: "community gardens affect resident wellbeing?\nExample focus topics:",
+  S3: "- Access to green space and stress\n- Food sharing and community trust",
+  S4: "- Garden design and physical activity\nAssessment criteria: clarity and evidence",
+});
+const splitTopics = analyzeTopics(splitRun);
+assert.equal(
+  splitTopics.question.text,
+  "How do urban community gardens affect resident wellbeing?",
+);
+assert.ok(splitTopics.question.sources.includes("S1"));
+assert.ok(splitTopics.question.sources.includes("S2"));
+const splitTitles = splitTopics.options.map((option) => option.title);
+assert.ok(splitTitles.includes("Access to green space and stress"));
+assert.ok(splitTitles.includes("Food sharing and community trust"));
+assert.ok(splitTitles.includes("Garden design and physical activity"));
+assert.ok(splitTitles.includes(splitTopics.question.text));
+assert.equal(new Set(splitTitles).size, splitTitles.length);
+assert.ok(splitTopics.options.length >= 4);
+assert.ok(splitTopics.recommendedId);
+const recommended = splitTopics.options.find(
+  (option) => option.id === splitTopics.recommendedId,
+);
+assert.match(recommended.reason, /brief|research|connects|distinct/i);
+assert.ok(recommended.sources.length > 0);
+assert.equal(splitTopics.coverage.mode, "full");
+
+// A different synthetic subject produces different topics, proving the extraction is not hardcoded.
+const sleepRun = withPassages({
+  S1: "Research question: In what ways does sleep quality influence memory consolidation?\nExample focus topics:\n- Sleep spacing and recall\n- Dreaming and emotional memory",
+});
+const sleepTitles = analyzeTopics(sleepRun).options.map((option) => option.title);
+assert.ok(sleepTitles.includes("Sleep spacing and recall"));
+assert.ok(sleepTitles.includes("Dreaming and emotional memory"));
+assert.ok(!sleepTitles.includes("Access to green space and stress"));
+const inlineNumbered = analyzeTopics(
+  withPassages({
+    S1: "Example focus topics: 1. Soil moisture and plant recovery 2. Shade cover and heat retention",
+  }),
+).options.map((option) => option.title);
+assert.ok(inlineNumbered.includes("Soil moisture and plant recovery"));
+assert.ok(inlineNumbered.includes("Shade cover and heat retention"));
+const possibleExamples = analyzeTopics(
+  withPassages({
+    S1: "Examples of possible focus topics:\n- Tree cover and urban cooling",
+  }),
+).options.map((option) => option.title);
+assert.ok(possibleExamples.includes("Tree cover and urban cooling"));
+
+const labelledTopics = analyzeTopics(
+  withPassages({
+    S1: "State the research question or focus (e.g., focus on teacher feedback rather than peer comparison).",
+    S2: "Research question: How does remote",
+    S3: "learning affect student motivation?",
+    S4: "Research question: What role does feedback play in mathematics anxiety?",
+  }),
+);
+const byTitle = new Map(
+  labelledTopics.options.map((option) => [option.title, option]),
+);
+assert.deepEqual(
+  byTitle.get("How does remote learning affect student motivation?")?.sources,
+  ["S2", "S3"],
+);
+assert.deepEqual(
+  byTitle.get("What role does feedback play in mathematics anxiety?")
+    ?.sources,
+  ["S4"],
+);
+assert.ok(byTitle.has("teacher feedback rather than peer comparison"));
+assert.ok(![...byTitle.keys()].some((title) => /^or focus/i.test(title)));
+
+// A prescribed topic suppresses alternatives rather than inventing a choice.
+const fixedRun = withPassages({
+  S1: "Assessment instructions\nPrescribed topic: The effect of tidal energy on coastal towns.",
+  S2: "Example focus topics:\n- This example must not be offered",
+});
+const fixedTopics = analyzeTopics(fixedRun);
+assert.equal(
+  fixedTopics.prescribed.title,
+  "The effect of tidal energy on coastal towns",
+);
+assert.equal(fixedTopics.options.length, 0);
+assert.equal(fixedTopics.recommendedId, null);
+assert.equal(
+  analyzeTopics(
+    withPassages({
+      S1: "The prescribed topic is “Noise levels in shallow marine habitats”.",
+    }),
+  ).prescribed.title,
+  "Noise levels in shallow marine habitats",
+);
+const openChoice = analyzeTopics(
+  withPassages({
+    S1: "The prescribed topic is not included; choose a focused area.\nExample focus topics:\n- Community repair and waste reduction",
+  }),
+);
+assert.equal(openChoice.prescribed, null);
+assert.ok(
+  openChoice.options.some(
+    (option) => option.title === "Community repair and waste reduction",
+  ),
+);
+
+// With no examples, the stated research direction remains available but no extra topics are invented.
+const noExamples = analyzeTopics(
+  withPassages({
+    S1: "Research question: How does repair café participation influence household waste?",
+  }),
+);
+assert.equal(noExamples.options.length, 1);
+assert.equal(noExamples.options[0].origin, "research");
+const modalQuestion = analyzeTopics(
+  withPassages({
+    S1: "Research question: Can community repair cafés reduce household waste?",
+  }),
+);
+assert.equal(modalQuestion.options.length, 1);
+
+// Missing weighted marking information is explicit.
+const noRubric = analyzeTopics(
+  withPassages(
+    { S1: "Research question: How does daylight affect study habits?" },
+    (data) => {
+      data.artifacts.assessment.weightsInBrief = false;
+      data.artifacts.assessment.weightSources = [];
+    },
+  ),
+);
+assert.equal(noRubric.rubric.found, false);
+assert.match(noRubric.rubric.message, /No weighted marking scheme/);
+
 console.log("results checks passed");
 
 const { questions, drafts, restore } = await load("guidance");
@@ -286,13 +428,13 @@ assert.doesNotMatch(css, /^nav\s*[,\{]/m);
 assert.doesNotMatch(css, /\.rs-outline\s*\{[^}]*\bheight\s*:/);
 console.log("long document navigation checks passed");
 
-// Page hierarchy is independent of the route used to open a document or question.
+// Page hierarchy is independent of the route used to open a document, and legacy question links land in optional feedback.
 const { Report, readPage, parentPage } = await load("Results");
 const screen = (initialPath) =>
   renderToStaticMarkup(createElement(Report, { run: parsed, initialPath }));
 for (const route of [
   "overview",
-  "questions",
+  "topic",
   "drafts",
   "feedback",
   "plan",
@@ -304,8 +446,17 @@ for (const route of [
   if (route !== "overview") assert.match(view, /Back to Overview/);
   assert.equal(parentPage(readPage(path, parsed, items.length)), "overview");
 }
+assert.match(screen("#review/topic"), /Choose your topic/);
+assert.match(screen("#review/topic"), /Custom topic/);
+assert.match(screen("#review/topic"), /No alternatives were invented/);
+assert.doesNotMatch(screen("#review/topic"), />Questions</);
+assert.doesNotMatch(screen("#review/overview"), /Answer questions|questions open/);
 assert.match(screen("#review/drafts"), /Open draft/);
-assert.match(screen("#review/questions"), /Reviewer feedback/);
+assert.match(screen("#review/feedback"), /Optional response for reassessment/);
+const legacyQuestion = readPage("#review/questions/1", parsed, items.length);
+assert.equal(legacyQuestion.tab, "criteria");
+assert.equal(parentPage(legacyQuestion), "criteria");
+assert.match(screen("#review/questions/1"), /Feedback/);
 for (const d of parsed.deliverables) {
   const path = "#review/drafts/" + d.id;
   assert.equal(
@@ -314,15 +465,33 @@ for (const d of parsed.deliverables) {
   );
   assert.match(screen(path), /Back to Drafts/);
 }
-for (const [i] of items.entries()) {
-  const path = "#review/questions/" + (i + 1);
-  assert.equal(parentPage(readPage(path, parsed, items.length)), "questions");
-  assert.match(screen(path), /Back to Questions/);
-}
-assert.match(screen("#review/questions/99999"), /Reviewer feedback/);
+assert.match(screen("#review/drafts/" + first.id), /Optional details for this draft/);
 assert.match(screen("#review/drafts/missing"), /Open draft/);
 assert.match(screen("#review/unknown"), /Your drafts/);
 console.log("all six sections and parent navigation passed");
+
+// The topic screen renders dynamic options, explanations, source links, coverage and prescribed-topic handling.
+const topicMarkup = renderToStaticMarkup(
+  createElement(Report, { run: splitRun, initialPath: "#review/topic" }),
+);
+assert.match(topicMarkup, /Access to green space and stress/);
+assert.match(topicMarkup, /Food sharing and community trust/);
+assert.match(topicMarkup, /Recommended/);
+assert.match(topicMarkup, /Why it fits:/);
+assert.match(topicMarkup, /brief explicitly lists|follows the stated research/i);
+assert.match(topicMarkup, /Full brief read/);
+assert.match(topicMarkup, /Synthetic unrelated brief\.html/);
+assert.match(topicMarkup, /Write your own focused topic/);
+assert.doesNotMatch(topicMarkup, />Questions</);
+const fixedMarkup = renderToStaticMarkup(
+  createElement(Report, { run: fixedRun, initialPath: "#review/topic" }),
+);
+assert.match(fixedMarkup, /The effect of tidal energy on coastal towns/);
+assert.match(fixedMarkup, /alternative and custom/);
+assert.match(fixedMarkup, /suggestions are not offered/);
+assert.match(fixedMarkup, /Fixed by the supplied brief/);
+assert.doesNotMatch(fixedMarkup, /Write your own focused topic/);
+console.log("topic selection rendering passed");
 
 const sourceData = JSON.parse(fixture("synthetic-results.json"));
 const firstLabel = sourceData.trace.evidence[0].label;
