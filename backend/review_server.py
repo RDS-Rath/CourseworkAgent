@@ -11,6 +11,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
 
+import guide_reader
 from coursework_agent.adapters.openai_compatible import (
     ProviderConfig, hosted_provider_from_env, load_environment,
 )
@@ -76,7 +77,7 @@ def bind_source(run, filename, content):
     return {**run, "document": {"name": Path(filename).name, "passages": bound}}
 
 
-def render(run, dist, destination=""):
+def render(run, dist, destination="", guide_href=""):
     page = (dist / "index.html").read_text(encoding="utf8")
 
     def asset(ext):
@@ -105,12 +106,63 @@ def render(run, dist, destination=""):
     digest = base64.b64encode(hashlib.sha256(js.encode()).digest()).decode()
     endpoint = html.escape(destination, quote=True)
     connect = "'self'" if destination else "'none'"
+    guide_meta = (
+        f'<meta name="original-guide" content="{html.escape(guide_href, quote=True)}">' if guide_href else ""
+    )
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src {connect}; style-src 'unsafe-inline'; script-src 'sha256-{digest}'; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="review-provider" content="{endpoint}">
+{guide_meta}
 <title>CourseworkAgent · Review</title><style>{css}</style></head>
 <body><div id="root"></div><script type="application/json" id="embedded-run">{payload}</script><script type="module">{js}</script></body></html>""".encode()
+
+
+def render_guide_page(filename, content):
+    """Render the already hash-verified original and its one trusted helper script."""
+    nonce = base64.b64encode(secrets.token_bytes(24)).decode()
+    fragment = guide_reader.render_guide(filename, content)
+    title = json.dumps(filename, ensure_ascii=True).replace("<", r"\u003c").replace(">", r"\u003e").replace("&", r"\u0026")
+    script = "document.title = " + title + ";\n" + r"""(() => {
+  "use strict";
+  let timer = 0;
+  const clear = () => {
+    document.querySelectorAll(".line-hit").forEach((node) => node.classList.remove("line-hit"));
+  };
+  const show = () => {
+    window.clearTimeout(timer);
+    clear();
+    if (/^#top(?:[?-]|$)/.test(location.hash)) {
+      window.scrollTo(0, 0);
+      return;
+    }
+    const match = /^#line-(\d+)(?:[?-]|$)/.exec(location.hash);
+    if (!match) return;
+    const nodes = Array.from(document.querySelectorAll('[data-line="' + match[1] + '"]'));
+    if (!nodes.length) return;
+    nodes.forEach((node) => node.classList.add("line-hit"));
+    nodes[0].scrollIntoView({ block: "center", inline: "nearest" });
+    timer = window.setTimeout(clear, 3000);
+  };
+  show();
+  window.addEventListener("hashchange", show);
+})();
+"""
+    body = f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{html.escape(filename)}</title>
+<style>
+body{{margin:0;background:#f4f6f3;color:#17251f;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}}
+main{{box-sizing:border-box;max-width:980px;margin:0 auto;padding:32px clamp(16px,4vw,48px);background:white;min-height:100vh}}
+table{{border-collapse:collapse;max-width:100%}}td,th{{padding:4px 8px}}pre{{white-space:pre-wrap;overflow-wrap:anywhere}}
+.line-hit{{background-color:#ffec79!important;box-shadow:0 0 0 .15em #ffec79}}
+</style></head>
+<body><main class="guide-document">{fragment}</main><script nonce="{nonce}">{script}</script></body></html>"""
+    csp = (
+        "default-src 'none'; style-src 'unsafe-inline'; "
+        f"script-src 'nonce-{nonce}'; base-uri 'none'; form-action 'none'"
+    )
+    return body.encode(), csp
 
 
 def serve(brief, results, dist, provider_factory, destination, *, fresh_provider_factory=None, ready=None):
@@ -129,27 +181,46 @@ def serve(brief, results, dist, provider_factory, destination, *, fresh_provider
         def log_message(self, *args):
             pass
 
-        def allowed(self):
-            return self.path == path and self.headers.get("Host") == host
+        def route(self):
+            if self.headers.get("Host") != host:
+                return ""
+            if self.path == path:
+                return "review"
+            if self.path == path + "/guide":
+                return "guide"
+            return ""
 
-        def send_body(self, body, mime):
+        def send_body(self, body, mime, extra=()):
             self.send_response(200)
             self.send_header("Content-Type", mime)
             self.send_header("Content-Length", str(len(body)))
             self.send_header("Cache-Control", "private, no-store")
             self.send_header("X-Frame-Options", "DENY")
             self.send_header("Referrer-Policy", "no-referrer")
+            for name, value in extra:
+                self.send_header(name, value)
             self.end_headers()
             self.wfile.write(body)
 
         def do_GET(self):
-            if not self.allowed():
-                return self.send_error(404)
-            self.send_body(render(next(reversed(versions.values())), dist, destination), "text/html; charset=utf-8")
+            route = self.route()
+            if route == "review":
+                page = render(
+                    next(reversed(versions.values())), dist, destination, "." + path + "/guide"
+                )
+                return self.send_body(page, "text/html; charset=utf-8")
+            if route == "guide":
+                body, csp = render_guide_page(brief.name, content)
+                return self.send_body(
+                    body,
+                    "text/html; charset=utf-8",
+                    (("Content-Security-Policy", csp),),
+                )
+            return self.send_error(404)
 
         def do_POST(self):
             action = self.headers.get("X-Review-Action")
-            if (not self.allowed() or not provider_factory or self.headers.get("Origin") != "http://" + host
+            if (self.route() != "review" or not provider_factory or self.headers.get("Origin") != "http://" + host
                     or action not in {"reassess", "approved-plan"}
                     or self.headers.get("Content-Type") != "application/json"):
                 return self.send_error(403)

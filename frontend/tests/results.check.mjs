@@ -508,9 +508,29 @@ const sourceMarkup = renderToStaticMarkup(
   }),
 );
 assert.match(sourceMarkup, /Module instructions.html/);
-assert.match(sourceMarkup, /passage highlighted/);
+assert.match(sourceMarkup, /Files/);
+assert.match(sourceMarkup, /original file is unavailable/);
+assert.match(sourceMarkup, /Saved excerpts \(/);
 assert.match(sourceMarkup, /A &lt;script&gt; example/);
-console.log("document targeting and HTML escaping passed");
+assert.doesNotMatch(sourceMarkup, /Search text or line number|passage highlighted/);
+const readerSource = readFileSync(
+  join(root, "src", "results", "DocumentReader.tsx"),
+  "utf8",
+);
+const resultsGuideSource = readFileSync(
+  join(root, "src", "results", "Results.tsx"),
+  "utf8",
+);
+assert.ok(readerSource.includes("window.open"));
+assert.ok(readerSource.includes("opened?.focus()"));
+assert.ok(readerSource.includes("coursework-guide-"));
+assert.ok(
+  readerSource.includes("url.hash = `line-${Math.floor(line)}?r=${unique}`"),
+);
+assert.ok(readerSource.includes("url.hash = `top?r=${unique}`"));
+assert.match(resultsGuideSource, /openGuide\(lines\.get\(l\)/);
+assert.doesNotMatch(resultsGuideSource, /go\("sources", label\)|cite\(l\)/);
+console.log("source file list, guide targeting and offline fallback passed");
 
 // The outline builder seeds sections only from the plan and chosen topic, edits invalidate approval keys, and the flow renders without a live model.
 const {
