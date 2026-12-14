@@ -1,4 +1,4 @@
-import { DocumentReader } from "./DocumentReader";
+import { DocumentReader, openOriginalGuide } from "./DocumentReader";
 import { drafts, questions, plain, restore, type Answers } from "./guidance";
 import { analyzeTopics, type TopicAnalysis, type TopicOption } from "./topics";
 import {
@@ -366,6 +366,7 @@ export function Report({
   }, [linked]);
   const [answers, reply] = useState<Answers>({});
   const [message, notify] = useState("");
+  const [guideNotice, setGuideNotice] = useState("");
   const items = useMemo(() => questions(run), [run]);
   const edited = useMemo(() => drafts(run, answers), [answers, run]);
   const answered = items.filter((q) => answers[q.id]?.trim());
@@ -405,11 +406,14 @@ export function Report({
   const draftInputs = active
     ? items.filter((item) => item.document === active)
     : [];
-  const [pulse, flash] = useState(0);
-  const target = tab === "sources" ? (path.split("/")[2] ?? "") : "";
-  function cite(label: string) {
-    flash((p) => p + 1);
-    go("sources", label);
+  function openGuide(line = 0) {
+    if (openOriginalGuide(run, line)) {
+      setGuideNotice("");
+      return;
+    }
+    setGuideNotice(
+      "The original file is unavailable in this offline or exported report. Only saved excerpts are available in Sources.",
+    );
   }
   const lines = new Map(run.trace.evidence.map((s) => [s.label, s.line]));
   const packet = {
@@ -622,9 +626,10 @@ export function Report({
         </button>
       ) : lines.has(l) ? (
         <button
+          type="button"
           className="rs-chip rs-chip-link"
           key={l}
-          onClick={() => cite(l)}
+          onClick={() => openGuide(lines.get(l) ?? 0)}
         >
           {run.trace.sourceName || "Instructions"} · line {lines.get(l)}
         </button>
@@ -648,7 +653,15 @@ export function Report({
         </section>
         <section>
           <small>Current project</small>
-          <h2>{run.trace.sourceName || "Saved coursework review"}</h2>
+          <h2>
+            <button
+              type="button"
+              className="rs-linkbutton"
+              onClick={() => openGuide()}
+            >
+              {run.trace.sourceName || "Saved coursework review"}
+            </button>
+          </h2>
           <p>
             {run.deliverables.length} drafts · {original.length} criteria
           </p>
@@ -656,10 +669,11 @@ export function Report({
             <button className="primary" onClick={() => go("overview")}>
               Open project <ChevronRight size={16} />
             </button>
-            <button onClick={() => go("sources")}>
+            <button type="button" onClick={() => openGuide()}>
               <FileText size={16} /> Read instructions
             </button>
           </div>
+          {guideNotice && <p role="status">{guideNotice}</p>}
           {busy && <p role="status">{message}</p>}
         </section>
       </div>
@@ -713,6 +727,11 @@ export function Report({
           </button>
         ))}
       </nav>
+      {guideNotice && (
+        <p className="rs-note" role="status">
+          {guideNotice}
+        </p>
+      )}
       {run.status !== "complete" && (
         <p className="rs-note">
           This run {run.status === "failed" ? "stopped early" : "is incomplete"}
@@ -1004,14 +1023,7 @@ export function Report({
           </>
         )}
         {tab === "plan" && <PlanView run={run} chips={chips} />}
-        {tab === "sources" && (
-          <DocumentReader
-            run={run}
-            target={target}
-            pulse={pulse}
-            key={target}
-          />
-        )}
+        {tab === "sources" && <DocumentReader run={run} />}
       </div>
     </div>
   );

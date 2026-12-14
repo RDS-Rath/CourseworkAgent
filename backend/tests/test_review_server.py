@@ -1,11 +1,14 @@
 import hashlib
+import http.client
 import json
 import queue
+import re
 import sys
 import tempfile
 import threading
 import unittest
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 from unittest.mock import patch
@@ -16,6 +19,49 @@ from coursework_agent.application.errors import ProviderError
 with patch.object(sys, "path", [str(Path(__file__).resolve().parents[1]), *sys.path]):
     import review_server
     import review_cli
+    import guide_reader
+
+
+class TestGuideReader(unittest.TestCase):
+    def test_html_structure_formatting_lines_and_safety(self):
+        source = (
+            "<!doctype html>\n"
+            "<html><head><title>Do not copy</title><script>alert(1)</script></head>\n"
+            "<body>\n"
+            "<h1 id=\"top\" style=\"color: #0a0; background-color:yellow; width: expression(alert(1))\">Course <em>guide</em></h1>\n"
+            "<p>First <strong>bold</strong> and <span style=\"color:red\">red</span></p>\n"
+            "<table border=\"1\"><tr><th scope=\"col\">Aspect</th><td colspan=\"2\" style=\"text-align:center\">Value</td></tr></table>\n"
+            "<ul><li>one<li>two</ul>\n"
+            "<a href=\"https://evil.example\">linked text</a><img src=\"https://evil.example/x.png\"><form action=\"/x\"><input name=x></form>\n"
+            "<script>alert(2)</script>\n"
+            "</body></html>\n"
+        ).encode()
+        fragment = guide_reader.render_guide("synthetic guide.html", source)
+        self.assertIn('<h1 style="color:#0a0;background-color:yellow">', fragment)
+        self.assertIn("<em>", fragment)
+        self.assertIn("<strong>", fragment)
+        self.assertIn('<span style="color:red">', fragment)
+        self.assertIn('<table border="1"><tr><th scope="col">', fragment)
+        self.assertIn('<td colspan="2" style="text-align:center">', fragment)
+        self.assertIn("</li><li>", fragment)
+        self.assertIn("linked text", fragment)
+        self.assertGreaterEqual(fragment.count('data-line="4"'), 2)
+        self.assertIn('data-line="5"', fragment)
+        for banned in (
+            "<script", "alert(", "<a ", "href=", "<img", "src=", "<form", "<input",
+            "id=", "https://evil.example", "expression", "Do not copy",
+        ):
+            self.assertNotIn(banned, fragment)
+
+    def test_plain_text_fallback_preserves_lines_and_whitespace(self):
+        fragment = guide_reader.render_guide(
+            "notes.md",
+            "# Synthetic\n\nkeep  two   spaces\nlast".encode(),
+        )
+        self.assertTrue(fragment.startswith('<pre class="guide-plain">'))
+        self.assertIn('<span data-line="1"># Synthetic\n</span>', fragment)
+        self.assertIn('<span data-line="3">keep  two   spaces\n</span>', fragment)
+        self.assertIn('<span data-line="4">last</span>', fragment)
 
 
 class TestBrowserReview(unittest.TestCase):
@@ -46,6 +92,44 @@ class TestBrowserReview(unittest.TestCase):
                     self.assertIn(b"brief.txt", page)
                     self.assertIn(b"Synthetic Brief Alpha", page)
                     self.assertNotIn(b"promptSha256", page)
+                token = url.rsplit("/", 1)[1].encode()
+                self.assertIn(b'name="original-guide"', page)
+                self.assertIn(b'content="./' + token + b'/guide"', page)
+                self.assertNotIn(b'original-guide', review_server.render(old, root))
+                guide_url = url + "/guide"
+                with opener.open(guide_url, timeout=5) as response:
+                    guide = response.read()
+                    csp = response.headers.get("Content-Security-Policy", "")
+                match = re.fullmatch(
+                    r"default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-([^']+)'; base-uri 'none'; form-action 'none'",
+                    csp,
+                )
+                self.assertIsNotNone(match)
+                nonce = match.group(1).encode()
+                self.assertEqual(guide.count(b"<script"), 1)
+                self.assertIn(b'<script nonce="' + nonce + b'">', guide)
+                self.assertIn(b"<title>brief.txt</title>", guide)
+                self.assertIn(b'<span data-line="1">Synthetic Brief Alpha\n</span>', guide)
+                self.assertIn(b"The vermilion clause applies to every item.", guide)
+                self.assertIn(b"hashchange", guide)
+                self.assertIn(b"#top", guide)
+                self.assertIn(b"3000", guide)
+                self.assertIn(b'block: "center"', guide)
+                for bad in (url + "/extra", guide_url + "/", origin + "/"):
+                    with self.assertRaises(urllib.error.HTTPError) as err:
+                        opener.open(bad, timeout=5)
+                    self.assertEqual(err.exception.code, 404)
+                parsed_guide = urllib.parse.urlsplit(guide_url)
+                connection = http.client.HTTPConnection(
+                    parsed_guide.hostname, parsed_guide.port, timeout=5
+                )
+                connection.putrequest("GET", parsed_guide.path, skip_host=True)
+                connection.putheader("Host", "evil.invalid")
+                connection.endheaders()
+                wrong_host = connection.getresponse()
+                wrong_host.read()
+                self.assertEqual(wrong_host.status, 404)
+                connection.close()
                 self.assertFalse(provider.roles)
                 data = json.dumps({"version": 1, "runId": old["trace"]["runId"],
                                    "responses": [{"id":"criterion-C2", "answer":"Evidence"}]}).encode()
