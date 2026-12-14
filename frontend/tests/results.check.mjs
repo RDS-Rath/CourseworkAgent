@@ -537,18 +537,142 @@ assert.deepEqual(
   outline.sections[0].points.map((p) => p.text),
   ["Compare two options in a table."],
 );
-assert.deepEqual(
-  outline.sections[1].points.map((p) => p.text),
-  ["At least four slides."],
-);
-// Every seeded point is quoted verbatim from the plan, never invented.
-for (const section of outline.sections) {
+assert.deepEqual(outline.sections[1].points.map((p) => p.text), [
+  "Opening question — A chosen synthetic topic",
+  "Context: give the background the audience needs.",
+  "Main points: arrange your key ideas in a logical order.",
+  "Support: leave room for examples, explanations or sources you can discuss.",
+  "Close: summarise the takeaway and invite questions if appropriate.",
+]);
+// Generic seeded points are quoted verbatim from the plan, never invented.
+for (const section of outline.sections.filter((s) => s.deliverableId === "D1")) {
   const planned = parsed.plan.deliverables.find(
     (item) => item.id === section.deliverableId,
   );
   for (const point of section.points)
     assert.ok(planned.description.includes(point.text), point.text);
 }
+
+const researchRun = parseRun(JSON.parse(fixture("synthetic-results.json")));
+researchRun.plan.deliverables = [
+  {
+    id: "D1",
+    title: "Coursework component",
+    description:
+      "No prescribed template, word count or structure is supplied. Write a research literature review; urban garden evidence proves stress reduction.",
+    sources: [],
+  },
+  {
+    id: "D2",
+    title: "Presentation",
+    description:
+      "No prescribed template or word count. Urban garden evidence proves stress reduction.",
+    sources: [],
+  },
+  {
+    id: "D3",
+    title: "Reflective log",
+    description: "Summarise the workshop in two paragraphs.",
+    sources: [],
+  },
+];
+const researchOutline = buildOutline(
+  researchRun,
+  "Community repair and waste reduction",
+);
+const reviewPoints = researchOutline.sections[0].points.map((p) => p.text);
+assert.equal(reviewPoints.length, 5);
+assert.equal(
+  reviewPoints[0],
+  "Review focus — Community repair and waste reduction",
+);
+const reviewText = reviewPoints.join("\n");
+assert.match(reviewText, /review method/);
+assert.match(reviewText, /evidence you find across themes/);
+assert.match(reviewText, /research gap/);
+assert.match(reviewText, /implications for your essay/);
+// The chosen topic appears only in the seeded opening point, never elsewhere.
+assert.doesNotMatch(
+  reviewPoints.slice(1).join("\n"),
+  /Community repair and waste reduction/i,
+);
+assert.doesNotMatch(
+  reviewText,
+  /No prescribed template|word count|urban garden|stress reduction/i,
+);
+assert.doesNotMatch(reviewText, /\bmust\b|\brequired?\b|\bat least\b/i);
+assert.doesNotMatch(reviewText, /evidence (?:shows|proves|demonstrates)|studies (?:show|prove|demonstrate)/i);
+const talkPoints = researchOutline.sections[1].points.map((p) => p.text);
+assert.equal(talkPoints.length, 5);
+assert.equal(
+  talkPoints[0],
+  "Opening question — Community repair and waste reduction",
+);
+const talkText = talkPoints.join("\n");
+assert.match(talkText, /Context:/);
+assert.match(talkText, /Main points:/);
+assert.match(talkText, /Close:/);
+assert.doesNotMatch(
+  talkPoints.slice(1).join("\n"),
+  /Community repair and waste reduction/i,
+);
+assert.doesNotMatch(
+  talkText,
+  /No prescribed template|word count|urban garden|stress reduction/i,
+);
+assert.doesNotMatch(talkText, /\bmust\b|\brequired?\b|\bat least\b/i);
+
+// Two different selected topics produce different seeded points, and no trace
+// of a previously selected topic survives in a later outline.
+const otherOutline = buildOutline(researchRun, "Sleep spacing and recall");
+assert.equal(
+  otherOutline.sections[0].points[0].text,
+  "Review focus — Sleep spacing and recall",
+);
+assert.equal(
+  otherOutline.sections[1].points[0].text,
+  "Opening question — Sleep spacing and recall",
+);
+assert.notEqual(
+  otherOutline.sections[0].points[0].text,
+  reviewPoints[0],
+);
+assert.notEqual(
+  otherOutline.sections[1].points[0].text,
+  talkPoints[0],
+);
+for (const section of otherOutline.sections)
+  for (const point of section.points)
+    assert.doesNotMatch(
+      point.text,
+      /Community repair and waste reduction/i,
+      "no prior topic contamination",
+    );
+
+// A short literature-selection question in the guide evidence replaces the
+// generic review-method prompt; without a match the generic text is kept.
+const guideData = JSON.parse(fixture("synthetic-results.json"));
+guideData.artifacts.plan.deliverables = researchRun.plan.deliverables;
+guideData.document = {
+  name: "Module guide.html",
+  passages: {
+    S1: "Assessment instructions. Which literature will you select for your review, and why is it relevant? Further notes follow.",
+  },
+};
+const guidedOutline = buildOutline(parseRun(guideData), "Sleep spacing and recall");
+assert.equal(
+  guidedOutline.sections[0].points[1].text,
+  "Which literature will you select for your review, and why is it relevant?",
+);
+assert.match(
+  researchOutline.sections[0].points[1].text,
+  /State your review method/,
+  "no matching guide question keeps the generic method prompt",
+);
+assert.deepEqual(
+  researchOutline.sections[2].points.map((p) => p.text),
+  ["Summarise the workshop in two paragraphs."],
+);
 // Falls back to produced deliverables and never fabricates point text.
 const noPlan = parseRun(JSON.parse(fixture("synthetic-results.json")));
 noPlan.plan = null;
