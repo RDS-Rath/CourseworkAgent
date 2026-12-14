@@ -14,7 +14,7 @@ Pick one open item. Link its branch or PR here, record what you tested and leave
 | 6b. Editable outline | In review | [PR 16](https://github.com/RDS-Rath/CourseworkAgent/pull/16) and [PR 18](https://github.com/RDS-Rath/CourseworkAgent/pull/18). Verified edits survive a visit to Sources and invalidate approval. Starting suggestions still use local heuristics. |
 | Browser walkthrough | Verified in local preview | [PR 17](https://github.com/RDS-Rath/CourseworkAgent/pull/17). Checked all six sections, both drafts, eight slides, Home, source highlighting and the optional editor. Verify exports separately. |
 | 6c. Approved run | In review | [PR 19](https://github.com/RDS-Rath/CourseworkAgent/pull/19). Synthetic provider checks cover five roles. A real run requires explicit confirmation. |
-| 7. Research | Next | Ingest multiple approved sources. Show course and module provenance, link each claim to the correct file and test cross-tenant isolation. |
+| 7. Research | Partial | [PR 20](https://github.com/RDS-Rath/CourseworkAgent/pull/20) adds scoped multi-document search and opening by source ID. Next, connect retrieval to MCP and the browser. Show course and module provenance, link each claim to the correct file and test cross-tenant isolation. |
 | 8. Hosted jobs | Planned | Queue, resume, retry, cancel and deduplicate work. Check progress after closing the browser and simulate worker failure. |
 | 9. Agent connections | Planned | Add revocable provider authorization with an explicit budget and no credentials in the browser. |
 | 10. Verification | Planned | Isolate execution and check output files, evidence and privacy. Never report a successful run without artifacts and logs. |
@@ -49,4 +49,4 @@ Pick one open item. Link its branch or PR here, record what you tested and leave
 
 ## Latest handoff
 
-Approved-run branch at cd37b58. Backend tests, frontend checks and build passed. No new private model calls or AWS deployment. Next work starts with multi-source retrieval.
+Approved-run branch at cd37b58. Backend tests, frontend checks and build passed. No new private model calls or AWS deployment. Multi-source retrieval is on feature/source-collection at bcd0c1d. All 143 backend tests passed. Browser and MCP integration remain open.
