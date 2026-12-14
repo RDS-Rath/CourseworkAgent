@@ -1548,3 +1548,55 @@ main.rs:has(.guided) {
 .guided .rs-extra {
   margin: 0;
 }
+
+.source-find {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 0;
+  background: white;
+}
+.source-find input {
+  width: 100%;
+}
+.passage {
+  display: grid;
+  grid-template-columns: 68px minmax(0, 1fr);
+  gap: 12px;
+  line-height: 1.65;
+  border-top: 1px solid var(--edge);
+  padding: 14px 8px;
+  scroll-margin-top: 88px;
+  transition: background-color 0.35s;
+}
+.passage small {
+  color: #47675c;
+}
+.passage.highlighted {
+  background: #ffec79;
+  box-shadow: inset 4px 0 #dc9e00;
+  transition: none;
+}
+.passage:focus {
+  outline: none;
+}
+.guided .rs-chip-link {
+  max-width: 100%;
+  padding: 6px 11px;
+  color: #14564c;
+  white-space: normal;
+  text-align: left;
+  overflow-wrap: anywhere;
+  margin: 2px;
+}
+.guided .rs-chip-link:hover {
+  background: #fff1ab;
+}
+@media (prefers-reduced-motion: reduce) {
+  .passage {
+    transition: none;
+  }
+}

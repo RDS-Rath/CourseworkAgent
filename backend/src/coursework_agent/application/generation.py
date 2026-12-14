@@ -67,8 +67,14 @@ class GenerationPipeline:
             status = self._execute(filename, content)
         except DomainError as exc:
             error = f"{type(exc).__name__}: {exc}"[:300]
-        self._trace["evidence"] = [{"label": s.label, "id": s.id, "line": s.line} for s in self._evidence.sources()]
+        name = filename.replace("\\", "/").split("/")[-1] if isinstance(filename, str) else None
+        self._trace["evidence"] = [
+            {"label": s.label, "id": s.id, "line": s.line}
+            for s in self._evidence.sources()
+        ]
         result: dict[str, Any] = {"status": status, "artifacts": self._artifacts, "trace": self._trace}
+        if name:
+            result["document"] = {"name": name, "passages": {s.label: s.text for s in self._evidence.sources()}}
         if error:
             result["error"] = error
         return result

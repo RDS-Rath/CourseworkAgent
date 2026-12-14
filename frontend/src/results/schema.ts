@@ -1,5 +1,10 @@
 export const STATUSES = ["complete", "incomplete", "failed"] as const;
-export const VERDICTS = ["Met", "Partly met", "Not met", "Cannot judge"] as const;
+export const VERDICTS = [
+  "Met",
+  "Partly met",
+  "Not met",
+  "Cannot judge",
+] as const;
 export type Status = (typeof STATUSES)[number];
 export type Verdict = (typeof VERDICTS)[number];
 
@@ -47,7 +52,11 @@ export type Assessment = {
 export type Trace = {
   runId: string | null;
   sourceSha256: string | null;
-  coverage: { mode: "full" | "partial"; chunksRead: number; chunksTotal: number } | null;
+  coverage: {
+    mode: "full" | "partial";
+    chunksRead: number;
+    chunksTotal: number;
+  } | null;
   providerCalls: {
     role: string;
     promptChars: number;
@@ -57,7 +66,8 @@ export type Trace = {
   }[];
   toolCalls: { tool: string; hits: number | null; line: number | null }[];
   roleEvidence: Record<string, string[]>;
-  evidence: { label: string; id: string; line: number }[];
+  sourceName?: string | null;
+  evidence: { label: string; id: string; line: number; text?: string | null }[];
   warnings: string[];
 };
 export type Run = {
@@ -148,7 +158,8 @@ function parsePlan(value: unknown): Plan {
 function parseDeliverable(value: unknown, path: string): Deliverable {
   const o = obj(value, path);
   const sha = optStr(o.sha256, `${path}.sha256`, 64);
-  if (sha !== null && !SHA.test(sha)) fail(`${path}.sha256`, "is not a SHA-256");
+  if (sha !== null && !SHA.test(sha))
+    fail(`${path}.sha256`, "is not a SHA-256");
   return {
     id: pattern(o.id, `${path}.id`, DELIVERABLE_ID),
     title: str(o.title, `${path}.title`, 2000),
@@ -167,7 +178,11 @@ function parseAssessment(value: unknown): Assessment {
     fail("assessment.marks", "must be empty; this report never carries marks");
   return {
     weightsInBrief: bool(o.weightsInBrief, "assessment.weightsInBrief"),
-    weightSources: references(o.weightSources, "assessment.weightSources", SOURCE),
+    weightSources: references(
+      o.weightSources,
+      "assessment.weightSources",
+      SOURCE,
+    ),
     verdicts: list(o.verdicts, "assessment.verdicts", (item, at) => {
       const v = obj(item, at);
       const verdict = str(v.verdict, `${at}.verdict`, 40);
@@ -184,14 +199,20 @@ function parseAssessment(value: unknown): Assessment {
     overall: str(o.overall ?? "", "assessment.overall"),
     nextSteps: strings(o.nextSteps, "assessment.nextSteps"),
     assumptions: list(o.assumptions, "assessment.assumptions", planItem),
-    optionalGuidance: list(o.optionalGuidance, "assessment.optionalGuidance", planItem),
+    optionalGuidance: list(
+      o.optionalGuidance,
+      "assessment.optionalGuidance",
+      planItem,
+    ),
     notEvaluated: strings(o.notEvaluated, "assessment.notEvaluated"),
     markdown: str(o.markdown ?? "", "assessment.markdown"),
   };
 }
 
-function parseTrace(value: unknown): Trace {
+function parseTrace(value: unknown, document?: unknown): Trace {
   const o = obj(value, "trace");
+  const source = document ? obj(document, "document") : {};
+  const passages = source.passages ? obj(source.passages, "passages") : {};
   let coverage: Trace["coverage"] = null;
   if (o.coverage !== undefined && o.coverage !== null) {
     const c = obj(o.coverage, "trace.coverage");
@@ -209,13 +230,19 @@ function parseTrace(value: unknown): Trace {
     const entries = Object.entries(obj(o.roleEvidence, "trace.roleEvidence"));
     if (entries.length > 50) fail("trace.roleEvidence", "has too many roles");
     for (const [role, labels] of entries)
-      roleEvidence[role.slice(0, 40)] = references(labels, `trace.roleEvidence.${role}`, SOURCE);
+      roleEvidence[role.slice(0, 40)] = references(
+        labels,
+        `trace.roleEvidence.${role}`,
+        SOURCE,
+      );
   }
   const hash = optStr(o.sourceSha256, "trace.sourceSha256", 64);
-  if (hash !== null && !SHA.test(hash)) fail("trace.sourceSha256", "is not a SHA-256");
+  if (hash !== null && !SHA.test(hash))
+    fail("trace.sourceSha256", "is not a SHA-256");
   return {
     runId: optStr(o.runId, "trace.runId", 100),
     sourceSha256: hash,
+    sourceName: optStr(source.name, "sourceName", 255),
     coverage,
     providerCalls: list(o.providerCalls, "trace.providerCalls", (item, at) => {
       const c = obj(item, at);
@@ -241,6 +268,7 @@ function parseTrace(value: unknown): Trace {
       return {
         label: pattern(e.label, `${at}.label`, SOURCE),
         id: str(e.id, `${at}.id`, 200),
+        text: optStr(passages[String(e.label)], "evidence.text", 4000),
         line: count(e.line, `${at}.line`),
       };
     }),
@@ -254,7 +282,11 @@ export function parseRun(raw: unknown): Run {
   if (!(STATUSES as readonly string[]).includes(status))
     fail("status", "must be complete, incomplete or failed");
   const artifacts = obj(root.artifacts, "artifacts");
-  const deliverables = list(artifacts.deliverables, "artifacts.deliverables", parseDeliverable);
+  const deliverables = list(
+    artifacts.deliverables,
+    "artifacts.deliverables",
+    parseDeliverable,
+  );
   if (new Set(deliverables.map((d) => d.id)).size !== deliverables.length)
     fail("artifacts.deliverables", "has repeated ids");
   return {
@@ -263,13 +295,16 @@ export function parseRun(raw: unknown): Run {
     plan: artifacts.plan === undefined ? null : parsePlan(artifacts.plan),
     deliverables,
     assessment:
-      artifacts.assessment === undefined ? null : parseAssessment(artifacts.assessment),
-    trace: parseTrace(root.trace),
+      artifacts.assessment === undefined
+        ? null
+        : parseAssessment(artifacts.assessment),
+    trace: parseTrace(root.trace, root.document),
   };
 }
 
 export function parseRunText(text: string): Run {
-  if (text.length > MAX_RESULTS_BYTES) throw new Error("This results file is too large.");
+  if (text.length > MAX_RESULTS_BYTES)
+    throw new Error("This results file is too large.");
   let data: unknown;
   try {
     data = JSON.parse(text);

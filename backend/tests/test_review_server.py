@@ -41,6 +41,8 @@ class TestBrowserReview(unittest.TestCase):
                 with opener.open(url, timeout=5) as response:
                     page = response.read()
                     self.assertIn(b"embedded-run", page)
+                    self.assertIn(b"brief.txt", page)
+                    self.assertIn(b"Synthetic Brief Alpha", page)
                     self.assertNotIn(b"promptSha256", page)
                 self.assertFalse(provider.roles)
                 data = json.dumps({"version": 1, "runId": old["trace"]["runId"],

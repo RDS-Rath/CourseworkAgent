@@ -19,6 +19,23 @@ from coursework_agent.domain.errors import DomainError
 from coursework_agent.entrypoints.agent import run_generation
 
 
+def bind_source(run, filename, content):
+    from coursework_agent.domain.brief import read_segments
+    from coursework_agent.domain.knowledge import build_index
+    index = build_index(*read_segments(filename, content))
+    trace = run["trace"]
+    if index.sha256 != trace["sourceSha256"]:
+        raise ValueError("The selected document does not match the review")
+    chunks = {chunk.id: chunk for chunk in index.chunks}
+    bound = {}
+    for link in trace["evidence"]:
+        chunk = chunks.get(link["id"])
+        if not chunk or chunk.line != link["line"]:
+            raise ValueError("Citation does not match the indexed document")
+        bound[link["label"]] = chunk.text
+    return {**run, "document": {"name": Path(filename).name, "passages": bound}}
+
+
 def render(run, dist, destination=""):
     page = (dist / "index.html").read_text(encoding="utf8")
 
@@ -37,6 +54,7 @@ def render(run, dist, destination=""):
     public["artifacts"] = dict(public["artifacts"])
     if public["artifacts"].get("assessment"):
         public["artifacts"]["assessment"] = dict(public["artifacts"]["assessment"], markdown="")
+    public["document"] = run.get("document")
     public["trace"] = {k: trace[k] for k in ("runId", "sourceSha256", "coverage", "evidence") if k in trace}
     public["trace"].update(providerCalls=[], toolCalls=[], roleEvidence={}, warnings=[])
     public["trace"]["evidence"] = [
@@ -61,6 +79,7 @@ def serve(brief, results, dist, provider_factory, destination, *, ready=None):
     first = json.loads(results.read_bytes())
     if hashlib.sha256(content).hexdigest() != first["trace"]["sourceSha256"]:
         raise ValueError("The selected brief does not match this run")
+    first = bind_source(first, brief.name, content)
     versions = {first["trace"]["runId"]: first}
     lock = threading.Lock()
 
@@ -105,6 +124,7 @@ def serve(brief, results, dist, provider_factory, destination, *, ready=None):
                 result = run_generation(provider_factory(), brief.name, content, revision=revision)
                 if result["status"] == "failed" or not result["artifacts"].get("assessment"):
                     return self.send_error(502)
+                result = bind_source(result, brief.name, content)
                 version = result["trace"]["runId"]
                 body = json.dumps(result, ensure_ascii=True).encode()
                 with (results.parent / f"review-{version}.json").open("xb") as f:
@@ -138,7 +158,10 @@ if __name__ == "__main__":
     args = parser.parse_args()
     dist = Path(__file__).resolve().parents[1] / "frontend" / "dist"
     if args.export:
-        output = render(json.loads(args.results.read_bytes()), dist)
+        run = json.loads(args.results.read_bytes())
+        if args.brief:
+            run = bind_source(run, args.brief.name, args.brief.read_bytes())
+        output = render(run, dist)
         with args.export.open("xb") as f:
             f.write(output)
     else:
