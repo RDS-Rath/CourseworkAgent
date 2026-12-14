@@ -16,6 +16,7 @@ for (const [name, ext] of [
   ["schema", "ts"],
   ["guidance", "ts"],
   ["topics", "ts"],
+  ["outline", "ts"],
   ["markdown", "tsx"],
   ["DocumentReader", "tsx"],
   ["Results", "tsx"],
@@ -510,3 +511,111 @@ assert.match(sourceMarkup, /Module instructions.html/);
 assert.match(sourceMarkup, /passage highlighted/);
 assert.match(sourceMarkup, /A &lt;script&gt; example/);
 console.log("document targeting and HTML escaping passed");
+
+// The outline builder seeds sections only from the plan and chosen topic, edits invalidate approval keys, and the flow renders without a live model.
+const {
+  buildOutline,
+  outlineKey,
+  setSectionTitle,
+  setPointText,
+  addPoint,
+  removePoint,
+  addSection,
+  removeSection,
+} = await load("outline");
+{
+const outline = buildOutline(parsed, "A chosen synthetic topic");
+assert.equal(outline.topic, "A chosen synthetic topic");
+assert.deepEqual(
+  outline.sections.map((s) => [s.deliverableId, s.title]),
+  [
+    ["D1", "Briefing note"],
+    ["D2", "Presentation"],
+  ],
+);
+assert.deepEqual(
+  outline.sections[0].points.map((p) => p.text),
+  ["Compare two options in a table."],
+);
+assert.deepEqual(
+  outline.sections[1].points.map((p) => p.text),
+  ["At least four slides."],
+);
+// Every seeded point is quoted verbatim from the plan, never invented.
+for (const section of outline.sections) {
+  const planned = parsed.plan.deliverables.find(
+    (item) => item.id === section.deliverableId,
+  );
+  for (const point of section.points)
+    assert.ok(planned.description.includes(point.text), point.text);
+}
+// Falls back to produced deliverables and never fabricates point text.
+const noPlan = parseRun(JSON.parse(fixture("synthetic-results.json")));
+noPlan.plan = null;
+const fallback = buildOutline(noPlan, "topic");
+assert.deepEqual(
+  fallback.sections.map((s) => s.title),
+  ["Briefing note", "Presentation"],
+);
+assert.ok(fallback.sections.every((s) => s.points.every((p) => p.text === "")));
+const emptyRun = parseRun(JSON.parse(fixture("synthetic-results.json")));
+emptyRun.plan = null;
+emptyRun.deliverables = [];
+assert.equal(buildOutline(emptyRun, "topic").sections.length, 1);
+
+// Approval keys track the topic and all editable content, so any change invalidates approval.
+const approvedKey = outlineKey("A chosen synthetic topic", outline);
+assert.equal(outlineKey("A chosen synthetic topic", outline), approvedKey);
+assert.notEqual(outlineKey("A different topic", outline), approvedKey);
+const titled = setSectionTitle(outline, "s0", "Renamed section");
+assert.equal(titled.sections[0].title, "Renamed section");
+assert.equal(outline.sections[0].title, "Briefing note");
+assert.notEqual(outlineKey("A chosen synthetic topic", titled), approvedKey);
+const pointed = setPointText(outline, "s0", "p0-0", "Edited point");
+assert.equal(pointed.sections[0].points[0].text, "Edited point");
+assert.notEqual(outlineKey("A chosen synthetic topic", pointed), approvedKey);
+const withPoint = addPoint(outline, "s0");
+assert.equal(withPoint.sections[0].points.length, 2);
+assert.equal(withPoint.sections[0].points[1].text, "");
+assert.notEqual(
+  withPoint.sections[0].points[1].key,
+  withPoint.sections[0].points[0].key,
+);
+const withoutPoint = removePoint(withPoint, "s0", "p0-0");
+assert.equal(withoutPoint.sections[0].points.length, 1);
+assert.equal(
+  removePoint(outline, "s0", "p0-0").sections[0].points.length,
+  1,
+  "a section always keeps one editable point",
+);
+const withSection = addSection(outline);
+assert.equal(withSection.sections.length, 3);
+assert.equal(
+  new Set(withSection.sections.map((s) => s.key)).size,
+  3,
+  "section keys stay unique",
+);
+assert.equal(
+  removeSection(withSection, withSection.sections[2].key).sections.length,
+  2,
+);
+assert.equal(
+  removeSection(removeSection(withSection, "s0"), "s1").sections.length,
+  1,
+  "the last section cannot be removed",
+);
+
+// The topic screen offers Create outline only once a topic is selected; the prescribed topic is auto-selected.
+assert.match(fixedMarkup, /Create outline/);
+assert.doesNotMatch(topicMarkup, /Create outline/);
+assert.doesNotMatch(topicMarkup, /outline-editor/);
+
+// Original drafts are clearly labelled as previous versions everywhere they appear.
+const draftListMarkup = screen("#review/drafts");
+assert.match(draftListMarkup, /Previous version/);
+const docMarkup = screen("#review/drafts/" + first.id);
+assert.match(docMarkup, /Previous version/);
+const overviewMarkup = screen("#review/overview");
+assert.match(overviewMarkup, /Previous version/);
+console.log("outline builder and previous-version labelling passed");
+}
