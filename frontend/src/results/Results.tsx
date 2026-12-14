@@ -272,6 +272,23 @@ export function gapsOf(run: Run): string[] {
   return gaps;
 }
 
+export function outlineText(outline: Outline): string {
+  return outline.sections
+    .map((section, index) => {
+      const title = section.title.trim();
+      const points = section.points
+        .map((point) => point.text.trim())
+        .filter(Boolean);
+      if (!title && !points.length) return "";
+      return (
+        `${index + 1}. ${title || "Untitled section"}` +
+        (points.length ? "\n" + points.map((point) => "- " + point).join("\n") : "")
+      );
+    })
+    .filter(Boolean)
+    .join("\n\n");
+}
+
 const icons = {
   overview: LayoutDashboard,
   topic: Compass,
@@ -416,31 +433,39 @@ export function Report({
       ? undefined
       : document.querySelector<HTMLMetaElement>('meta[name="review-provider"]')
           ?.content;
-  async function review() {
-    if (
-      !service ||
-      !confirm(
-        "Send the original brief, existing drafts and your replies to " +
-          service +
-          " for revision and grading? This uses your provider allowance.",
-      )
-    )
-      return;
+  const approvedCurrent = Boolean(
+    selectedTopic &&
+      outlineDraft &&
+      outlineApproval !== null &&
+      outlineApproval === outlineKey(selectedTopic.title, outlineDraft),
+  );
+  const outlinePlain = outlineDraft ? outlineText(outlineDraft) : "";
+  const directionValid = Boolean(
+    selectedTopic?.title.trim() &&
+      selectedTopic.title.length <= 500 &&
+      !/[\r\n]/.test(selectedTopic.title) &&
+      outlinePlain.trim() &&
+      outlinePlain.length <= 12000,
+  );
+  async function postReview(
+    action: "reassess" | "approved-plan",
+    body: unknown,
+    consent: string,
+    progress: string,
+    badRequest: string,
+    failure: string,
+  ) {
+    if (!service || !confirm(consent)) return;
     setBusy(true);
-    notify(
-      "The critic, writer and grader are reviewing your answers. This can take several minutes. Keep this tab open.",
-    );
+    notify(progress);
     try {
       const res = await fetch(location.pathname, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "X-Review-Action": "reassess",
+          "X-Review-Action": action,
         },
-        body: JSON.stringify({
-          ...packet,
-          responses: packet.responses.map(({ id, answer }) => ({ id, answer })),
-        }),
+        body: JSON.stringify(body),
         redirect: "error",
         cache: "no-store",
       });
@@ -449,7 +474,7 @@ export function Report({
         return;
       }
       if (res.status === 400) {
-        notify("Check the version and try a smaller batch of replies.");
+        notify(badRequest);
         return;
       }
       if (!res.ok) throw Error();
@@ -465,13 +490,55 @@ export function Report({
       setUpdated(result);
       notify("");
     } catch {
-      notify(
-        "The review could not finish. Your answers are still here. Check the provider connection.",
-      );
+      notify(failure);
     } finally {
       setBusy(false);
     }
   }
+  function review() {
+    if (!service) return;
+    void postReview(
+      "reassess",
+      {
+        ...packet,
+        responses: packet.responses.map(({ id, answer }) => ({ id, answer })),
+      },
+      "Send the original brief, existing drafts and your replies to " +
+        service +
+        " for revision and grading? This uses your provider allowance.",
+      "The critic, writer and grader are reviewing your answers. This can take several minutes. Keep this tab open.",
+      "Check the version and try a smaller batch of replies.",
+      "The review could not finish. Your answers are still here. Check the provider connection.",
+    );
+  }
+  function generate() {
+    if (!service || !approvedCurrent || !directionValid || !selectedTopic) return;
+    void postReview(
+      "approved-plan",
+      {
+        version: 1,
+        runId: run.trace.runId,
+        approved: true,
+        topic: selectedTopic.title.trim(),
+        outline: outlinePlain,
+      },
+      "The original guide, chosen topic and outline will be sent to " +
+        service +
+        " for up to 5 model calls. Continue?",
+      "The planner, writer, critic, reviser and grader are creating a fresh version. This can take several minutes. Keep this tab open.",
+      "The approved topic or outline no longer matches this version. Review and approve it again.",
+      "Generation could not finish. Your approved outline is still here. Check the provider connection.",
+    );
+  }
+  const generateAction = service && approvedCurrent && (
+    <button
+      className="primary"
+      disabled={busy || !directionValid}
+      onClick={generate}
+    >
+      Review and generate
+    </button>
+  );
   const replyActions = (
     <>
       <h2>{service ? "Optional reassessment" : "Save your progress"}</h2>
@@ -797,6 +864,7 @@ export function Report({
                     )
                   }
                   onBack={() => setOutlineOpen(false)}
+                  generation={generateAction}
                 />
               ) : (
                 <div className="rs-actions outline-start">
@@ -820,6 +888,7 @@ export function Report({
                         Outline approved
                       </span>
                     )}
+                  {generateAction}
                 </div>
               ))}
           </>
@@ -1151,6 +1220,7 @@ function OutlineEditor({
   onChange,
   onApprove,
   onBack,
+  generation,
 }: {
   outline: Outline;
   topic: string;
@@ -1161,6 +1231,7 @@ function OutlineEditor({
   onChange: (outline: Outline) => void;
   onApprove: () => void;
   onBack: () => void;
+  generation?: React.ReactNode;
 }) {
   const topicChanged = outline.topic !== topic;
   return (
@@ -1311,6 +1382,7 @@ function OutlineEditor({
         <button type="button" className="primary" onClick={onApprove}>
           {approved ? "Approved" : stale ? "Approve again" : "Approve outline"}
         </button>
+        {generation}
         <button type="button" onClick={onBack}>
           <ArrowLeft size={16} />
           Back to topic selection
