@@ -1,10 +1,11 @@
 import { DocumentReader } from "./DocumentReader";
 import { drafts, questions, plain, restore, type Answers } from "./guidance";
+import { analyzeTopics, type TopicAnalysis, type TopicOption } from "./topics";
 import { useEffect, useMemo, useState } from "react";
 import {
   ArrowLeft,
   LayoutDashboard,
-  MessagesSquare,
+  Compass,
   ListChecks,
   Files,
   Map as MapIcon,
@@ -214,10 +215,10 @@ export function Results({ route }: { route: ResultsRoute }) {
 }
 
 type Tab =
-  "questions" | "overview" | "criteria" | "deliverables" | "plan" | "sources";
+  "topic" | "overview" | "criteria" | "deliverables" | "plan" | "sources";
 const TABS: [Tab, string][] = [
   ["overview", "Overview"],
-  ["questions", "Questions"],
+  ["topic", "Topic"],
   ["criteria", "Feedback"],
   ["deliverables", "Drafts"],
   ["plan", "Plan"],
@@ -262,7 +263,7 @@ export function gapsOf(run: Run): string[] {
 
 const icons = {
   overview: LayoutDashboard,
-  questions: MessagesSquare,
+  topic: Compass,
   criteria: ListChecks,
   deliverables: Files,
   plan: MapIcon,
@@ -270,7 +271,7 @@ const icons = {
 };
 const routes: Record<Tab, string> = {
   overview: "overview",
-  questions: "questions",
+  topic: "topic",
   criteria: "feedback",
   deliverables: "drafts",
   plan: "plan",
@@ -278,16 +279,19 @@ const routes: Record<Tab, string> = {
 };
 export function readPage(hash: string, run: Run, total: number) {
   const [root, route, child] = hash.split("/");
-  const tab =
+  const found = TABS.find(([key]) => routes[key] === route)?.[0];
+  const tab: Tab =
     root === "#review"
-      ? (TABS.find(([key]) => routes[key] === route)?.[0] ?? "overview")
+      ? route === "questions"
+        ? "criteria"
+        : (found ?? "overview")
       : "overview";
   const active =
     tab === "deliverables"
       ? (run.deliverables.find((d) => d.id === child)?.id ?? "")
       : "";
   const index =
-    tab === "questions" &&
+    route === "questions" &&
     Number.isInteger(Number(child)) &&
     Number(child) > 0 &&
     Number(child) <= total
@@ -301,6 +305,11 @@ export function parentPage(page: ReturnType<typeof readPage>): Tab {
 function sectionName(key: Tab) {
   return TABS.find(([k]) => k === key)?.[1];
 }
+
+type TopicChoice = {
+  id: string;
+  title: string;
+};
 
 export function Report({
   run,
@@ -332,32 +341,45 @@ export function Report({
   const items = useMemo(() => questions(run), [run]);
   const edited = useMemo(() => drafts(run, answers), [answers, run]);
   const answered = items.filter((q) => answers[q.id]?.trim());
+  const topicAnalysis = useMemo(() => analyzeTopics(run), [run]);
+  const [topicChoice, setTopicChoice] = useState<TopicChoice | null>(null);
+  const [customTopic, setCustomTopic] = useState("");
   const original = run.assessment?.verdicts ?? [];
   const issues = original.filter((v) => v.verdict !== "Met");
   const page = readPage(path, run, items.length);
-  const { tab, active, index } = page;
+  const { tab, active } = page;
   const parent = parentPage(page);
-  function go(next: Tab, doc = "", i = -1) {
+  function go(next: Tab, doc = "") {
     const child =
-      next === "questions" && i >= 0
-        ? "/" + (i + 1)
-        : (next === "deliverables" || next === "sources") && doc
-          ? "/" + doc
-          : "";
+      (next === "deliverables" || next === "sources") && doc ? "/" + doc : "";
     const target = "#review/" + routes[next] + child;
     if (linked && location.hash !== target) history.pushState(null, "", target);
     setPath(target);
     window.scrollTo(0, 0);
   }
+  function chooseTopic(option: TopicOption) {
+    setTopicChoice({ id: option.id, title: option.title });
+  }
+  function chooseCustom(value: string) {
+    setCustomTopic(value);
+    const title = value.trim();
+    setTopicChoice((current) => {
+      if (title) return { id: "custom", title };
+      return current?.id === "custom" ? null : current;
+    });
+  }
+  const selectedTopic = topicAnalysis.prescribed
+    ? { id: "prescribed", title: topicAnalysis.prescribed.title }
+    : topicChoice;
+  const draftInputs = active
+    ? items.filter((item) => item.document === active)
+    : [];
   const [pulse, flash] = useState(0);
   const target = tab === "sources" ? (path.split("/")[2] ?? "") : "";
   function cite(label: string) {
     flash((p) => p + 1);
     go("sources", label);
   }
-  const current = items[index];
-  const remaining = items.length - answered.length;
-  const pending = items.findIndex((q) => !answers[q.id]?.trim());
   const lines = new Map(run.trace.evidence.map((s) => [s.label, s.line]));
   const packet = {
     version: 1,
@@ -438,11 +460,11 @@ export function Report({
   }
   const replyActions = (
     <>
-      <h2>{service ? "Review your changes" : "Save your progress"}</h2>
+      <h2>{service ? "Optional reassessment" : "Save your progress"}</h2>
       <p>
         {service
-          ? "A revision and a new assessment will use the answers you provide."
-          : "Offline mode. Save replies for the revision and grading agents. No replies are sent automatically."}
+          ? "If you add optional evidence or draft details, a revision and new assessment can use them. Blank replies are ignored."
+          : "Offline mode. Save optional replies for the revision and grading agents. No replies are sent automatically."}
       </p>
       <div className="rs-actions">
         {service && (
@@ -610,7 +632,7 @@ export function Report({
           previous draft. Save your answers before closing.
         </p>
       )}
-      {busy && tab !== "questions" && <p role="status">{message}</p>}
+      {busy && tab !== "criteria" && <p role="status">{message}</p>}
       <div className="rs-panel">
         {tab === "overview" && (
           <>
@@ -645,32 +667,24 @@ export function Report({
               <p>
                 {issues.length
                   ? issues.length +
-                    " criteria need work. Start with the reviewer’s questions."
-                  : "Check your drafts and any missing inputs."}{" "}
-                {remaining > 0 && remaining + " questions open."}
+                    " criteria need work. Choose a direction, then inspect the feedback only if you want to respond."
+                  : "Choose a direction or check your drafts."}
               </p>
               <div className="rs-actions">
-                {items.length > 0 && (
-                  <button
-                    className="primary"
-                    onClick={() =>
-                      go("questions", active, Math.max(0, pending))
-                    }
-                  >
-                    {remaining ? "Answer questions" : "Review answers"}
-                  </button>
-                )}
+                <button className="primary" onClick={() => go("topic")}>
+                  Choose topic
+                </button>
                 <button onClick={() => go("deliverables")}>Read drafts</button>
               </div>
             </section>
             <div className="guide-grid">
               <section>
                 <h2>Needs attention</h2>
-                {issues.map((v, i) => (
+                {issues.map((v) => (
                   <button
                     key={v.id}
                     className="guide-task"
-                    onClick={() => go("questions", active, i)}
+                    onClick={() => go("criteria")}
                   >
                     <span className={"rs-verdict " + VERDICT_CLASS[v.verdict]}>
                       {v.verdict}
@@ -698,11 +712,7 @@ export function Report({
                     <FileText size={18} />
                     <strong>
                       {d.title}
-                      <small>
-                        {d.missing
-                          ? d.missing + " inputs needed"
-                          : "View document"}
-                      </small>
+                      <small>View document</small>
                     </strong>
                     <ChevronRight size={18} />
                   </button>
@@ -715,59 +725,15 @@ export function Report({
             </div>
           </>
         )}
-        {tab === "questions" && index < 0 && (
-          <section className="question-list">
-            <div className="section-intro">
-              <div>
-                <h1>Questions</h1>
-                <p>
-                  Start with feedback, then fill in missing details in each
-                  draft.
-                </p>
-              </div>
-              <span className="pill">
-                {answered.length} of {items.length} answered
-              </span>
-            </div>
-            {items.length > 0 && (
-              <section className="guide-chat reply-tools">
-                {replyActions}
-              </section>
-            )}
-            {!items.length && <p>No missing information was flagged.</p>}
-            {[
-              { id: undefined, title: "Reviewer feedback" },
-              ...run.deliverables,
-            ].map((d) => {
-              const group = items
-                .map((q, i) => ({ q, i }))
-                .filter(({ q }) => q.document === d.id);
-              return group.length ? (
-                <section key={d.id ?? "feedback"} className="review-card">
-                  <h2>{d.title}</h2>
-                  {group.map(({ q, i }) => (
-                    <button
-                      className="guide-task"
-                      key={q.id}
-                      onClick={() => go("questions", "", i)}
-                    >
-                      <span
-                        className={
-                          answers[q.id]?.trim() ? "number done" : "number"
-                        }
-                      >
-                        {answers[q.id]?.trim() ? "✓" : i + 1}
-                      </span>
-                      <strong>
-                        {plain(q.section.replace(d.title + " · ", ""))}
-                      </strong>
-                      <ChevronRight size={17} />
-                    </button>
-                  ))}
-                </section>
-              ) : null;
-            })}
-          </section>
+        {tab === "topic" && (
+          <TopicSelection
+            analysis={topicAnalysis}
+            selected={selectedTopic}
+            custom={customTopic}
+            onSelect={chooseTopic}
+            onCustom={chooseCustom}
+            chips={chips}
+          />
         )}
         {tab === "deliverables" && !active && (
           <section>
@@ -775,7 +741,7 @@ export function Report({
               <div>
                 <h1>Drafts</h1>
                 <p>
-                  Open a document to read, edit missing sections or download a
+                  Open a document to read, add optional details or download a
                   copy.
                 </p>
               </div>
@@ -803,7 +769,7 @@ export function Report({
                         ? slides.slides.length + " slides"
                         : d.words.toLocaleString() + " words"}
                       {d.missing > 0
-                        ? " · " + d.missing + " inputs needed"
+                        ? " · " + d.missing + " optional details"
                         : ""}
                     </span>
                     <span className="open-draft">
@@ -816,123 +782,53 @@ export function Report({
             {!edited.length && <p>No drafts were produced.</p>}
           </section>
         )}
-        {tab === "questions" &&
-          index >= 0 &&
-          (current ? (
-            <section className="guide-chat">
-              <h1>Question {index + 1}</h1>
-              <div className="guide-bar">
-                <strong>
-                  {answered.length} of {items.length} answered
-                </strong>
-                <progress value={answered.length} max={items.length} />
-              </div>
-              <label>
-                Choose a question
-                <select
-                  value={index}
-                  onChange={(e) =>
-                    go("questions", active, Number(e.target.value))
-                  }
-                >
-                  {items.map((q, i) => (
-                    <option key={q.id} value={i}>
-                      {answers[q.id]?.trim() ? "✓ " : ""}
-                      {i + 1}. {q.section}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <div className="guide-message">
-                <small>{current.document ? "WRITING AGENT" : "REVIEWER"}</small>
-                <h2>{plain(current.section)}</h2>
-                <p>{current.prompt}</p>
-              </div>
-              <label htmlFor="reply">
-                {current.document
-                  ? "What should the draft say here?"
-                  : "What evidence or correction can you provide?"}
-              </label>
-              <textarea
-                id="reply"
-                disabled={busy}
-                maxLength={6000}
-                value={answers[current.id] ?? ""}
-                onChange={(e) => {
-                  reply({ ...answers, [current.id]: e.target.value });
-                  notify("");
-                }}
-              />
-              <p className="rs-fine">
-                {current.document
-                  ? "Your wording appears in the draft immediately."
-                  : "The reviewer will receive this evidence on your next review."}{" "}
-                Skip anything you cannot verify. Avoid names or sensitive
-                information.
-              </p>
-              <div className="rs-actions">
-                {index > 0 && (
-                  <button onClick={() => go("questions", active, index - 1)}>
-                    Previous
-                  </button>
-                )}
-                <button
-                  className="primary"
-                  onClick={() => {
-                    const next = items.findIndex(
-                      (q, i) => i > index && !answers[q.id]?.trim(),
-                    );
-                    if (next >= 0) go("questions", active, next);
-                    else if (pending >= 0 && pending !== index)
-                      go("questions", active, pending);
-                    else go("questions");
-                  }}
-                >
-                  {answers[current.id]?.trim() ? "Continue" : "Skip for now"}
-                </button>
-                {current.document && (
-                  <button onClick={() => go("deliverables", current.document)}>
-                    Preview draft
-                  </button>
-                )}
-              </div>
-              <hr />
-              {replyActions}
-            </section>
-          ) : (
-            <p>No questions are waiting.</p>
-          ))}
         {tab === "criteria" && (
           <Criteria
             run={run}
             chips={chips}
-            answer={(id) =>
-              go(
-                "questions",
-                active,
-                items.findIndex((q) => q.id === "criterion-" + id),
-              )
+            answers={answers}
+            disabled={busy}
+            onAnswer={(id, value) => {
+              reply({ ...answers, [id]: value });
+              notify("");
+            }}
+            actions={
+              items.length ? (
+                <section className="guide-chat reply-tools">
+                  {replyActions}
+                </section>
+              ) : null
             }
           />
         )}
         {tab === "deliverables" && active && (
           <>
-            {edited.find((d) => d.id === active)?.missing ? (
-              <button
-                className="rs-note"
-                onClick={() =>
-                  go(
-                    "questions",
-                    active,
-                    items.findIndex(
-                      (q) => q.document === active && !answers[q.id]?.trim(),
-                    ),
-                  )
-                }
-              >
-                This draft has unanswered questions. Add missing information →
-              </button>
-            ) : null}
+            {draftInputs.length > 0 && (
+              <section className="draft-inputs">
+                <div>
+                  <h2>Optional details for this draft</h2>
+                  <p>
+                    Add only information you can verify. Your wording appears
+                    in the preview immediately; blank details are left out.
+                  </p>
+                </div>
+                {draftInputs.map((item) => (
+                  <label key={item.id}>
+                    <span>{plain(item.section)}</span>
+                    <small>{item.prompt}</small>
+                    <textarea
+                      disabled={busy}
+                      maxLength={6000}
+                      value={answers[item.id] ?? ""}
+                      onChange={(event) => {
+                        reply({ ...answers, [item.id]: event.target.value });
+                        notify("");
+                      }}
+                    />
+                  </label>
+                ))}
+              </section>
+            )}
             <Deliverables
               run={{ ...run, deliverables: edited }}
               active={active}
@@ -966,14 +862,202 @@ function List({ items, empty }: { items: string[]; empty?: string }) {
   );
 }
 
+function TopicSelection({
+  analysis,
+  selected,
+  custom,
+  onSelect,
+  onCustom,
+  chips,
+}: {
+  analysis: TopicAnalysis;
+  selected: TopicChoice | null;
+  custom: string;
+  onSelect: (option: TopicOption) => void;
+  onCustom: (value: string) => void;
+  chips: (labels: string[]) => React.ReactNode;
+}) {
+  const coverage = analysis.coverage;
+  const coverageText =
+    coverage.mode === "full" && coverage.chunksTotal !== null
+      ? `All ${coverage.chunksTotal} sections were read. ${coverage.passages} saved passages support these suggestions.`
+      : coverage.mode === "partial"
+        ? `Only ${coverage.chunksRead ?? "some"} of ${coverage.chunksTotal ?? "the"} sections were read. Suggestions may miss instructions in unread sections.`
+        : `Coverage was not recorded. ${coverage.passages} saved passages are available.`;
+  return (
+    <div className="topic-flow">
+      <div className="section-intro">
+        <div>
+          <h1>Choose your topic</h1>
+          <p>
+            These directions are derived from the supplied instructions. There
+            is no questionnaire; inspect a source whenever you want to check
+            the wording.
+          </p>
+        </div>
+        {selected && (
+          <span className="pill" role="status">
+            Topic selected
+          </span>
+        )}
+      </div>
+
+      <section className="topic-context" aria-label="What was read">
+        <article>
+          <small>BRIEF COVERAGE</small>
+          <h2>
+            {coverage.mode === "full"
+              ? "Full brief read"
+              : coverage.mode === "partial"
+                ? "Partial coverage"
+                : "Coverage unknown"}
+          </h2>
+          <p>{coverageText}</p>
+        </article>
+        <article className={analysis.rubric.found ? "" : "missing-rubric"}>
+          <small>MARKING SCHEME</small>
+          <h2>{analysis.rubric.found ? "Rubric evidence found" : "Rubric missing"}</h2>
+          <p>{analysis.rubric.message}</p>
+          {analysis.rubric.sources.length > 0 && (
+            <div className="rs-evidence">{chips(analysis.rubric.sources)}</div>
+          )}
+        </article>
+      </section>
+
+      {analysis.question && !analysis.prescribed && (
+        <section className="research-question">
+          <small>STATED RESEARCH QUESTION</small>
+          <p>{analysis.question.text}</p>
+          <div className="rs-evidence">{chips(analysis.question.sources)}</div>
+        </section>
+      )}
+
+      {analysis.prescribed ? (
+        <section className="prescribed-topic">
+          <small>FIXED BY THE BRIEF</small>
+          <h2>{analysis.prescribed.title}</h2>
+          <p>
+            The instructions prescribe this topic, so alternative and custom
+            suggestions are not offered. Check the linked passage before
+            continuing.
+          </p>
+          <div className="rs-evidence">
+            {chips(analysis.prescribed.sources)}
+          </div>
+        </section>
+      ) : (
+        <section className="topic-options">
+          <div className="section-intro compact">
+            <div>
+              <h2>Suggested directions</h2>
+              <p>
+                Pick a source-linked direction or write a custom topic allowed
+                by the brief.
+              </p>
+            </div>
+          </div>
+          {analysis.options.length < 2 && (
+            <p className="rs-note">
+              {analysis.options.length
+                ? "Only one source-linked direction was found. No alternatives were invented."
+                : "No selectable topic examples were found in the saved passages. No alternatives were invented."}
+            </p>
+          )}
+          <div className="topic-grid">
+            {analysis.options.map((option) => {
+              const recommended = option.id === analysis.recommendedId;
+              const active = selected?.id === option.id;
+              return (
+                <article
+                  key={option.id}
+                  className={
+                    "topic-card" +
+                    (active ? " selected" : "") +
+                    (recommended ? " recommended" : "")
+                  }
+                >
+                  <button
+                    type="button"
+                    className="topic-select"
+                    aria-pressed={active}
+                    onClick={() => onSelect(option)}
+                  >
+                    <small>{recommended ? "Recommended" : "Topic option"}</small>
+                    <strong>{option.title}</strong>
+                    <span>
+                      {option.origin === "example"
+                        ? "Example focus"
+                        : option.origin === "research"
+                          ? "Research question"
+                          : "Stated topic"}
+                    </span>
+                  </button>
+                  <p>
+                    <strong>
+                      {recommended ? "Why it fits: " : "Source fit: "}
+                    </strong>
+                    {option.reason}
+                  </p>
+                  {option.sources.length > 0 && (
+                    <div className="rs-evidence">{chips(option.sources)}</div>
+                  )}
+                </article>
+              );
+            })}
+            <article
+              className={
+                "topic-card custom-topic" +
+                (selected?.id === "custom" ? " selected" : "")
+              }
+            >
+              <label>
+                Custom topic
+                <input
+                  type="text"
+                  value={custom}
+                  maxLength={240}
+                  placeholder="Write your own focused topic"
+                  onChange={(event) => onCustom(event.target.value)}
+                />
+              </label>
+              <p>
+                Your own direction is selected as you type. Check that the
+                instructions permit a custom focus.
+              </p>
+            </article>
+          </div>
+        </section>
+      )}
+
+      {selected && (
+        <aside className="topic-selection" aria-live="polite">
+          <small>SELECTED DIRECTION</small>
+          <strong>{selected.title}</strong>
+          <span>
+            {selected.id === "prescribed"
+              ? "Fixed by the supplied brief."
+              : "Kept in this workspace while you inspect Sources and return."}
+          </span>
+        </aside>
+      )}
+    </div>
+  );
+}
+
 function Criteria({
   run,
   chips,
-  answer,
+  answers,
+  disabled,
+  onAnswer,
+  actions,
 }: {
-  answer: (id: string) => void;
   run: Run;
   chips: (labels: string[]) => React.ReactNode;
+  answers: Answers;
+  disabled: boolean;
+  onAnswer: (id: string, value: string) => void;
+  actions: React.ReactNode;
 }) {
   const [filter, setFilter] = useState<"all" | Verdict>("all");
   const rows = run.assessment?.verdicts ?? [];
@@ -1003,32 +1087,45 @@ function Criteria({
           . They are context only; no marks are given.
         </p>
       )}
-      {shown.map((r) => (
-        <article key={r.id} className="rs-criterion">
-          <div className="rs-criterion-head">
-            <b>Criterion {r.id.replace(/^C/, "")}</b>
-            <span className={"rs-verdict " + VERDICT_CLASS[r.verdict]}>
-              {r.verdict}
-            </span>
-          </div>
-          <h2>{plain(r.criterion)}</h2>
-          <div className="rs-evidence">
-            <small>Evidence</small>
-            {r.evidence.length ? (
-              chips(r.evidence)
-            ) : (
-              <span className="rs-fine">none cited</span>
+      {shown.map((r) => {
+        const replyId = "criterion-" + r.id;
+        return (
+          <article key={r.id} className="rs-criterion">
+            <div className="rs-criterion-head">
+              <b>Criterion {r.id.replace(/^C/, "")}</b>
+              <span className={"rs-verdict " + VERDICT_CLASS[r.verdict]}>
+                {r.verdict}
+              </span>
+            </div>
+            <h2>{plain(r.criterion)}</h2>
+            <div className="rs-evidence">
+              <small>Evidence</small>
+              {r.evidence.length ? (
+                chips(r.evidence)
+              ) : (
+                <span className="rs-fine">none cited</span>
+              )}
+            </div>
+            {r.comment && <p className="rs-comment">{plain(r.comment)}</p>}
+            {r.verdict !== "Met" && (
+              <label className="inline-reply">
+                Optional response for reassessment
+                <textarea
+                  disabled={disabled}
+                  maxLength={6000}
+                  value={answers[replyId] ?? ""}
+                  placeholder="Add evidence or a correction. Leave blank to skip."
+                  onChange={(event) => onAnswer(replyId, event.target.value)}
+                />
+              </label>
             )}
-          </div>
-          {r.comment && <p className="rs-comment">{plain(r.comment)}</p>}
-          {r.verdict !== "Met" && (
-            <button onClick={() => answer(r.id)}>Respond to reviewer</button>
-          )}
-        </article>
-      ))}
+          </article>
+        );
+      })}
       {!shown.length && (
         <p className="rs-fine">No criteria match this filter.</p>
       )}
+      {actions}
     </div>
   );
 }

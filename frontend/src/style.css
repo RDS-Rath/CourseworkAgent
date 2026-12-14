@@ -1534,7 +1534,7 @@ main.rs:has(.guided) {
   }
 }
 
-.question-list .reply-tools {
+.feedback .reply-tools {
   max-width: none;
   margin: 16px 0;
   background: #f2f7ff;
@@ -1608,3 +1608,216 @@ a.brand:hover, a.parent-link:hover {color:#086951}
 .project-home .orbit {background:#c8f593}
 .project-home .rs-actions {flex-wrap:wrap}
 .project-home .rs-actions button {display:inline-flex;align-items:center;gap:6px}
+
+/* Topic selection */
+.topic-flow > * + * {
+  margin-top: 24px;
+}
+.topic-context {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+.topic-context article,
+.research-question,
+.prescribed-topic,
+.topic-selection,
+.draft-inputs {
+  background: white;
+  border: 1px solid var(--edge);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+  padding: clamp(16px, 3vw, 26px);
+  min-width: 0;
+}
+.topic-context small,
+.research-question small,
+.prescribed-topic small,
+.topic-selection small,
+.topic-select small {
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  font-size: 11px;
+  font-weight: 800;
+  color: #64786f;
+}
+.topic-context h2,
+.prescribed-topic h2 {
+  margin: 6px 0 8px;
+}
+.topic-context p,
+.prescribed-topic p,
+.topic-card p,
+.custom-topic p {
+  color: #526861;
+  line-height: 1.6;
+}
+.missing-rubric {
+  border-color: #e2b76f;
+  background: #fffaf0;
+}
+.research-question p {
+  font-size: 19px;
+  font-weight: 650;
+  line-height: 1.45;
+  margin: 7px 0 12px;
+}
+.prescribed-topic {
+  border-left: 5px solid #16584f;
+}
+.prescribed-topic h2 {
+  font-size: clamp(22px, 3vw, 30px);
+  line-height: 1.25;
+}
+.topic-options > .section-intro {
+  margin-bottom: 10px;
+}
+.topic-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 285px), 1fr));
+  gap: 18px;
+  margin-top: 16px;
+}
+.topic-card {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 13px;
+  background: white;
+  border: 1px solid var(--edge);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+  padding: 12px;
+  min-width: 0;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s,
+    transform 0.15s;
+}
+.topic-card:hover {
+  border-color: #75b99e;
+  box-shadow: 0 10px 28px #16584618;
+  transform: translateY(-1px);
+}
+.topic-card.selected {
+  border: 2px solid #137158;
+  box-shadow: 0 0 0 4px #bcebd5;
+}
+.topic-card.recommended:not(.selected) {
+  border-color: #8cc7ad;
+}
+.topic-select {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  min-height: 138px;
+  align-content: start;
+  text-align: left;
+  justify-content: stretch;
+  border: 0;
+  border-radius: 13px;
+  background: #f0f7f3;
+  padding: 16px;
+}
+.topic-select strong {
+  color: #173b35;
+  font-size: 18px;
+  line-height: 1.35;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+.topic-select span {
+  color: #38665a;
+  font-size: 13px;
+  font-weight: 700;
+}
+.topic-card.selected .topic-select {
+  background: #dff5e9;
+}
+.topic-card > p,
+.topic-card > .rs-evidence {
+  padding-inline: 5px;
+}
+.custom-topic {
+  align-content: start;
+  background: #fbfaef;
+}
+.custom-topic label {
+  margin: 0;
+  color: #24443d;
+}
+.custom-topic input {
+  width: 100%;
+  margin-top: 8px;
+  border-color: #b9c7be;
+  background: white;
+  padding: 12px;
+}
+.topic-selection {
+  display: grid;
+  gap: 5px;
+  border-left: 5px solid #137158;
+  background: #edf9f2;
+}
+.topic-selection strong {
+  font-size: 19px;
+  line-height: 1.4;
+  color: #153d35;
+}
+.topic-selection span {
+  color: #526861;
+  font-size: 14px;
+}
+.inline-reply {
+  margin-top: 4px;
+  color: #435d54;
+}
+.inline-reply textarea,
+.draft-inputs textarea {
+  display: block;
+  width: 100%;
+  min-height: 105px;
+  resize: vertical;
+  margin-top: 7px;
+  border: 1px solid #afc4ba;
+  border-radius: 10px;
+  padding: 11px;
+  font: inherit;
+  font-weight: 400;
+}
+.draft-inputs {
+  display: grid;
+  gap: 16px;
+  margin-bottom: 20px;
+  background: #f8fbff;
+}
+.draft-inputs h2 {
+  margin-bottom: 5px;
+}
+.draft-inputs p {
+  color: #526861;
+}
+.draft-inputs label {
+  margin: 0;
+}
+.draft-inputs label > span {
+  font-weight: 700;
+}
+.draft-inputs label > small {
+  margin-top: 3px;
+}
+@media (max-width: 720px) {
+  .topic-context {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .topic-select {
+    min-height: 0;
+  }
+  .topic-card,
+  .topic-context article,
+  .research-question,
+  .prescribed-topic,
+  .topic-selection,
+  .draft-inputs {
+    border-radius: 14px;
+  }
+}
