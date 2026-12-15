@@ -1,6 +1,6 @@
 # Desktop delivery roadmap
 
-I can now close the app and pick up where I left off. My next goal is to go from a university and module to an open brief and a conversation about it. See the [feature list](featurelist.md) for what works and [handoff](HANDOFF.md) for the active branches.
+I can now close the app and pick up where I left off. I can also import a brief and ask a local model about it. Next I want to see which requirements the model found and which ones it missed. See the [feature list](featurelist.md) for what works and [handoff](HANDOFF.md) for the active branches.
 
 ## D1 · Launch a local desktop workspace
 

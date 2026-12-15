@@ -4,9 +4,9 @@
 
 [Download the Windows preview](https://github.com/RDS-Rath/CourseworkAgent/releases/tag/v0.1.0-preview.1) · [What's working](featurelist.md) · [How it works](DESIGN.md) · [Roadmap](ROADMAP.md)
 
-![CourseworkAgent on Windows with a bike demand project in the sidebar, a research plan open in the editor and model evaluation notes on the right](docs/images/workspace.png)
+![An audio coursework brief open in the centre and local AI chat with links to both sources on the right](docs/images/local-chat.png)
 
-*The actual Windows app, using a sample machine learning project. The chat panel shows local notes.*
+*I asked a local model what I needed to submit and when. Clicking the filename took me straight back to the highlighted passage. This is the Windows app running against a sample brief.*
 
 ## Why I'm building this
 
@@ -16,18 +16,27 @@ I want to drop in the files and let the app work out what it can from them. If t
 
 And if the app tells me something is required, I want to click the reference and see the exact sentence highlighted in the original document.
 
-## What you can use today
+## Try the latest code
+
+1. [Build the desktop app](DESKTOP.md) and choose **New project**. Add the university and module for context. The app doesn't look up a syllabus.
+2. Select **Add sources** and choose the brief and rubric. Open HTML, plain text or Markdown from the project tree.
+3. Open **AI Chat**. Start Magnitude or Ollama with a local model and click **Connect**. Try the suggested question or write your own. You choose when to send it.
+4. Click a filename under a reply to see the passage sent to the model. Keep your own thoughts in **Notes**. They stay out of the model request.
+
+I tested this with Qwen3.5 2B running locally through Magnitude. The source build needs a separate model runtime for AI chat. The app still works for reading and writing with no model installed.
+
+## Workspace features
 
 - Create a project, add your university and module, set a deadline and come back to it from Home.
 - Keep separate note threads for different parts of the project. Switch between them without losing your place in the editor.
 - Drag the dividers, hide a panel or change the theme, accent colour and text size.
-- Move a document, conversation or whole project to Trash. Restore it or confirm permanent deletion.
+- Move a document, note thread or whole project to Trash. Restore it or confirm permanent deletion.
 
 ### Preview status
 
 I tested autosave by creating two projects with a document called *Observations* in each. I typed the last word, closed the app straight away and reopened it. Both documents had the right text, the draft was still there and the panels opened at the widths I'd left them.
 
-**Preview 1** saves university and module details with the project. The panel labelled Chats holds local notes. I'm working on importing the brief and giving AI chat its own space. Grading is still on the roadmap.
+**Preview 1** saves university and module details with the project. The panel labelled Chats holds local notes. Source import and AI Chat are available when you build from main. The old ZIP creates a data folder at the root of drive D. Grading is still on the roadmap.
 
 ## Try the Windows preview
 
@@ -35,11 +44,12 @@ I tested autosave by creating two projects with a document called *Observations*
 
 Choose **New project**, enter a title and click **+** beside **Work**. The gear beside the project name opens settings. Use the palette to change the appearance and the bin to open Trash.
 
-### Build it yourself
+### Build the latest version on D:
 
 You'll need Node.js, Rust with the MSVC toolchain, Microsoft C++ Build Tools, the Windows SDK and WebView2. The [desktop guide](DESKTOP.md) covers the build.
 
 ```powershell
+# Run from your development folder on drive D
 git clone https://github.com/RDS-Rath/CourseworkAgent.git
 Set-Location CourseworkAgent/frontend
 npm ci

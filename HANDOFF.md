@@ -1,19 +1,18 @@
 # Desktop handoff
 
-Start with [featurelist.md](featurelist.md) and [ROADMAP.md](ROADMAP.md). Check branch tips before editing. Keep private files and machine-specific paths out of this log.
+## Last verified build
 
-## Published
+I tested the Windows build at [7ff7322](https://github.com/RDS-Rath/CourseworkAgent/commit/7ff7322bf8ee3251aecc9bfe324529f9c42ffc4d), merged into main at b076c81. [Preview 1](https://github.com/RDS-Rath/CourseworkAgent/releases/tag/v0.1.0-preview.1) is still the earlier download at 971f0fe.
 
-- [Preview 1](https://github.com/RDS-Rath/CourseworkAgent/releases/tag/v0.1.0-preview.1) targets 971f0fe. The desktop app, local saves and recovery landed through PRs #24, #25 and #27. PR #28 added the licence.
-- Verified Windows startup, two-project restart, identical filenames, unsent drafts, settings, Trash, restore, stale saves and a damaged snapshot. The public ZIP matches the packaged build.
-- The preview saves university and module as metadata. Its Chats panel stores notes. There is no import action or model in that release.
+| Branch and tip | Change | Checked |
+| --- | --- | --- |
+| codex/portable-data cf009c2 | Rust storage paths and local scratch folders | 18 native tests |
+| codex/source-reader 51ff8e4 | Project intake, source reader and snapshot version 2 | Windows file picker, mixed file types, search, restart |
+| codex/desktop-assistant aca6311 | Local model commands and ranked visible text | Frontend build and 27 Rust tests |
+| codex/assistant-workspace 7ff7322 | AI Chat, Notes and version 3 source references | Native local answer, unavailable provider, stored drafts, project isolation and restart |
 
-## Current work
+Devin reached its weekly limit during integration. I finished the two existing code branches with Codex, then updated the guides on codex/intake-progress. I used synthetic projects throughout. See [featurelist.md](featurelist.md) for the test details.
 
-1. [Source reader #26](https://github.com/RDS-Rath/CourseworkAgent/pull/26) on codex/source-reader. At b1e1a67 the reader in frontend/src/sources passed isolated Edge checks for formatting, repeated matches, cross-paragraph search, timing and inactive HTML. The merged desktop base passed TypeScript and Vite. Connect file selection to project state, confirm existing projects still open and check the packaged reader.
-2. codex/desktop-assistant starts at 971f0fe. The scope is frontend/src/assistant and the Rust provider adapter in frontend/src-tauri. Check connection failures, local inference and source isolation with synthetic material.
-3. Integrate the two branches. Keep old threads and drafts in Notes, open the assistant separately and verify citations against the original filename. Confirm that notes stay private. Rebuild, review and update the public guide before marking these features verified.
+## Next checks
 
-## Later
-
-Complete interrupted-write and migration checks. Track original file versions, extraction coverage, planning, rubric review and export separately. No cloud deployment is required.
+Test a second live runtime, duplicate passages, very large sources, and interrupted writes. Show the user which parts of a brief the assistant could read. Keep grading and specialist runs separate until there's evidence for each criterion. Review a new release package before replacing the Preview 1 download.

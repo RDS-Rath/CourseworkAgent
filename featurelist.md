@@ -7,7 +7,7 @@
 | ID | Desktop behaviour | Status |
 | --- | --- | --- |
 | D1.1 | Launch Windows app offline, purple Home, visible New project, no seeded work | Verified |
-| D1.2 | Collapsible project tree, Chats, Sources and Work, multiple conversations, sidebar-only chat switching, logo returns Home | Verified |
+| D1.2 | Collapsible project tree, AI Chat, Notes, Sources and Work, sidebar thread switching, logo returns Home | Verified |
 | D1.3 | Chat-first layout, centre editor, right chat, draggable and keyboard-accessible dividers, collapsible panels | Verified |
 | D1.4 | System, light and dark themes, custom accent, reading size and reset | Verified |
 | D1.5 | Project settings, optional deadline, Trash, restore and confirmed permanent deletion | Verified |
@@ -15,9 +15,9 @@
 | D2.2 | Unreadable snapshot recovery and stale writer protection | Verified |
 | D2.2b | Interrupted writes and schema migration | Planned |
 | D2.3 | Original source snapshots and file versions | Planned |
-| D3 | Import HTML, text and Markdown, read the formatted document and search it | In progress |
-| D4.1 | Local AI chat, course context and separate private notes | In progress |
-| D4 | Project-scoped retrieval, source coverage, dynamic plans, guided or autonomous operation, expandable agent activity | Planned |
+| D3 | Import HTML, text and Markdown, read the formatted document and search it | Verified |
+| D4.1 | Local AI chat, course context and separate private notes | Verified |
+| D4 | Hybrid retrieval, source coverage, dynamic plans, guided or autonomous operation, expandable agent activity | Planned |
 | D4 | Adapt to the discipline, deliverable and team requirements, ask only relevant questions | Planned |
 | D5 | User-selected CLI or model adapters, MCP tool discovery, consent, cancellation and isolated execution | Planned |
 | D5 | Authorised remote compute, notebook or cluster adapters and portable fallback | Optional |
@@ -30,9 +30,15 @@
 - [x] Publish the Windows build and verify its checksum.
 - [x] Reopen two projects with matching filenames and separate drafts.
 - [x] Confirm recovery and permanent deletion with sample data.
-- [ ] Import files after creating a project and reopen them after restart.
-- [ ] Move existing threads to Notes and give AI chat a separate entry.
-- [ ] Test a real reply with a sample brief and follow its citation back to the file.
+- [x] Import files after creating a project and reopen them after restart.
+- [x] Move existing threads to Notes and give AI chat a separate entry.
+- [x] Test a real reply with a sample brief and follow its citation back to the file.
+
+## Windows checks on main
+
+- [Portable storage #30](https://github.com/RDS-Rath/CourseworkAgent/pull/30) keeps new workspaces under a local folder. Existing Preview 1 data can still be opened.
+- [Import #26](https://github.com/RDS-Rath/CourseworkAgent/pull/26) accepted an HTML guide and Markdown rubric, flagged a PDF, removed active scripts from the reader and reopened the files after restart.
+- [Local models #31](https://github.com/RDS-Rath/CourseworkAgent/pull/31) and [workspace #32](https://github.com/RDS-Rath/CourseworkAgent/pull/32) passed the frontend build and 27 Rust tests. Qwen3.5 2B via Magnitude identified a recording due on 14 March. I switched projects, checked the unavailable Ollama guidance, reopened an unsent draft and followed a saved source link. The highlight cleared after three seconds.
 
 ## Windows preview checks
 
