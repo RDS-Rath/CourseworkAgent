@@ -53,4 +53,8 @@ The desktop app uses **React and TypeScript** for the workspace and **Tauri 2 wi
 
 The [architecture](DESIGN.md) explains how the pieces fit. The [feature list](featurelist.md) links to the work I've tested. The [earlier browser prototype](https://github.com/RDS-Rath/CourseworkAgent/tree/079d50ec2f98678a13118a5087791642f736f304) is available separately.
 
-If you're contributing, start with the [development guide](AGENTS.md) and use sample data. Please keep coursework, credentials and local databases out of Git.
+## Can I use this?
+
+You can download, build and try CourseworkAgent for personal, non-commercial evaluation. Please share the link to this repo if you want to show it to someone. Ask me before redistributing the app or using it in a product.
+
+Copyright © 2026 Rishidevrath Shetty. All rights reserved. See the [personal preview licence](LICENSE). Third-party components keep their own licences.

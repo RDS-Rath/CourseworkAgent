@@ -30,6 +30,8 @@ Test with synthetic projects spanning different disciplines. For workspace chang
 
 ## Git workflow
 
+Branch from current main. Carry the root LICENSE and README copyright notice into every branch. Include the copyright line and licence link from the PR template in every PR, including API-created PRs. Check third-party notices before shipping a build.
+
 For both Devin and Codex, publish one independently reviewable change at a time. Assign a single publisher per branch. Check the diff, run the relevant checks, commit just that change, then push that branch immediately. Verify the remote tip matches the new commit before starting the next change. If a push or check fails, resolve it before continuing. At each handoff include the last confirmed remote SHA and check results.
 
 Use separate pull requests for changes that can ship independently. Preserve individual commits when merging dependent changes. For a regression, branch from the affected tip, revert the faulty commit, check the affected paths and publish the fix for review. Preserve shared history. Track any database or infrastructure rollback separately because a Git revert alone cannot restore deployed data.
