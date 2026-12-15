@@ -1,16 +1,26 @@
-import { ChevronRight, FileText, FolderPlus, Plus } from "lucide-react";
+import { CalendarDays, ChevronRight, FileText, FolderPlus, Plus, Settings } from "lucide-react";
 import type { Project } from "../types";
-import { projectMeta } from "../projectMeta";
+import { formatDueDate, projectMeta } from "../projectMeta";
 
 interface HomeScreenProps {
   projects: Project[];
+  saveLabel: string;
+  storagePath: string;
   onNewProject: () => void;
   onOpenProject: (id: number) => void;
+  onProjectSettings: (id: number) => void;
 }
 
 const timeFormat = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" });
 
-export default function HomeScreen({ projects, onNewProject, onOpenProject }: HomeScreenProps) {
+export default function HomeScreen({
+  projects,
+  saveLabel,
+  storagePath,
+  onNewProject,
+  onOpenProject,
+  onProjectSettings,
+}: HomeScreenProps) {
   return (
     <div className="page">
       <div className="page-head">
@@ -37,7 +47,7 @@ export default function HomeScreen({ projects, onNewProject, onOpenProject }: Ho
           </h2>
           <ul className="recent">
             {projects.map((project) => (
-              <li key={project.id}>
+              <li className="recent-item" key={project.id}>
                 <button type="button" className="recent-row" onClick={() => onOpenProject(project.id)}>
                   <span className="recent-icon" aria-hidden="true">
                     <FileText size={18} strokeWidth={1.75} />
@@ -48,8 +58,24 @@ export default function HomeScreen({ projects, onNewProject, onOpenProject }: Ho
                       {projectMeta(project) || "No institution or module"}
                     </span>
                   </span>
+                  {project.dueDate && (
+                    <span className="recent-due">
+                      <CalendarDays size={13} aria-hidden="true" />
+                      Due {formatDueDate(project.dueDate)}
+                    </span>
+                  )}
                   <span className="recent-time">Created {timeFormat.format(project.createdAt)}</span>
                   <ChevronRight size={16} className="recent-chevron" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  className="icon-btn recent-settings"
+                  aria-haspopup="dialog"
+                  aria-label={`Project settings for ${project.title}`}
+                  title="Project settings"
+                  onClick={() => onProjectSettings(project.id)}
+                >
+                  <Settings size={16} strokeWidth={1.9} aria-hidden="true" />
                 </button>
               </li>
             ))}
@@ -58,7 +84,17 @@ export default function HomeScreen({ projects, onNewProject, onOpenProject }: Ho
       )}
 
       <p className="footnote">
-        Projects are held in memory for this session only and are cleared when the app closes.
+        <span role="status">{saveLabel}</span>
+        {storagePath !== "" ? (
+          <>
+            {" · Your work is saved automatically on this computer at "}
+            <span className="storage-path">{storagePath}</span>
+          </>
+        ) : (
+          <>
+            {" · This is a browser preview. Nothing is stored and work is cleared when the page closes."}
+          </>
+        )}
       </p>
     </div>
   );

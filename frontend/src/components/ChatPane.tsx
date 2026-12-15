@@ -10,12 +10,13 @@ interface ChatPaneProps {
   chat: Chat;
   dockWidth?: number;
   dispatch: Dispatch<Action>;
+  saveLabel: string;
 }
 
 const timeFormat = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" });
 const MAX_COMPOSER_HEIGHT = 168;
 
-export default function ChatPane({ projectId, chat, dockWidth, dispatch }: ChatPaneProps) {
+export default function ChatPane({ projectId, chat, dockWidth, dispatch, saveLabel }: ChatPaneProps) {
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const chatId = chat.id;
@@ -80,7 +81,7 @@ export default function ChatPane({ projectId, chat, dockWidth, dispatch }: ChatP
         ) : (
           <span className="chat-badge">
             <WifiOff size={12} strokeWidth={2} aria-hidden="true" />
-            Session only · Offline
+            {saveLabel} · Offline
           </span>
         )}
       </header>

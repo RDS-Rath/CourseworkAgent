@@ -14,9 +14,11 @@ export interface WorkspaceRow {
   hasBackup: boolean;
 }
 
-type SaveStatus = "saving" | "saved" | "error";
+export type SaveStatus = "saving" | "saved" | "error";
+/** A snapshot, or a function that produces it only when the write actually starts. */
+export type SnapshotSource = string | (() => string);
 interface Pending {
-  snapshot: string;
+  snapshot: SnapshotSource;
   purgeSeq: number;
 }
 
@@ -88,7 +90,7 @@ export class SaveQueue {
   ) {}
 
   /** Queues the latest snapshot. A `purgeSeq` above the last saved one makes the save drop the backup. */
-  schedule(snapshot: string, purgeSeq: number): void {
+  schedule(snapshot: SnapshotSource, purgeSeq: number): void {
     this.pending = { snapshot, purgeSeq: Math.max(purgeSeq, this.pending?.purgeSeq ?? purgeSeq) };
     if (this.stale) return this.emit("error", this.stale);
     this.firstUnsavedAt ??= Date.now();
@@ -142,8 +144,10 @@ export class SaveQueue {
     this.emit("saving");
     try {
       if (this.stale) throw this.stale;
+      // A source that throws (an invalid state) fails the save before anything is written.
+      const snapshot = typeof batch.snapshot === "function" ? batch.snapshot() : batch.snapshot;
       this.revision = await invoke<number>("save_workspace", {
-        snapshot: batch.snapshot,
+        snapshot,
         expectedRevision: this.revision,
         purge: batch.purgeSeq > this.savedPurgeSeq,
       });
