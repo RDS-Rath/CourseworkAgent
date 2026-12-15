@@ -2,19 +2,37 @@
 
 A local Windows desktop app built with Tauri 2 and a Vite + React 19 + TypeScript frontend.
 
-## Status: stage D1.1
+## Status: stage D1.2
 
 What works now:
 
 - A Home screen with the CourseworkAgent top bar and a **New project** action.
 - A create form: project title (required), institution and module (optional), Cancel.
-- Creating a project opens an empty project screen with **Back to Home**.
-- Created projects appear under **Recent projects** on Home and can be reopened.
+- Creating a project opens its workspace: a project explorer on the left and a chat on the right.
+- Created projects appear under **Recent projects** on Home and can be reopened with their
+  chats, notes and unsent drafts intact.
 
 What does not exist yet:
 
-- Persistence. Projects live in memory and are lost when the app closes.
-- The project workspace (planned for D1.2), any AI features, accounts, or network access.
+- Persistence. Projects, chats and notes live in memory and are lost when the app closes.
+- AI replies or any model connection. The chat only records the notes you type.
+- Sources, Work documents, the editor pane and resizable panels (planned for D1.3).
+- Accounts or network access.
+
+## User guide
+
+- **Home**: click the logo or the CourseworkAgent wordmark at any time. Open a project
+  from **Recent projects**, or use **New project**.
+- **Project explorer**: the left panel lists every project as a folder. Click another
+  project to switch to it; click the open project to collapse or expand it. Each project
+  has **Chats**, **Sources** and **Work** groups that collapse independently. Sources and
+  Work are empty at this stage. The panel button in the top bar hides or shows the explorer.
+- **Chats**: each project starts with one chat. The **+** beside **Chats** adds another;
+  click a chat to switch to it. A chat is named after the first line of its first note and
+  is called "New chat" until then.
+- **Writing notes**: type in the box at the bottom of the chat. **Enter** or the up-arrow
+  button adds the note to the thread; **Shift+Enter** starts a new line. Nothing replies
+  and nothing leaves the app.
 
 ## Layout
 
