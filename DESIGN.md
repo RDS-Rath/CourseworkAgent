@@ -36,7 +36,9 @@ Use versioned request and event schemas over local IPC. Include project, request
 
 ## Local data and recovery
 
-Preview 1 serialises the workspace to a versioned JSON snapshot in SQLite. Rust compares the expected revision with the saved one before writing. If two windows disagree, the older one keeps the unsaved text and shows an error. I keep one previous snapshot in the same database. Permanent deletion clears that copy.
+The current desktop build reads HTML through the same inert document model for display and retrieval. A chat request contains recent messages, course metadata and up to four passages from the active project. A reply stores source IDs and character ranges. Clicking a link looks up the matching read-only copy again. The app keeps Notes and editable work out of the request. Rust contacts a fixed loopback service after the user chooses a provider. There is no hosted fallback.
+
+The desktop app serialises the workspace to a versioned JSON snapshot in SQLite. Rust compares the expected revision with the saved one before writing. If two windows disagree, the older one keeps the unsaved text and shows an error. I keep one previous snapshot in the same database. Permanent deletion clears that copy.
 
 Import a copy of each source and retain its original filename, content hash, detected type and import time. An external edit produces a new snapshot. Keep originals read-only. Validate selected paths and resolved links, restrict file access to granted roots, and reject archive traversal and oversized inputs. Render uploaded HTML with active content and outbound requests disabled. Offer a safe preview or the original file when a format lacks an editor.
 
