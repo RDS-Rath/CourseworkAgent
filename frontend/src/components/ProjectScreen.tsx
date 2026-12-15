@@ -16,6 +16,7 @@ interface ProjectScreenProps {
   sidebarWidth: number;
   chatWidth: number | null;
   dispatch: Dispatch<Action>;
+  onProjectSettings: (projectId: number, trash?: boolean) => void;
 }
 
 const SIDEBAR_MIN = 180;
@@ -35,6 +36,7 @@ export default function ProjectScreen({
   sidebarWidth,
   chatWidth,
   dispatch,
+  onProjectSettings,
 }: ProjectScreenProps) {
   const workspaceRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(() => window.innerWidth);
@@ -68,6 +70,7 @@ export default function ProjectScreen({
           activeProjectId={project.id}
           width={railWidth}
           dispatch={dispatch}
+          onProjectSettings={onProjectSettings}
         />
       )}
       {sidebarOpen && (

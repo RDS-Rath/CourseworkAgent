@@ -2,7 +2,7 @@
 
 A local Windows desktop app built with Tauri 2 and a Vite + React 19 + TypeScript frontend.
 
-## Status: stage D1.4
+## Status: stage D1.5
 
 What works now:
 
@@ -19,13 +19,17 @@ What works now:
 - An **Appearance** dialog, opened from the palette button in the top bar on every screen:
   System, Light or Dark theme, an accent colour (presets or any custom colour), a reading
   text size, and a reset for pane widths.
+- **Project settings**: edit a project's title, institution, module and optional deadline,
+  see what it contains, and move it to Trash.
+- **Trash**: projects, chats and documents can be moved to Trash, restored intact, or
+  deleted permanently after a confirmation.
 
 What does not exist yet:
 
-- Persistence. Projects, chats, notes, documents and appearance choices live in memory and
-  are lost when the app closes; the app always starts with the System theme, the default
-  purple and the default text size. Documents cannot be saved, exported or deleted.
-- Project settings, and renaming or deleting projects or chats.
+- Persistence. Projects, chats, notes, documents, Trash and appearance choices live in
+  memory and are lost when the app closes; the app always starts with the System theme, the
+  default purple and the default text size. Documents cannot be saved or exported.
+- Renaming chats (a chat is named after its first note).
 - AI replies or any model connection. The chat only records the notes you type.
 - Sources. The group is listed but nothing can be added.
 - Text formatting in documents (plain text only).
@@ -34,7 +38,29 @@ What does not exist yet:
 ## User guide
 
 - **Home**: click the logo or the CourseworkAgent wordmark at any time. Open a project
-  from **Recent projects**, or use **New project**.
+  from **Recent projects**, or use **New project**. A project with a deadline shows it as
+  "Due" followed by the date.
+- **Project settings**: open them with the gear beside the project name in the top bar
+  (shown even when the explorer is hidden), the gear at the end of a project's row on Home,
+  or the **...** project menu beside a project in the explorer. Edit the title (required),
+  institution, module and deadline, then **Save changes**. **Cancel**, the **X** or
+  **Escape** close the dialog without saving. The dialog also lists how many chats,
+  documents and notes the project holds.
+- **Moving to Trash**: hover or Tab to a chat or document in the explorer and use its bin
+  button; it moves straight to Trash. If it was the project's last chat, a new empty chat
+  takes its place (an only chat that is already empty cannot be moved). If the document was
+  open, the workspace returns to the chat-focused view. To move a whole project, use
+  **Move to Trash** at the bottom of Project settings, or **Move to Trash...** in the
+  explorer's project menu, and confirm. The project leaves Home and the explorer together
+  with its chats and documents; if it was open, the app returns to Home.
+- **Trash**: the bin button at the right of the top bar is on every screen and shows how
+  many items Trash holds. The dialog lists each item with its type, the project it belongs
+  to and when it was deleted. **Restore** puts an item back exactly as it was, including
+  notes, unsent drafts and document text. A chat or document whose project is also in Trash
+  cannot be restored until the project is. **Delete** asks for confirmation, naming the
+  item, and then removes it for good; deleting a project also deletes its chats and
+  documents, including any already in Trash. **Escape** cancels a confirmation, or closes
+  the dialog.
 - **Project explorer**: the left panel lists every project as a folder. Click another
   project to switch to it; click the open project to collapse or expand it. Each project
   has **Chats**, **Sources** and **Work** groups that collapse independently. Sources is
@@ -86,6 +112,10 @@ What does not exist yet:
 - `frontend/` - Vite + React frontend (`src/`), built to `frontend/dist`. Appearance lives
   in `AppState.appearance` (`src/state.ts`); `src/appearance.ts` derives the accent palette
   and applies it as CSS variables. No browser storage or WebView settings are used.
+  Trashed items live in `AppState.trash` as `TrashItem` entries (`src/types.ts`) holding the
+  original project, chat or document unchanged; `AppState.purgeSeq` increases by one on each
+  permanent deletion and on nothing else. IDs come from `AppState.nextId` and are never
+  reused, so they stay unique across live and trashed items.
 - `frontend/src-tauri/` - Tauri 2 Rust shell. `build.rs` generates `icons/icon.ico`
   at build time, so no binary icon is committed.
 
