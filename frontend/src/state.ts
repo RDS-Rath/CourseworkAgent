@@ -14,6 +14,7 @@ export interface AppState {
 }
 
 export type Action =
+  | { type: "hydrate"; state: AppState }
   | { type: "goHome" }
   | { type: "startCreate" }
   | { type: "toggleSidebar" }
@@ -105,6 +106,8 @@ function mapDoc(project: Project, docId: number, fn: (doc: WorkDoc) => WorkDoc):
 
 export function reducer(state: AppState, action: Action): AppState {
   switch (action.type) {
+    case "hydrate":
+      return action.state;
     case "goHome":
       return { ...state, view: { name: "home" } };
     case "startCreate":

@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useReducer, useState } from "react";
+import { useCallback, useLayoutEffect, useState } from "react";
 import TopBar from "./components/TopBar";
 import AppearanceDialog from "./components/AppearanceDialog";
 import HomeScreen from "./components/HomeScreen";
@@ -6,14 +6,17 @@ import CreateProjectForm from "./components/CreateProjectForm";
 import ProjectScreen from "./components/ProjectScreen";
 import ProjectSettingsDialog from "./components/ProjectSettingsDialog";
 import TrashDialog from "./components/TrashDialog";
+import { CloseDialog, LoadScreen, SaveAlert } from "./components/StoragePanels";
 import { applyAppearance, useSystemDark } from "./appearance";
-import { SIDEBAR_DEFAULT_WIDTH, initialState, reducer } from "./state";
+import { SIDEBAR_DEFAULT_WIDTH } from "./state";
+import { useWorkspace } from "./useWorkspace";
 import type { ProjectDraft } from "./types";
 
 type DialogState = { name: "settings"; projectId: number; trash: boolean } | { name: "trash" } | null;
 
 export default function App() {
-  const [state, dispatch] = useReducer(reducer, initialState);
+  const workspace = useWorkspace();
+  const { state, dispatch } = workspace;
   const { projects, view, sidebarOpen, chatOpen, appearance } = state;
   const [appearanceOpen, setAppearanceOpen] = useState(false);
   const [dialog, setDialog] = useState<DialogState>(null);
@@ -42,6 +45,10 @@ export default function App() {
   const onHome = view.name !== "create" && !activeProject;
   const docOpen = activeProject !== undefined && activeProject.activeDocId !== null;
 
+  if (workspace.phase === "loading" || workspace.phase === "failed") {
+    return <LoadScreen workspace={workspace} />;
+  }
+
   return (
     <div className="app">
       <TopBar
@@ -57,6 +64,7 @@ export default function App() {
         trashCount={state.trash.length}
         onTrash={openTrash}
       />
+      <SaveAlert workspace={workspace} />
       <main className={activeProject ? "content content-fixed" : "content"}>
         {view.name === "create" ? (
           <CreateProjectForm onCreate={createProject} onCancel={goHome} />
@@ -69,11 +77,14 @@ export default function App() {
             sidebarWidth={state.sidebarWidth}
             chatWidth={state.chatWidth}
             dispatch={dispatch}
+            saveLabel={workspace.label}
             onProjectSettings={openSettings}
           />
         ) : (
           <HomeScreen
             projects={projects}
+            saveLabel={workspace.label}
+            storagePath={workspace.path}
             onNewProject={startCreate}
             onOpenProject={(projectId) => dispatch({ type: "openProject", projectId })}
             onProjectSettings={openSettings}
@@ -104,6 +115,7 @@ export default function App() {
           onClose={closeAppearance}
         />
       )}
+      <CloseDialog workspace={workspace} />
     </div>
   );
 }

@@ -4,6 +4,8 @@ import { formatDueDate, projectMeta } from "../projectMeta";
 
 interface HomeScreenProps {
   projects: Project[];
+  saveLabel: string;
+  storagePath: string;
   onNewProject: () => void;
   onOpenProject: (id: number) => void;
   onProjectSettings: (id: number) => void;
@@ -13,6 +15,8 @@ const timeFormat = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute:
 
 export default function HomeScreen({
   projects,
+  saveLabel,
+  storagePath,
   onNewProject,
   onOpenProject,
   onProjectSettings,
@@ -80,7 +84,17 @@ export default function HomeScreen({
       )}
 
       <p className="footnote">
-        Projects are held in memory for this session only and are cleared when the app closes.
+        <span role="status">{saveLabel}</span>
+        {storagePath !== "" ? (
+          <>
+            {" · Your work is saved automatically on this computer at "}
+            <span className="storage-path">{storagePath}</span>
+          </>
+        ) : (
+          <>
+            {" · This is a browser preview. Nothing is stored and work is cleared when the page closes."}
+          </>
+        )}
       </p>
     </div>
   );

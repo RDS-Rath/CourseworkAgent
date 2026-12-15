@@ -2,7 +2,7 @@
 
 A local Windows desktop app built with Tauri 2 and a Vite + React 19 + TypeScript frontend.
 
-## Status: stage D1.5
+## Status: stage D2
 
 What works now:
 
@@ -23,12 +23,14 @@ What works now:
   see what it contains, and move it to Trash.
 - **Trash**: projects, chats and documents can be moved to Trash, restored intact, or
   deleted permanently after a confirmation.
+- Automatic saving to a local SQLite workspace file. Everything, including projects,
+  chats, notes, unsent drafts, documents, project settings, Trash, the open project and
+  panes, pane widths and appearance, is restored on the next start. The storage path is
+  shown at the bottom of Home.
 
 What does not exist yet:
 
-- Persistence. Projects, chats, notes, documents, Trash and appearance choices live in
-  memory and are lost when the app closes; the app always starts with the System theme, the
-  default purple and the default text size. Documents cannot be saved or exported.
+- Export. Documents cannot be exported.
 - Renaming chats (a chat is named after its first note).
 - AI replies or any model connection. The chat only records the notes you type.
 - Sources. The group is listed but nothing can be added.
@@ -40,6 +42,17 @@ What does not exist yet:
 - **Home**: click the logo or the CourseworkAgent wordmark at any time. Open a project
   from **Recent projects**, or use **New project**. A project with a deadline shows it as
   "Due" followed by the date.
+- **Saving**: the status is "Saving...", "Saved to D:" (the drive of the storage path)
+  or "Not saved". Saves are debounced (about a quarter second, at most 1.5 s under
+  continuous typing) and written one at a time. On a failure a bar shows the reason with
+  **Retry save**, and work stays in the window. Closing waits for the last save; if it
+  fails I can choose **Keep working**, **Retry save and close**, or **Close without
+  saving** with a second confirmation. If the saved workspace cannot be read the app shows
+  **Retry** and, when a backup exists, **Restore last valid backup** with confirmation,
+  and writes nothing until I choose. A workspace changed by another window is never
+  overwritten (stale revision). Permanently deleting from Trash also removes the previous
+  backup copy. A browser dev session without Tauri is a temporary session with nothing
+  stored.
 - **Project settings**: open them with the gear beside the project name in the top bar
   (shown even when the explorer is hidden), the gear at the end of a project's row on Home,
   or the **...** project menu beside a project in the explorer. Edit the title (required),
@@ -75,7 +88,7 @@ What does not exist yet:
 - **Documents**: the **+** beside **Work**, or **New document** in an empty chat, creates
   "Untitled document" and opens it in the centre pane. Rename it in the toolbar name field
   or by editing the large title on the page; type the text beneath. The bar under the page
-  shows a live word count and the session-only status. Documents are listed under **Work**;
+  shows a live word count and the save status. Documents are listed under **Work**;
   click one to open it. The toolbar's **X** closes the document and returns to the
   chat-focused view; the document stays listed with its content. Each project keeps its own
   documents and remembers which one was open, including after going Home.
@@ -87,7 +100,7 @@ What does not exist yet:
   (**Shift** for larger steps, **Home**/**End** for the limits); double-click resets it.
   The explorer starts at 220 px (180 to 360 px) and the chat panel at 31% of the width
   (at least 264 px). Widths are limited so the centre pane keeps at least 300 px, are
-  re-limited when the window is resized, and are remembered until the app closes.
+  re-limited when the window is resized, and are saved with the workspace.
 - **Appearance**: the palette button at the right of the top bar opens the dialog. Changes
   apply immediately as a live preview; there is nothing to confirm. Close it with **Done**,
   the **X**, **Escape** or a click outside the dialog.
@@ -111,8 +124,11 @@ What does not exist yet:
 
 - `frontend/` - Vite + React frontend (`src/`), built to `frontend/dist`. Appearance lives
   in `AppState.appearance` (`src/state.ts`); `src/appearance.ts` derives the accent palette
-  and applies it as CSS variables. No browser storage or WebView settings are used.
-  Trashed items live in `AppState.trash` as `TrashItem` entries (`src/types.ts`) holding the
+  and applies it as CSS variables. `src/snapshot.ts` validates and serialises the versioned
+  snapshot `{ version: 1, state: AppState }` (dates as ISO strings); `src/useWorkspace.ts`
+  loads it, autosaves through `SaveQueue` in `src/storage.ts` and handles window close. No
+  browser storage or WebView settings are used. Trashed items live in `AppState.trash` as
+  `TrashItem` entries (`src/types.ts`) holding the
   original project, chat or document unchanged; `AppState.purgeSeq` increases by one on each
   permanent deletion and on nothing else. IDs come from `AppState.nextId` and are never
   reused, so they stay unique across live and trashed items.

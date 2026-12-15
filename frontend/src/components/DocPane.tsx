@@ -10,9 +10,10 @@ interface DocPaneProps {
   doc: WorkDoc;
   focused: boolean;
   dispatch: Dispatch<Action>;
+  saveLabel: string;
 }
 
-export default function DocPane({ projectId, doc, focused, dispatch }: DocPaneProps) {
+export default function DocPane({ projectId, doc, focused, dispatch, saveLabel }: DocPaneProps) {
   const titleRef = useRef<HTMLTextAreaElement>(null);
   const bodyRef = useRef<HTMLTextAreaElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -125,7 +126,7 @@ export default function DocPane({ projectId, doc, focused, dispatch }: DocPanePr
         <span aria-live="off">
           {words} {words === 1 ? "word" : "words"}
         </span>
-        <span className="doc-status-note">Session only · Not saved to disk</span>
+        <span className="doc-status-note">{saveLabel}</span>
       </footer>
     </section>
   );

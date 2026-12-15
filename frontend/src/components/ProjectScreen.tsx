@@ -16,6 +16,7 @@ interface ProjectScreenProps {
   sidebarWidth: number;
   chatWidth: number | null;
   dispatch: Dispatch<Action>;
+  saveLabel: string;
   onProjectSettings: (projectId: number, trash?: boolean) => void;
 }
 
@@ -36,6 +37,7 @@ export default function ProjectScreen({
   sidebarWidth,
   chatWidth,
   dispatch,
+  saveLabel,
   onProjectSettings,
 }: ProjectScreenProps) {
   const workspaceRef = useRef<HTMLDivElement>(null);
@@ -91,6 +93,7 @@ export default function ProjectScreen({
           doc={doc}
           focused={!sidebarOpen && !chatOpen}
           dispatch={dispatch}
+          saveLabel={saveLabel}
         />
       )}
       {chatDocked && (
@@ -111,6 +114,7 @@ export default function ProjectScreen({
           chat={chat}
           dockWidth={doc ? dockWidth : undefined}
           dispatch={dispatch}
+          saveLabel={saveLabel}
         />
       )}
     </div>

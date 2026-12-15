@@ -665,6 +665,7 @@ textarea {
 .dialog-foot {
   flex: none;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
@@ -1717,4 +1718,42 @@ textarea {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.save-alert {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 14px;
+  font-size: 12.5px;
+  color: var(--danger);
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.save-alert span {
+  flex: 1;
+  min-width: 0;
+}
+
+.save-alert .btn {
+  flex: none;
+}
+
+.storage-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 24px;
+}
+
+.storage-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.storage-path {
+  overflow-wrap: anywhere;
 }
