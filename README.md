@@ -2,7 +2,7 @@
 
 CourseworkAgent is a desktop workspace for turning assignment instructions into a project you can inspect, edit and review. The first target is Windows. Files stay local by default. You choose whether an external provider or remote computer gets access.
 
-**Project status** — The desktop app is in design. There is no desktop installer yet. This branch contains the plan. The [browser prototype](https://github.com/RDS-Rath/CourseworkAgent/tree/079d50ec2f98678a13118a5087791642f736f304) is separate.
+**Project status** — The [Windows preview](https://github.com/RDS-Rath/CourseworkAgent/pull/24) has session-only projects, local conversation threads and editable documents. Closing the app clears them. See the [build guide](https://github.com/RDS-Rath/CourseworkAgent/blob/da7420b8f9d314941f4d6a5c3917e2d7e31f9ec0/README.md) to run it. This branch contains the plan. The [browser prototype](https://github.com/RDS-Rath/CourseworkAgent/tree/079d50ec2f98678a13118a5087791642f736f304) is separate.
 
 ## What the desktop app will do
 

@@ -6,10 +6,10 @@
 
 | ID | Desktop behaviour | Status |
 | --- | --- | --- |
-| D1.1 | Launch Windows app offline, purple Home, visible New project, no seeded work | Next |
-| D1.2 | Collapsible project tree, Chats, Sources and Work, multiple conversations, sidebar-only chat switching, logo returns Home | Planned |
-| D1.3 | Chat-first layout, centre editor, right chat, draggable and keyboard-accessible dividers, collapsible panels | Planned |
-| D1.4 | Appearance settings, themes, custom action colour, reset | Planned |
+| D1.1 | Launch Windows app offline, purple Home, visible New project, no seeded work | Verified |
+| D1.2 | Collapsible project tree, Chats, Sources and Work, multiple conversations, sidebar-only chat switching, logo returns Home | Verified |
+| D1.3 | Chat-first layout, centre editor, right chat, draggable and keyboard-accessible dividers, collapsible panels | Verified |
+| D1.4 | Appearance settings, themes, custom action colour, reset | Next |
 | D2 | Reopen projects, recover files, persist chats, theme and divider positions | Planned |
 | D3 | Multiple source files, optional university and module, original document navigation, timed citation highlight | Planned |
 | D4 | Project-scoped retrieval, source coverage, dynamic plans, guided or autonomous operation, expandable agent activity | Planned |
@@ -19,6 +19,16 @@
 | D6 | Editable outputs, version history, review changes, evidence-backed checks, formative feedback and export | Planned |
 | D7 | Cloud sync, collaboration and background execution after disconnect | Optional |
 | D7 | Reproducible infrastructure benchmarks and operational telemetry | Optional |
+
+## Windows preview checks
+
+[Desktop preview PR #24](https://github.com/RDS-Rath/CourseworkAgent/pull/24) is separate from this planning branch. The MSVC release ran in WebView2 using bundled assets. The checks used temporary synthetic data.
+
+- [D1.1](https://github.com/RDS-Rath/CourseworkAgent/commit/a56c76e83f94be96cc36c1fb4f123f41bbe3dfc3) opened on an empty Home screen, rejected a missing title, created a project and reopened it in the same session.
+- [D1.2](https://github.com/RDS-Rath/CourseworkAgent/commit/f00ee42b17e6a27f4972124f75c0774333d6fd39) kept drafts separate across two chats and retained them after hiding the explorer and returning Home. Threads hold local notes only.
+- [D1.3](https://github.com/RDS-Rath/CourseworkAgent/commit/da7420b8f9d314941f4d6a5c3917e2d7e31f9ec0) retained edits across chat switches and after closing and reopening the document. Both dividers responded to drag and arrow keys. Inspected the workspace at 1180 × 760 and 880 × 600.
+
+The app has no durable storage yet. Closing the window discards projects, notes and work. Source ingestion, model replies and appearance controls are pending.
 
 ## Existing work to evaluate for reuse
 

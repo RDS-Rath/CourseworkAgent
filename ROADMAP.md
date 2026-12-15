@@ -1,6 +1,6 @@
 # Desktop delivery roadmap
 
-Start with **D1**. The browser work is on [feature/ide-chat at 079d50e](https://github.com/RDS-Rath/CourseworkAgent/tree/079d50ec2f98678a13118a5087791642f736f304). Treat it as a source of reusable components and tests. The desktop milestones below are planned. Track their status in [featurelist.md](featurelist.md) and follow the [architecture](DESIGN.md).
+Continue with **D1.4**. [D1.1 through D1.3](https://github.com/RDS-Rath/CourseworkAgent/pull/24) passed the initial Windows preview checks. The browser work is on [feature/ide-chat at 079d50e](https://github.com/RDS-Rath/CourseworkAgent/tree/079d50ec2f98678a13118a5087791642f736f304). Treat it as a source of reusable components and tests. The milestones below describe acceptance criteria. Track their status in [featurelist.md](featurelist.md) and follow the [architecture](DESIGN.md).
 
 ## D1 · Launch a local desktop workspace
 
