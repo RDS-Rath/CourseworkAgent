@@ -23,6 +23,8 @@ interface SidebarProps {
   width: number;
   dispatch: Dispatch<Action>;
   onProjectSettings: (projectId: number, trash?: boolean) => void;
+  onAddSources: (projectId: number) => void;
+  onRemoveSource: (projectId: number, sourceId: number) => void;
 }
 
 function Disclosure({ open }: { open: boolean }) {
@@ -202,11 +204,15 @@ function ProjectTree({
   active,
   dispatch,
   onProjectSettings,
+  onAddSources,
+  onRemoveSource,
 }: {
   project: Project;
   active: boolean;
   dispatch: Dispatch<Action>;
   onProjectSettings: (projectId: number, trash?: boolean) => void;
+  onAddSources: (projectId: number) => void;
+  onRemoveSource: (projectId: number, sourceId: number) => void;
 }) {
   const projectId = project.id;
   const FolderIcon = project.expanded ? FolderOpen : Folder;
@@ -290,8 +296,50 @@ function ProjectTree({
             icon={<BookOpen size={14} strokeWidth={1.8} className="tree-icon" aria-hidden="true" />}
             open={project.groups.sources}
             onToggle={() => dispatch({ type: "toggleGroup", projectId, group: "sources" })}
+            action={
+              <button
+                type="button"
+                className="tree-action"
+                aria-label={`Add sources to ${project.title}`}
+                title="Add sources"
+                onClick={() => onAddSources(projectId)}
+              >
+                <Plus size={14} strokeWidth={2} aria-hidden="true" />
+              </button>
+            }
           >
-            <p className="tree-empty">No sources yet.</p>
+            {project.sources.length === 0 ? (
+              <p className="tree-empty">No sources yet.</p>
+            ) : (
+              <ul className="tree-list">
+                {project.sources.map((source) => {
+                  const current = active && source.id === project.activeSourceId;
+                  return (
+                    <li className="tree-leaf-row" key={source.id}>
+                      <button
+                        type="button"
+                        className={current ? "tree-row tree-leaf is-selected" : "tree-row tree-leaf"}
+                        aria-current={current ? "page" : undefined}
+                        title={source.filename}
+                        onClick={() => dispatch({ type: "openSource", projectId, sourceId: source.id })}
+                      >
+                        <FileText size={13} strokeWidth={1.8} className="tree-icon" aria-hidden="true" />
+                        <span className="tree-label">{source.filename}</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="tree-action is-quiet is-danger"
+                        aria-label={`Remove ${source.filename}`}
+                        title="Remove source…"
+                        onClick={() => onRemoveSource(projectId, source.id)}
+                      >
+                        <Trash2 size={13} strokeWidth={1.9} aria-hidden="true" />
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
           </TreeGroup>
           <TreeGroup
             label="Work"
@@ -316,7 +364,7 @@ function ProjectTree({
               <ul className="tree-list">
                 {project.docs.map((doc) => {
                   const title = docTitle(doc);
-                  const current = active && doc.id === project.activeDocId;
+                  const current = active && project.activeSourceId === null && doc.id === project.activeDocId;
                   return (
                     <li className="tree-leaf-row" key={doc.id}>
                       <button
@@ -358,6 +406,8 @@ export default function Sidebar({
   width,
   dispatch,
   onProjectSettings,
+  onAddSources,
+  onRemoveSource,
 }: SidebarProps) {
   return (
     <aside id="project-panel" className="rail" style={{ width }} aria-label="Project explorer">
@@ -381,6 +431,8 @@ export default function Sidebar({
               active={project.id === activeProjectId}
               dispatch={dispatch}
               onProjectSettings={onProjectSettings}
+              onAddSources={onAddSources}
+              onRemoveSource={onRemoveSource}
             />
           ))}
         </ul>

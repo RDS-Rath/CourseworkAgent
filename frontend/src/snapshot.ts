@@ -1,7 +1,8 @@
 import type { AppState } from "./state";
-import type { Appearance, Chat, Note, Project, TrashItem, View, WorkDoc } from "./types";
+import { isSupportedSourceName } from "./sources/intake";
+import type { Appearance, Chat, Note, Project, Source, TrashItem, View, WorkDoc } from "./types";
 
-export const SNAPSHOT_VERSION = 1;
+export const SNAPSHOT_VERSION = 2;
 
 const INVALID_SNAPSHOT =
   "The saved workspace is not in a format this version can read. (code: invalid-snapshot)";
@@ -107,6 +108,17 @@ function workDoc(raw: unknown, mode: Mode, nextId: number, ids: Set<number>): Wo
   };
 }
 
+function source(raw: unknown, mode: Mode, nextId: number, ids: Set<number>): Source {
+  const value = obj(raw, mode);
+  const filename = str(value.filename, mode);
+  if (!isSupportedSourceName(filename)) fail(mode);
+  return {
+    id: takeId(value.id, mode, nextId, ids),
+    filename,
+    content: str(value.content, mode),
+  };
+}
+
 function appearance(raw: unknown, mode: Mode): Appearance {
   const value = obj(raw, mode);
   const theme = str(value.theme, mode);
@@ -124,7 +136,7 @@ function appearance(raw: unknown, mode: Mode): Appearance {
   };
 }
 
-function project(raw: unknown, mode: Mode, nextId: number, ids: Set<number>): Project {
+function project(raw: unknown, mode: Mode, nextId: number, ids: Set<number>, version: number): Project {
   const value = obj(raw, mode);
   const id = takeId(value.id, mode, nextId, ids);
   const dueDate = value.dueDate === undefined ? undefined : str(value.dueDate, mode);
@@ -136,6 +148,15 @@ function project(raw: unknown, mode: Mode, nextId: number, ids: Set<number>): Pr
   const docs = mapArray(value.docs, mode, (item) => workDoc(item, mode, nextId, ids));
   const activeDocId = value.activeDocId === null ? null : refId(value.activeDocId, mode, nextId);
   if (activeDocId !== null && !docs.some((item) => item.id === activeDocId)) fail(mode);
+  let sources: Source[] = [];
+  let activeSourceId: number | null = null;
+  if (version === 1) {
+    if (value.sources !== undefined || value.activeSourceId !== undefined) fail(mode);
+  } else {
+    sources = mapArray(value.sources, mode, (item) => source(item, mode, nextId, ids));
+    activeSourceId = value.activeSourceId === null ? null : refId(value.activeSourceId, mode, nextId);
+    if (activeSourceId !== null && !sources.some((item) => item.id === activeSourceId)) fail(mode);
+  }
   const groups = obj(value.groups, mode);
   const result: Project = {
     id,
@@ -147,6 +168,8 @@ function project(raw: unknown, mode: Mode, nextId: number, ids: Set<number>): Pr
     activeChatId,
     docs,
     activeDocId,
+    sources,
+    activeSourceId,
     expanded: bool(value.expanded, mode),
     groups: {
       chats: bool(groups.chats, mode),
@@ -158,12 +181,12 @@ function project(raw: unknown, mode: Mode, nextId: number, ids: Set<number>): Pr
   return result;
 }
 
-function trashItem(raw: unknown, mode: Mode, nextId: number, ids: Set<number>): TrashItem {
+function trashItem(raw: unknown, mode: Mode, nextId: number, ids: Set<number>, version: number): TrashItem {
   const value = obj(raw, mode);
   const kind = str(value.kind, mode);
   const deletedAt = date(value.deletedAt, mode);
   if (kind === "project") {
-    return { kind: "project", item: project(value.item, mode, nextId, ids), deletedAt };
+    return { kind: "project", item: project(value.item, mode, nextId, ids, version), deletedAt };
   }
   if (kind === "doc") {
     return {
@@ -195,12 +218,12 @@ function view(raw: unknown, mode: Mode, nextId: number, projects: Project[]): Vi
   return { name: "project", id };
 }
 
-function normalize(raw: unknown, mode: Mode): AppState {
+function normalize(raw: unknown, mode: Mode, version: number): AppState {
   const value = obj(raw, mode);
   const nextId = safeInteger(value.nextId, mode, 1);
   const ids = new Set<number>();
-  const projects = mapArray(value.projects, mode, (item) => project(item, mode, nextId, ids));
-  const trash = mapArray(value.trash, mode, (item) => trashItem(item, mode, nextId, ids));
+  const projects = mapArray(value.projects, mode, (item) => project(item, mode, nextId, ids, version));
+  const trash = mapArray(value.trash, mode, (item) => trashItem(item, mode, nextId, ids, version));
   const projectIds = new Set(projects.map((projectItem) => projectItem.id));
   for (const entry of trash) {
     if (entry.kind === "project") projectIds.add(entry.item.id);
@@ -224,7 +247,7 @@ function normalize(raw: unknown, mode: Mode): AppState {
 }
 
 export function serializeState(state: AppState): string {
-  return JSON.stringify({ version: SNAPSHOT_VERSION, state: normalize(state, "write") });
+  return JSON.stringify({ version: SNAPSHOT_VERSION, state: normalize(state, "write", SNAPSHOT_VERSION) });
 }
 
 export function parseSnapshot(text: string): AppState {
@@ -235,11 +258,12 @@ export function parseSnapshot(text: string): AppState {
     throw new Error(INVALID_SNAPSHOT);
   }
   if (!isObj(parsed)) throw new Error(INVALID_SNAPSHOT);
-  if (typeof parsed.version === "number" && parsed.version > SNAPSHOT_VERSION) {
+  const version = parsed.version;
+  if (typeof version === "number" && version > SNAPSHOT_VERSION) {
     throw new Error(NEWER_VERSION);
   }
-  if (parsed.version !== SNAPSHOT_VERSION || !isObj(parsed.state)) {
+  if ((version !== 1 && version !== 2) || !isObj(parsed.state)) {
     throw new Error(INVALID_SNAPSHOT);
   }
-  return normalize(parsed.state, "load");
+  return normalize(parsed.state, "load", version);
 }

@@ -1,4 +1,4 @@
-import { Layers, Palette, PanelLeft, PanelRight, Plus, Settings, Trash2 } from "lucide-react";
+import { FilePlus, Layers, Palette, PanelLeft, PanelRight, Plus, Settings, Trash2 } from "lucide-react";
 import type { Project } from "../types";
 
 interface TopBarProps {
@@ -11,6 +11,7 @@ interface TopBarProps {
   onNewProject?: () => void;
   onAppearance: () => void;
   onProjectSettings?: () => void;
+  onAddSources?: () => void;
   trashCount: number;
   onTrash: () => void;
 }
@@ -25,6 +26,7 @@ export default function TopBar({
   onNewProject,
   onAppearance,
   onProjectSettings,
+  onAddSources,
   trashCount,
   onTrash,
 }: TopBarProps) {
@@ -73,6 +75,12 @@ export default function TopBar({
         )}
       </div>
       <div className="topbar-right">
+        {project && onAddSources && (
+          <button type="button" className="btn btn-secondary btn-small" onClick={onAddSources}>
+            <FilePlus size={14} strokeWidth={2} aria-hidden="true" />
+            Add sources
+          </button>
+        )}
         {onToggleChat && (
           <button
             type="button"
