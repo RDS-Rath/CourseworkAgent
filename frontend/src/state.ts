@@ -1,9 +1,12 @@
-import type { Chat, GroupKey, Project, ProjectDraft, View } from "./types";
+import type { Chat, GroupKey, Project, ProjectDraft, View, WorkDoc } from "./types";
 
 export interface AppState {
   projects: Project[];
   view: View;
   sidebarOpen: boolean;
+  chatOpen: boolean;
+  sidebarWidth: number;
+  chatWidth: number | null;
   nextId: number;
 }
 
@@ -11,6 +14,10 @@ export type Action =
   | { type: "goHome" }
   | { type: "startCreate" }
   | { type: "toggleSidebar" }
+  | { type: "toggleChat" }
+  | { type: "toggleFocus" }
+  | { type: "setSidebarWidth"; width: number }
+  | { type: "setChatWidth"; width: number | null }
   | { type: "createProject"; draft: ProjectDraft; now: Date }
   | { type: "openProject"; projectId: number }
   | { type: "toggleProject"; projectId: number }
@@ -18,20 +25,39 @@ export type Action =
   | { type: "newChat"; projectId: number }
   | { type: "selectChat"; projectId: number; chatId: number }
   | { type: "setDraft"; projectId: number; chatId: number; draft: string }
-  | { type: "addNote"; projectId: number; chatId: number; now: Date };
+  | { type: "addNote"; projectId: number; chatId: number; now: Date }
+  | { type: "newDoc"; projectId: number }
+  | { type: "selectDoc"; projectId: number; docId: number }
+  | { type: "closeDoc"; projectId: number }
+  | { type: "renameDoc"; projectId: number; docId: number; title: string }
+  | { type: "setDocBody"; projectId: number; docId: number; body: string };
+
+export const SIDEBAR_DEFAULT_WIDTH = 220;
 
 export const initialState: AppState = {
   projects: [],
   view: { name: "home" },
   sidebarOpen: true,
+  chatOpen: true,
+  sidebarWidth: SIDEBAR_DEFAULT_WIDTH,
+  chatWidth: null,
   nextId: 1,
 };
 
 const UNTITLED_CHAT = "New chat";
+export const UNTITLED_DOC = "Untitled document";
 
 export function chatTitle(chat: Chat): string {
   const firstLine = chat.notes[0]?.text.split("\n", 1)[0].trim();
   return firstLine || UNTITLED_CHAT;
+}
+
+export function docTitle(doc: WorkDoc): string {
+  return doc.title.trim() || UNTITLED_DOC;
+}
+
+export function wordCount(text: string): number {
+  return text.trim().split(/\s+/).filter(Boolean).length;
 }
 
 function emptyChat(id: number): Chat {
@@ -46,6 +72,10 @@ function mapChat(project: Project, chatId: number, fn: (chat: Chat) => Chat): Pr
   return { ...project, chats: project.chats.map((c) => (c.id === chatId ? fn(c) : c)) };
 }
 
+function mapDoc(project: Project, docId: number, fn: (doc: WorkDoc) => WorkDoc): Project {
+  return { ...project, docs: project.docs.map((d) => (d.id === docId ? fn(d) : d)) };
+}
+
 export function reducer(state: AppState, action: Action): AppState {
   switch (action.type) {
     case "goHome":
@@ -54,6 +84,16 @@ export function reducer(state: AppState, action: Action): AppState {
       return { ...state, view: { name: "create" } };
     case "toggleSidebar":
       return { ...state, sidebarOpen: !state.sidebarOpen };
+    case "toggleChat":
+      return { ...state, chatOpen: !state.chatOpen };
+    case "toggleFocus": {
+      const focused = !state.sidebarOpen && !state.chatOpen;
+      return { ...state, sidebarOpen: focused, chatOpen: focused };
+    }
+    case "setSidebarWidth":
+      return { ...state, sidebarWidth: action.width };
+    case "setChatWidth":
+      return { ...state, chatWidth: action.width };
     case "createProject": {
       const projectId = state.nextId;
       const chatId = projectId + 1;
@@ -63,6 +103,8 @@ export function reducer(state: AppState, action: Action): AppState {
         createdAt: action.now,
         chats: [emptyChat(chatId)],
         activeChatId: chatId,
+        docs: [],
+        activeDocId: null,
         expanded: true,
         groups: { chats: true, sources: true, work: true },
       };
@@ -95,12 +137,14 @@ export function reducer(state: AppState, action: Action): AppState {
           groups: { ...p.groups, chats: true },
         })),
         nextId: chatId + 1,
+        chatOpen: true,
         view: { name: "project", id: action.projectId },
       };
     }
     case "selectChat":
       return {
         ...mapProject(state, action.projectId, (p) => ({ ...p, activeChatId: action.chatId })),
+        chatOpen: true,
         view: { name: "project", id: action.projectId },
       };
     case "setDraft":
@@ -120,5 +164,34 @@ export function reducer(state: AppState, action: Action): AppState {
         nextId: noteId + 1,
       };
     }
+    case "newDoc": {
+      const docId = state.nextId;
+      return {
+        ...mapProject(state, action.projectId, (p) => ({
+          ...p,
+          docs: [...p.docs, { id: docId, title: UNTITLED_DOC, body: "" }],
+          activeDocId: docId,
+          expanded: true,
+          groups: { ...p.groups, work: true },
+        })),
+        nextId: docId + 1,
+        view: { name: "project", id: action.projectId },
+      };
+    }
+    case "selectDoc":
+      return {
+        ...mapProject(state, action.projectId, (p) => ({ ...p, activeDocId: action.docId })),
+        view: { name: "project", id: action.projectId },
+      };
+    case "closeDoc":
+      return mapProject(state, action.projectId, (p) => ({ ...p, activeDocId: null }));
+    case "renameDoc":
+      return mapProject(state, action.projectId, (p) =>
+        mapDoc(p, action.docId, (d) => ({ ...d, title: action.title })),
+      );
+    case "setDocBody":
+      return mapProject(state, action.projectId, (p) =>
+        mapDoc(p, action.docId, (d) => ({ ...d, body: action.body })),
+      );
   }
 }

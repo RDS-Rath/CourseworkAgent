@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 import type { Dispatch, FormEvent, KeyboardEvent } from "react";
-import { ArrowUp, Layers, WifiOff } from "lucide-react";
+import { ArrowUp, FilePlus, Layers, PanelRightClose, WifiOff } from "lucide-react";
 import { chatTitle } from "../state";
 import type { Action } from "../state";
 import type { Chat } from "../types";
@@ -8,22 +8,24 @@ import type { Chat } from "../types";
 interface ChatPaneProps {
   projectId: number;
   chat: Chat;
+  dockWidth?: number;
   dispatch: Dispatch<Action>;
 }
 
 const timeFormat = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" });
 const MAX_COMPOSER_HEIGHT = 168;
 
-export default function ChatPane({ projectId, chat, dispatch }: ChatPaneProps) {
+export default function ChatPane({ projectId, chat, dockWidth, dispatch }: ChatPaneProps) {
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const chatId = chat.id;
   const title = chatTitle(chat);
   const ready = chat.draft.trim() !== "";
+  const docked = dockWidth !== undefined;
 
   useEffect(() => {
-    inputRef.current?.focus();
-  }, [chatId]);
+    if (!docked) inputRef.current?.focus();
+  }, [chatId, docked]);
 
   useEffect(() => {
     const scroller = scrollRef.current;
@@ -35,7 +37,7 @@ export default function ChatPane({ projectId, chat, dispatch }: ChatPaneProps) {
     if (!input) return;
     input.style.height = "auto";
     input.style.height = `${Math.min(input.scrollHeight, MAX_COMPOSER_HEIGHT)}px`;
-  }, [chatId, chat.draft]);
+  }, [chatId, chat.draft, dockWidth]);
 
   const addNote = () => {
     if (ready) dispatch({ type: "addNote", projectId, chatId, now: new Date() });
@@ -55,15 +57,32 @@ export default function ChatPane({ projectId, chat, dispatch }: ChatPaneProps) {
   };
 
   return (
-    <section className="chat" aria-label="Chat">
+    <section
+      id="chat-panel"
+      className={docked ? "chat is-docked" : "chat"}
+      style={docked ? { width: dockWidth } : undefined}
+      aria-label="Chat"
+    >
       <header className="chat-head">
         <h1 className="chat-title" title={title}>
           {title}
         </h1>
-        <span className="chat-badge">
-          <WifiOff size={12} strokeWidth={2} aria-hidden="true" />
-          Session only · Offline
-        </span>
+        {docked ? (
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label="Hide chat panel"
+            title="Hide chat panel"
+            onClick={() => dispatch({ type: "toggleChat" })}
+          >
+            <PanelRightClose size={16} strokeWidth={1.9} aria-hidden="true" />
+          </button>
+        ) : (
+          <span className="chat-badge">
+            <WifiOff size={12} strokeWidth={2} aria-hidden="true" />
+            Session only · Offline
+          </span>
+        )}
       </header>
 
       <div className="chat-scroll" ref={scrollRef}>
@@ -72,11 +91,22 @@ export default function ChatPane({ projectId, chat, dispatch }: ChatPaneProps) {
             <span className="chat-glyph" aria-hidden="true">
               <Layers size={18} strokeWidth={2} />
             </span>
-            <h2>What are you working on?</h2>
+            <h2>No notes yet</h2>
             <p>
-              Write a note below to start this chat. Notes are kept for this session only. The app
-              is offline, so nothing is sent anywhere and nothing replies.
+              {docked
+                ? "Write a note below. Nothing replies."
+                : "Write a note below or start a document. Nothing replies."}
             </p>
+            {!docked && (
+              <button
+                type="button"
+                className="btn btn-secondary chat-empty-action"
+                onClick={() => dispatch({ type: "newDoc", projectId })}
+              >
+                <FilePlus size={15} strokeWidth={2} aria-hidden="true" />
+                New document
+              </button>
+            )}
           </div>
         ) : (
           <ol className="thread">
@@ -116,7 +146,9 @@ export default function ChatPane({ projectId, chat, dispatch }: ChatPaneProps) {
           </button>
         </div>
         <p className="composer-hint">
-          Enter adds the note, Shift+Enter starts a new line. Local notes only, no AI replies.
+          {docked
+            ? "Local notes only. No AI replies."
+            : "Enter adds the note, Shift+Enter starts a new line. Local notes only, no AI replies."}
         </p>
       </form>
     </section>

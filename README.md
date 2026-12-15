@@ -2,21 +2,28 @@
 
 A local Windows desktop app built with Tauri 2 and a Vite + React 19 + TypeScript frontend.
 
-## Status: stage D1.2
+## Status: stage D1.3
 
 What works now:
 
 - A Home screen with the CourseworkAgent top bar and a **New project** action.
 - A create form: project title (required), institution and module (optional), Cancel.
-- Creating a project opens its workspace: a project explorer on the left and a chat on the right.
+- Creating a project opens its workspace chat-focused: a project explorer on the left and
+  the chat filling the rest.
+- **New document** creates an editable scratch document that opens in a centre editor
+  pane, with the chat docked in a compact panel on the right.
+- Both vertical dividers resize by drag or keyboard, and the explorer and the chat panel
+  hide independently.
 - Created projects appear under **Recent projects** on Home and can be reopened with their
-  chats, notes and unsent drafts intact.
+  chats, notes, unsent drafts, documents and open document intact.
 
 What does not exist yet:
 
-- Persistence. Projects, chats and notes live in memory and are lost when the app closes.
+- Persistence. Projects, chats, notes and documents live in memory and are lost when the
+  app closes. Documents cannot be saved, exported or deleted.
 - AI replies or any model connection. The chat only records the notes you type.
-- Sources, Work documents, the editor pane and resizable panels (planned for D1.3).
+- Sources. The group is listed but nothing can be added.
+- Text formatting in documents (plain text only) and appearance or theme settings.
 - Accounts or network access.
 
 ## User guide
@@ -25,14 +32,31 @@ What does not exist yet:
   from **Recent projects**, or use **New project**.
 - **Project explorer**: the left panel lists every project as a folder. Click another
   project to switch to it; click the open project to collapse or expand it. Each project
-  has **Chats**, **Sources** and **Work** groups that collapse independently. Sources and
-  Work are empty at this stage. The panel button in the top bar hides or shows the explorer.
+  has **Chats**, **Sources** and **Work** groups that collapse independently. Sources is
+  empty at this stage. The panel button at the left of the top bar hides or shows the
+  explorer.
 - **Chats**: each project starts with one chat. The **+** beside **Chats** adds another;
-  click a chat to switch to it. A chat is named after the first line of its first note and
-  is called "New chat" until then.
+  click a chat in the explorer to switch to it (this is the only place chats are switched).
+  A chat is named after the first line of its first note and is called "New chat" until then.
 - **Writing notes**: type in the box at the bottom of the chat. **Enter** or the up-arrow
   button adds the note to the thread; **Shift+Enter** starts a new line. Nothing replies
   and nothing leaves the app.
+- **Documents**: the **+** beside **Work**, or **New document** in an empty chat, creates
+  "Untitled document" and opens it in the centre pane. Rename it in the toolbar name field
+  or by editing the large title on the page; type the text beneath. The bar under the page
+  shows a live word count and the session-only status. Documents are listed under **Work**;
+  click one to open it. The toolbar's **X** closes the document and returns to the
+  chat-focused view; the document stays listed with its content. Each project keeps its own
+  documents and remembers which one was open, including after going Home.
+- **Chat panel**: while a document is open the current chat sits in a panel on the right.
+  Hide it with the icon in its heading and show or hide it with the panel button at the
+  right of the top bar. Picking a chat in the explorer shows the panel again. The toolbar's
+  focus button hides the explorer and the chat panel together, and restores both.
+- **Resizing**: drag either divider, or focus it with Tab and use **Left**/**Right**
+  (**Shift** for larger steps, **Home**/**End** for the limits); double-click resets it.
+  The explorer starts at 220 px (180 to 360 px) and the chat panel at 31% of the width
+  (at least 264 px). Widths are limited so the centre pane keeps at least 300 px, are
+  re-limited when the window is resized, and are remembered until the app closes.
 
 ## Layout
 

@@ -1,4 +1,4 @@
-import { Layers, PanelLeft, Plus } from "lucide-react";
+import { Layers, PanelLeft, PanelRight, Plus } from "lucide-react";
 import type { Project } from "../types";
 
 interface TopBarProps {
@@ -6,6 +6,8 @@ interface TopBarProps {
   project?: Project;
   sidebarOpen: boolean;
   onToggleSidebar: () => void;
+  chatOpen: boolean;
+  onToggleChat?: () => void;
   onNewProject?: () => void;
 }
 
@@ -14,8 +16,12 @@ export default function TopBar({
   project,
   sidebarOpen,
   onToggleSidebar,
+  chatOpen,
+  onToggleChat,
   onNewProject,
 }: TopBarProps) {
+  const chatLabel = chatOpen ? "Hide chat panel" : "Show chat panel";
+
   return (
     <header className="topbar">
       <div className="topbar-left">
@@ -46,6 +52,18 @@ export default function TopBar({
           </>
         )}
       </div>
+      {onToggleChat && (
+        <button
+          type="button"
+          className={chatOpen ? "icon-btn is-on" : "icon-btn"}
+          onClick={onToggleChat}
+          aria-pressed={chatOpen}
+          aria-label={chatLabel}
+          title={chatLabel}
+        >
+          <PanelRight size={17} strokeWidth={1.9} aria-hidden="true" />
+        </button>
+      )}
       {onNewProject && (
         <button type="button" className="btn btn-primary" onClick={onNewProject}>
           <Plus size={16} strokeWidth={2.25} aria-hidden="true" />

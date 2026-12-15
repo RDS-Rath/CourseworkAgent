@@ -1,12 +1,22 @@
 import type { Dispatch, ReactNode } from "react";
-import { BookOpen, FileText, Folder, FolderOpen, MessageSquare, MessagesSquare, Plus } from "lucide-react";
-import { chatTitle } from "../state";
+import {
+  BookOpen,
+  File,
+  FileText,
+  Folder,
+  FolderOpen,
+  MessageSquare,
+  MessagesSquare,
+  Plus,
+} from "lucide-react";
+import { chatTitle, docTitle } from "../state";
 import type { Action } from "../state";
 import type { Project } from "../types";
 
 interface SidebarProps {
   projects: Project[];
   activeProjectId: number;
+  width: number;
   dispatch: Dispatch<Action>;
 }
 
@@ -114,15 +124,49 @@ function ProjectTree({
             open={project.groups.sources}
             onToggle={() => dispatch({ type: "toggleGroup", projectId, group: "sources" })}
           >
-            <p className="tree-empty">No sources. Adding sources is not available in this build.</p>
+            <p className="tree-empty">No sources yet.</p>
           </TreeGroup>
           <TreeGroup
             label="Work"
             icon={<FileText size={14} strokeWidth={1.8} className="tree-icon" aria-hidden="true" />}
             open={project.groups.work}
             onToggle={() => dispatch({ type: "toggleGroup", projectId, group: "work" })}
+            action={
+              <button
+                type="button"
+                className="tree-action"
+                aria-label={`New document in ${project.title}`}
+                title="New document"
+                onClick={() => dispatch({ type: "newDoc", projectId })}
+              >
+                <Plus size={14} strokeWidth={2} aria-hidden="true" />
+              </button>
+            }
           >
-            <p className="tree-empty">No documents yet.</p>
+            {project.docs.length === 0 ? (
+              <p className="tree-empty">No documents yet.</p>
+            ) : (
+              <ul className="tree-list">
+                {project.docs.map((doc) => {
+                  const title = docTitle(doc);
+                  const current = active && doc.id === project.activeDocId;
+                  return (
+                    <li key={doc.id}>
+                      <button
+                        type="button"
+                        className={current ? "tree-row tree-leaf is-selected" : "tree-row tree-leaf"}
+                        aria-current={current ? "page" : undefined}
+                        title={title}
+                        onClick={() => dispatch({ type: "selectDoc", projectId, docId: doc.id })}
+                      >
+                        <File size={13} strokeWidth={1.8} className="tree-icon" aria-hidden="true" />
+                        <span className="tree-label">{title}</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
           </TreeGroup>
         </ul>
       )}
@@ -130,9 +174,9 @@ function ProjectTree({
   );
 }
 
-export default function Sidebar({ projects, activeProjectId, dispatch }: SidebarProps) {
+export default function Sidebar({ projects, activeProjectId, width, dispatch }: SidebarProps) {
   return (
-    <aside className="rail" aria-label="Project explorer">
+    <aside id="project-panel" className="rail" style={{ width }} aria-label="Project explorer">
       <div className="rail-head">
         <button
           type="button"

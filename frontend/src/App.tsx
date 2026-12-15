@@ -8,7 +8,7 @@ import type { ProjectDraft } from "./types";
 
 export default function App() {
   const [state, dispatch] = useReducer(reducer, initialState);
-  const { projects, view, sidebarOpen } = state;
+  const { projects, view, sidebarOpen, chatOpen } = state;
 
   const goHome = useCallback(() => dispatch({ type: "goHome" }), []);
   const startCreate = useCallback(() => dispatch({ type: "startCreate" }), []);
@@ -18,6 +18,7 @@ export default function App() {
   const activeProject =
     view.name === "project" ? projects.find((p) => p.id === view.id) : undefined;
   const onHome = view.name !== "create" && !activeProject;
+  const docOpen = activeProject !== undefined && activeProject.activeDocId !== null;
 
   return (
     <div className="app">
@@ -26,6 +27,8 @@ export default function App() {
         project={activeProject}
         sidebarOpen={sidebarOpen}
         onToggleSidebar={() => dispatch({ type: "toggleSidebar" })}
+        chatOpen={chatOpen}
+        onToggleChat={docOpen ? () => dispatch({ type: "toggleChat" }) : undefined}
         onNewProject={onHome ? startCreate : undefined}
       />
       <main className={activeProject ? "content content-fixed" : "content"}>
@@ -36,6 +39,9 @@ export default function App() {
             projects={projects}
             project={activeProject}
             sidebarOpen={sidebarOpen}
+            chatOpen={chatOpen}
+            sidebarWidth={state.sidebarWidth}
+            chatWidth={state.chatWidth}
             dispatch={dispatch}
           />
         ) : (

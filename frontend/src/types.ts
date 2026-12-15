@@ -10,6 +10,12 @@ export interface Chat {
   draft: string;
 }
 
+export interface WorkDoc {
+  id: number;
+  title: string;
+  body: string;
+}
+
 export type GroupKey = "chats" | "sources" | "work";
 
 export interface Project {
@@ -20,6 +26,8 @@ export interface Project {
   createdAt: Date;
   chats: Chat[];
   activeChatId: number;
+  docs: WorkDoc[];
+  activeDocId: number | null;
   expanded: boolean;
   groups: Record<GroupKey, boolean>;
 }
