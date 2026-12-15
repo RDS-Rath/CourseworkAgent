@@ -62,7 +62,7 @@ export default function ChatPane({ projectId, chat, dockWidth, dispatch, saveLab
       id="chat-panel"
       className={docked ? "chat is-docked" : "chat"}
       style={docked ? { width: dockWidth } : undefined}
-      aria-label="Chat"
+      aria-label="Notes"
     >
       <header className="chat-head">
         <h1 className="chat-title" title={title}>
@@ -72,8 +72,8 @@ export default function ChatPane({ projectId, chat, dockWidth, dispatch, saveLab
           <button
             type="button"
             className="icon-btn"
-            aria-label="Hide chat panel"
-            title="Hide chat panel"
+            aria-label="Hide notes panel"
+            title="Hide notes panel"
             onClick={() => dispatch({ type: "toggleChat" })}
           >
             <PanelRightClose size={16} strokeWidth={1.9} aria-hidden="true" />
@@ -148,8 +148,8 @@ export default function ChatPane({ projectId, chat, dockWidth, dispatch, saveLab
         </div>
         <p className="composer-hint">
           {docked
-            ? "Local notes only. No AI replies."
-            : "Enter adds the note, Shift+Enter starts a new line. Local notes only, no AI replies."}
+            ? "Private notes. Open AI Chat to ask a question."
+            : "Enter saves a note. Shift+Enter starts a new line. Notes stay private."}
         </p>
       </form>
     </section>

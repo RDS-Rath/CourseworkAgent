@@ -174,7 +174,7 @@ export default function AppearanceDialog({
               </label>
             ))}
           </div>
-          <p className="setting-hint">Applies to chat notes and document pages.</p>
+          <p className="setting-hint">Applies to notes and document pages.</p>
         </fieldset>
 
         <section className="setting setting-row" aria-labelledby="appearance-panes">
