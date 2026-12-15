@@ -9,8 +9,11 @@
 | D1.1 | Launch Windows app offline, purple Home, visible New project, no seeded work | Verified |
 | D1.2 | Collapsible project tree, Chats, Sources and Work, multiple conversations, sidebar-only chat switching, logo returns Home | Verified |
 | D1.3 | Chat-first layout, centre editor, right chat, draggable and keyboard-accessible dividers, collapsible panels | Verified |
-| D1.4 | Appearance settings, themes, custom action colour, reset | Next |
-| D2 | Reopen projects, recover files, persist chats, theme and divider positions | Planned |
+| D1.4 | System, light and dark themes, custom accent, reading size and reset | Verified |
+| D1.5 | Project settings, optional deadline, Trash, restore and confirmed permanent deletion | Verified |
+| D2.1 | Save to SQLite, reopen projects and drafts, remember the layout and theme | Next |
+| D2.2 | Recovery, interruption and migration checks | Planned |
+| D2.3 | Original source snapshots and file versions | Planned |
 | D3 | Multiple source files, optional university and module, original document navigation, timed citation highlight | Planned |
 | D4 | Project-scoped retrieval, source coverage, dynamic plans, guided or autonomous operation, expandable agent activity | Planned |
 | D4 | Adapt to the discipline, deliverable and team requirements, ask only relevant questions | Planned |
@@ -28,7 +31,10 @@
 - [D1.2](https://github.com/RDS-Rath/CourseworkAgent/commit/f00ee42b17e6a27f4972124f75c0774333d6fd39) kept drafts separate across two chats and retained them after hiding the explorer and returning Home. Threads hold local notes only.
 - [D1.3](https://github.com/RDS-Rath/CourseworkAgent/commit/da7420b8f9d314941f4d6a5c3917e2d7e31f9ec0) retained edits across chat switches and after closing and reopening the document. Both dividers responded to drag and arrow keys. Inspected the workspace at 1180 × 760 and 880 × 600.
 
-The app has no durable storage yet. Closing the window discards projects, notes and work. Source ingestion, model replies and appearance controls are pending.
+- [D1.4](https://github.com/RDS-Rath/CourseworkAgent/commit/60a2e42) switched to Dark, applied a custom purple and changed the reading size in the Windows editor.
+- [D1.5](https://github.com/RDS-Rath/CourseworkAgent/commit/22e854cff426cc6e9f986741b2a69cc77d58db0a) renamed a project, checked the deadline from Home, restored a deleted project, document and conversation, and verified the unsent draft. I cancelled permanent deletion once before confirming it.
+
+The [storage branch](https://github.com/RDS-Rath/CourseworkAgent/pull/25) passed 15 native tests. I am checking the full save and reopen flow in Windows.
 
 ## Existing work to evaluate for reuse
 

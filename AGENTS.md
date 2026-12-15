@@ -22,6 +22,8 @@ Follow DESIGN.md and ROADMAP.md. Keep Python domain logic independent of AWS SDK
 
 Start with the next incomplete milestone in [ROADMAP.md](ROADMAP.md). Check [featurelist.md](featurelist.md) before starting and update it when a feature passes its acceptance checks. Document how to run each working increment in [README.md](README.md). Keep planned work distinct from features demonstrated only on the browser branch.
 
+When a milestone passes, update the README on main through a reviewed pull request. Keep the preview link, screenshot, setup instructions, limitations and next step accurate. Use the maintainer's direct, first-person voice for project decisions. Avoid em dashes. Only show synthetic work in screenshots.
+
 Keep local projects usable without an AWS account, network connection or model subscription. Use the shared React views with a narrow, versioned Tauri command interface. Validate project ownership and paths in Rust before file access. Scope worker and provider calls to the active project. Treat uploaded HTML, tool responses and generated code as untrusted. Request consent for external transfers and execution. Keep credentials, uploads, local databases and agent traces out of Git.
 
 Test with synthetic projects spanning different disciplines. For workspace changes, check first launch, Home, project and chat switching, opening a file, dragging both dividers, narrow windows and keyboard navigation. Use real desktop checks once a desktop target exists. Record what was tested and any remaining gaps in the PR.

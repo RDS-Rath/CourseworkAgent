@@ -1,36 +1,56 @@
 # CourseworkAgent
 
-CourseworkAgent is a desktop workspace for turning assignment instructions into a project you can inspect, edit and review. The first target is Windows. Files stay local by default. You choose whether an external provider or remote computer gets access.
+**An IDE for coursework.** I'm building a desktop app where I can open an assignment, work on the files and check what I've done against the marking criteria, all in one place.
 
-**Project status** — The [Windows preview](https://github.com/RDS-Rath/CourseworkAgent/pull/24) has session-only projects, local conversation threads and editable documents. Closing the app clears them. See the [build guide](https://github.com/RDS-Rath/CourseworkAgent/blob/da7420b8f9d314941f4d6a5c3917e2d7e31f9ec0/README.md) to run it. This branch contains the plan. The [browser prototype](https://github.com/RDS-Rath/CourseworkAgent/tree/079d50ec2f98678a13118a5087791642f736f304) is separate.
+[Try the Windows preview](#try-the-windows-preview) · [What's working](featurelist.md) · [How it works](DESIGN.md) · [Roadmap](ROADMAP.md)
 
-## What the desktop app will do
+![CourseworkAgent on Windows with a bike demand project in the sidebar, a research plan open in the editor and model evaluation notes on the right](docs/images/workspace.png)
 
-1. Start from **Home → New project**. Add the instructions and any supporting material. Supply the university or module if it helps.
-2. Read the assistant’s interpretation and correct any misunderstanding. If a choice matters, answer one question at a time. A fixed lab task can go straight to a test plan. A design assignment might need a choice between layouts.
-3. Open a file in the centre while keeping the conversation on the right. Switch chats from the project tree. Follow citations to the original document.
-4. Review suggested changes and actual test results. Inspect any remaining gaps against the rubric, then choose what to export and submit.
+*The actual Windows app, using a sample machine learning project. The chat panel shows local notes.*
 
-## Try the earlier browser prototype
+## Why I'm building this
 
-From a fresh checkout of this repository, use Node 24 and npm 11 in PowerShell. These commands leave the current checkout in place and create a separate folder for the prototype.
+Say I've got a machine learning assignment. I need the brief, a dataset, somewhere to run the model and a way to explain the results. Next week I might have to put together a presentation for a completely different module. Why would both projects start with the same questionnaire?
+
+I want to drop in the files and let the app work out what it can from them. If the brief gives me a topic, we can get straight to the plan. If I get to choose, show me a few ideas, tell me why they fit and let me pick one or add my own.
+
+And if the app tells me something is required, I want to click the reference and see the exact sentence highlighted in the original document.
+
+## What you can use today
+
+- Create a project, add your university and module, set a deadline and come back to it from Home.
+- Keep separate conversations for different parts of the project. Switch between them without losing your place in the editor.
+- Drag the dividers, hide a panel or change the theme, accent colour and text size.
+- Move a document, conversation or whole project to Trash. Restore it or confirm permanent deletion.
+
+### Preview status
+
+This build keeps work in memory until you close it. I'm testing local saves in SQLite. Source import, AI replies and grading are still on the roadmap.
+
+## Try the Windows preview
+
+You'll need Node.js, Rust with the MSVC toolchain, Microsoft C++ Build Tools, the Windows SDK and WebView2. The [desktop guide](https://github.com/RDS-Rath/CourseworkAgent/blob/codex/desktop-local/DESKTOP.md) covers the build.
 
 ```powershell
-git fetch origin feature/ide-chat
-git worktree add --detach ../CourseworkAgent-browser 079d50ec2f98678a13118a5087791642f736f304
-Set-Location ../CourseworkAgent-browser
-npm ci --prefix frontend
-$env:VITE_DEMO = "true"
-npm run dev --prefix frontend
+git clone --branch codex/desktop-local https://github.com/RDS-Rath/CourseworkAgent.git
+cd CourseworkAgent/frontend
+npm ci
+npm run tauri dev
 ```
 
-Open the loopback URL printed by Vite. Use synthetic files. This checks the browser interface. It does not start a desktop process or require AWS. See the [prototype guide](https://github.com/RDS-Rath/CourseworkAgent/blob/079d50ec2f98678a13118a5087791642f736f304/README.md) for its separate backend and provider setup.
+Choose **New project**, give it a name and click **+** beside **Work**. Open a second chat while you're editing. The document stays open and each chat keeps its own draft.
 
-## Project guide
+## How I'm building it
 
-- [Roadmap](ROADMAP.md) lists delivery order and acceptance checks.
-- [Feature list](featurelist.md) tracks what has been demonstrated and what remains.
-- [Architecture](DESIGN.md) explains local storage, agent permissions and optional cloud work.
-- [Contributor instructions](AGENTS.md) cover environments, testing, handoffs and publishing.
+The desktop app uses **React and TypeScript** for the workspace and **Tauri 2 with Rust** for the Windows app. I'm keeping storage and file access in the native layer so the editor can work offline.
 
-Use synthetic projects for development. Keep credentials, private coursework and local databases out of version control. Cloud deployment requires separate authorization. The out-of-pocket AWS budget is **£0**.
+| What I'm working towards | How I'll check it |
+| --- | --- |
+| Project search and retrieval (RAG) | Can a citation open the right passage when two files contain the same sentence? |
+| Agents that plan, build and review | Can the reviewer spot a missed criterion and point to the evidence? |
+| Bring your own CLI agents and MCP tools | Can I approve one file for a tool and keep everything else private? |
+| Optional remote compute | If a training job is running on a cluster, can I reconnect without starting it twice? |
+
+The [architecture](DESIGN.md) explains how the pieces fit. The [feature list](featurelist.md) links to the work I've tested. The [earlier browser prototype](https://github.com/RDS-Rath/CourseworkAgent/tree/079d50ec2f98678a13118a5087791642f736f304) is available separately.
+
+If you're contributing, start with the [development guide](AGENTS.md) and use sample data. Please keep coursework, credentials and local databases out of Git.

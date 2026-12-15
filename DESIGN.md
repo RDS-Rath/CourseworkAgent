@@ -1,6 +1,6 @@
 # CourseworkAgent architecture
 
-**Decision** — Build the Windows desktop app first. A student can create a project, read sources and edit work without a login or internet connection. A model, remote runtime or sync service is optional. The [roadmap](ROADMAP.md) defines delivery order. Everything below is a design target unless explicitly labelled as prototype behaviour.
+I'm starting with Windows. I want to be able to open a project on a train, read the brief and carry on editing without signing in. A model or a remote machine should only come into it when the work needs one. This document describes the design. The [feature list](featurelist.md) shows which parts work today.
 
 ## A project is the unit of work
 

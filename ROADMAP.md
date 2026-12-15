@@ -1,6 +1,6 @@
 # Desktop delivery roadmap
 
-Continue with **D1.4**. [D1.1 through D1.3](https://github.com/RDS-Rath/CourseworkAgent/pull/24) passed the initial Windows preview checks. The browser work is on [feature/ide-chat at 079d50e](https://github.com/RDS-Rath/CourseworkAgent/tree/079d50ec2f98678a13118a5087791642f736f304). Treat it as a source of reusable components and tests. The milestones below describe acceptance criteria. Track their status in [featurelist.md](featurelist.md) and follow the [architecture](DESIGN.md).
+I am working on **D2.1**. The [Windows workspace](https://github.com/RDS-Rath/CourseworkAgent/tree/22e854cff426cc6e9f986741b2a69cc77d58db0a) now has appearance controls, project settings and Trash. See the [feature list](featurelist.md) for what I have tested and the [architecture](DESIGN.md) for how it fits together.
 
 ## D1 · Launch a local desktop workspace
 
@@ -11,37 +11,53 @@ Deliver these changes separately so each can be reviewed and reverted.
 3. **Workspace layout.** Create a scratch document, open it in the centre and keep chat on the right. Verify that switching chats preserves the document and closing it expands chat. Resize both dividers with mouse and keyboard. Test narrow windows, long filenames, text scaling and focus order.
 4. **Appearance.** Start with purple actions. Offer System, Light and Dark modes, a custom action colour and reset. Verify readable contrast and that layout changes survive resizing.
 
-**Exit check** — Record the Windows build, launch result and a walkthrough of the above with temporary data. Label session-only work clearly until D2. Keep sample projects, fabricated replies, static report tabs and live providers out of the default app.
+5. **Project settings and Trash.** Edit the title, institution, module and deadline. Move projects, chats and documents to Trash. Restore them with their contents intact and confirm permanent deletion by name.
+
+### How I test it
+
+Record the Windows build, launch result and a walkthrough of the above with temporary data. Label session-only work clearly until D2. Keep sample projects, fabricated replies, static report tabs and live providers out of the default app.
 
 ## D2 · Persist local projects
 
-Store project metadata, chats, settings and layout in SQLite. Save immutable source snapshots and versioned work on disk. Add reopen, rename, backup, recovery and explicit removal.
+1. **D2.1** Save the workspace in SQLite. Restore the last project, notes, drafts, documents, Trash, theme and panel sizes. Check the last edit reaches disk when the window closes.
+2. **D2.2** Test recovery after an interrupted save, a damaged snapshot or a schema upgrade. Keep the previous good copy available.
+3. **D2.3** Keep original sources and file versions on disk. Track which version each citation refers to.
 
-**Exit check** — Restart with two projects containing identically named files. Confirm the files, chats, widths and theme reopen correctly without mixing projects. Interrupt a save and recover the last complete version. Test migration and restore against a copy.
+### How I test it
+
+Restart with two projects containing identically named files. Confirm the files, chats, widths and theme reopen correctly without mixing projects. Interrupt a save and recover the last complete version. Test migration and restore against a copy.
 
 ## D3 · Import and read actual instructions
 
 Accept multiple files and optional university, course and module context. Start with text, Markdown and safe HTML. Add further readers through adapters and explain unsupported formats. Extract requirements, preserve source locators and build a local search index.
 
-**Exit check** — A citation reuses the formatted source view, highlights the exact passage for three seconds and returns to the prior document. Test repeated text, altered versions, a missing locator and an offline HTML document with scripts disabled. Confirm another project's sources cannot appear.
+### How I test it
+
+A citation reuses the formatted source view, highlights the exact passage for three seconds and returns to the prior document. Test repeated text, altered versions, a missing locator and an offline HTML document with scripts disabled. Confirm another project's sources cannot appear.
 
 ## D4 · Ground the conversation in the project
 
 Add a supervised Python worker, retrieval and one deterministic test provider. Compare keyword retrieval with hybrid search. Support dynamic planning, guided and autonomous modes, scoped specialist activity and individual or group work as instructed.
 
-**Exit check** — Replay unrelated synthetic assignments, including a fixed programming task and an open-ended design task. Only the second needs a design decision. Ask one question at a time. Show which sources were used and which were skipped. Stop the worker and verify that the editor stays responsive.
+### How I test it
+
+Replay unrelated synthetic assignments, including a fixed programming task and an open-ended design task. Only the second needs a design decision. Ask one question at a time. Show which sources were used and which were skipped. Stop the worker and verify that the editor stays responsive.
 
 ## D5 · Connect tools and run work safely
 
 Add one permission-scoped provider adapter, then approved MCP tools and an isolated executor. Discover available capabilities before proposing local or remote execution. Treat hosted models, CLI tools, notebooks and clusters as optional integrations.
 
-**Exit check** — With test doubles, deny a transfer and verify zero calls. Approve one file and verify no others are sent. Cancel a run, reject stale output, test a timeout and show an honest fallback when no runtime is available. Live tests require separate consent.
+### How I test it
+
+With test doubles, deny a transfer and verify zero calls. Approve one file and verify no others are sent. Cancel a run, reject stale output, test a timeout and show an honest fallback when no runtime is available. Live tests require separate consent.
 
 ## D6 · Review and package
 
 Support direct edits, proposed changes, accept or reject, history, independent review against the actual criteria and export in the required formats. Keep final submission with the student.
 
-**Exit check** — Edit a previously checked file and confirm the old evidence is invalidated. Restore a version, rerun checks and export. Reopen the package and verify filenames, contents, unresolved criteria and absence of private traces.
+### How I test it
+
+Edit a previously checked file and confirm the old evidence is invalidated. Restore a version, rerun checks and export. Reopen the package and verify filenames, contents, unresolved criteria and absence of private traces.
 
 ## D7 · Optional cloud and infrastructure work
 
