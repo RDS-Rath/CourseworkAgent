@@ -1,8 +1,8 @@
 import type { AppState } from "./state";
 import { isSupportedSourceName } from "./sources/intake";
-import type { Appearance, Chat, Note, Project, Source, TrashItem, View, WorkDoc } from "./types";
+import type { Appearance, AssistantState, Chat, Note, Project, RightPane, Source, TrashItem, View, WorkDoc } from "./types";
 
-export const SNAPSHOT_VERSION = 2;
+export const SNAPSHOT_VERSION = 3;
 
 const INVALID_SNAPSHOT =
   "The saved workspace is not in a format this version can read. (code: invalid-snapshot)";
@@ -119,6 +119,33 @@ function source(raw: unknown, mode: Mode, nextId: number, ids: Set<number>): Sou
   };
 }
 
+function assistant(raw: unknown, mode: Mode): AssistantState {
+  const value = obj(raw, mode);
+  return {
+    messages: mapArray(value.messages, mode, (item) => {
+      const message = obj(item, mode);
+      const role = str(message.role, mode);
+      if (role !== "user" && role !== "assistant") fail(mode);
+      const refs = message.refs === undefined ? undefined : mapArray(message.refs, mode, (rawRef) => {
+        const ref = obj(rawRef, mode);
+        const start = safeInteger(ref.start, mode, 0);
+        const end = safeInteger(ref.end, mode, start + 1);
+        if (end > 200_000 || end - start > 600) fail(mode);
+        return { sourceId: safeInteger(ref.sourceId, mode, 1), start, end };
+      });
+      if (refs && (role !== "assistant" || refs.length > 4)) fail(mode);
+      return { role: role as "user" | "assistant", content: str(message.content, mode), refs };
+    }),
+    draft: str(value.draft, mode),
+  };
+}
+
+function rightPane(raw: unknown, mode: Mode): RightPane {
+  const value = str(raw, mode);
+  if (value !== "assistant" && value !== "notes") fail(mode);
+  return value as RightPane;
+}
+
 function appearance(raw: unknown, mode: Mode): Appearance {
   const value = obj(raw, mode);
   const theme = str(value.theme, mode);
@@ -157,6 +184,14 @@ function project(raw: unknown, mode: Mode, nextId: number, ids: Set<number>, ver
     activeSourceId = value.activeSourceId === null ? null : refId(value.activeSourceId, mode, nextId);
     if (activeSourceId !== null && !sources.some((item) => item.id === activeSourceId)) fail(mode);
   }
+  let assistantState: AssistantState = { messages: [], draft: "" };
+  let pane: RightPane = "assistant";
+  if (version < 3) {
+    if (value.assistant !== undefined || value.pane !== undefined) fail(mode);
+  } else {
+    assistantState = assistant(value.assistant, mode);
+    pane = rightPane(value.pane, mode);
+  }
   const groups = obj(value.groups, mode);
   const result: Project = {
     id,
@@ -170,6 +205,8 @@ function project(raw: unknown, mode: Mode, nextId: number, ids: Set<number>, ver
     activeDocId,
     sources,
     activeSourceId,
+    assistant: assistantState,
+    pane,
     expanded: bool(value.expanded, mode),
     groups: {
       chats: bool(groups.chats, mode),
@@ -262,7 +299,7 @@ export function parseSnapshot(text: string): AppState {
   if (typeof version === "number" && version > SNAPSHOT_VERSION) {
     throw new Error(NEWER_VERSION);
   }
-  if ((version !== 1 && version !== 2) || !isObj(parsed.state)) {
+  if ((version !== 1 && version !== 2 && version !== 3) || !isObj(parsed.state)) {
     throw new Error(INVALID_SNAPSHOT);
   }
   return normalize(parsed.state, "load", version);

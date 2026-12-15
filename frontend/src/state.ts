@@ -1,6 +1,6 @@
 import { planSources } from "./sources/intake";
 import type { SourceFile } from "./sources/intake";
-import type { Appearance, Chat, GroupKey, Project, ProjectDraft, TrashItem, View, WorkDoc } from "./types";
+import type { Appearance, AssistantMessage, Chat, GroupKey, Project, ProjectDraft, TrashItem, View, WorkDoc } from "./types";
 
 export interface AppState {
   projects: Project[];
@@ -37,6 +37,9 @@ export type Action =
   | { type: "openProject"; projectId: number }
   | { type: "toggleProject"; projectId: number }
   | { type: "toggleGroup"; projectId: number; group: GroupKey }
+  | { type: "openAssistant"; projectId: number }
+  | { type: "setAssistantDraft"; projectId: number; draft: string }
+  | { type: "setAssistantMessages"; projectId: number; messages: AssistantMessage[] }
   | { type: "newChat"; projectId: number }
   | { type: "selectChat"; projectId: number; chatId: number }
   | { type: "setDraft"; projectId: number; chatId: number; draft: string }
@@ -74,7 +77,7 @@ export const initialState: AppState = {
   purgeSeq: 0,
 };
 
-const UNTITLED_CHAT = "New chat";
+const UNTITLED_CHAT = "New notes";
 export const UNTITLED_DOC = "Untitled document";
 
 export function chatTitle(chat: Chat): string {
@@ -153,6 +156,8 @@ export function reducer(state: AppState, action: Action): AppState {
         activeDocId: null,
         sources: [],
         activeSourceId: null,
+        assistant: { messages: [], draft: "" },
+        pane: "assistant",
         expanded: true,
         groups: { chats: true, sources: true, work: true },
       };
@@ -261,6 +266,22 @@ export function reducer(state: AppState, action: Action): AppState {
         ...p,
         groups: { ...p.groups, [action.group]: !p.groups[action.group] },
       }));
+    case "openAssistant":
+      return {
+        ...mapProject(state, action.projectId, (p) => ({ ...p, pane: "assistant", expanded: true })),
+        chatOpen: true,
+        view: { name: "project", id: action.projectId },
+      };
+    case "setAssistantDraft":
+      return mapProject(state, action.projectId, (p) => ({
+        ...p,
+        assistant: { ...p.assistant, draft: action.draft },
+      }));
+    case "setAssistantMessages":
+      return mapProject(state, action.projectId, (p) => ({
+        ...p,
+        assistant: { ...p.assistant, messages: action.messages },
+      }));
     case "newChat": {
       const chatId = state.nextId;
       return {
@@ -268,6 +289,7 @@ export function reducer(state: AppState, action: Action): AppState {
           ...p,
           chats: [emptyChat(chatId), ...p.chats],
           activeChatId: chatId,
+          pane: "notes",
           groups: { ...p.groups, chats: true },
         })),
         nextId: chatId + 1,
@@ -277,7 +299,7 @@ export function reducer(state: AppState, action: Action): AppState {
     }
     case "selectChat":
       return {
-        ...mapProject(state, action.projectId, (p) => ({ ...p, activeChatId: action.chatId })),
+        ...mapProject(state, action.projectId, (p) => ({ ...p, activeChatId: action.chatId, pane: "notes" })),
         chatOpen: true,
         view: { name: "project", id: action.projectId },
       };

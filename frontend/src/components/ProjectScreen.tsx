@@ -1,7 +1,8 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Dispatch } from "react";
 import Sidebar from "./Sidebar";
 import ChatPane from "./ChatPane";
+import AssistantPane from "../assistant/AssistantPane";
 import DocPane from "./DocPane";
 import ProjectStart from "./ProjectStart";
 import Resizer from "./Resizer";
@@ -58,9 +59,31 @@ export default function ProjectScreen({
     return () => observer.disconnect();
   }, []);
 
+  const projectId = project.id;
+  const [cite, setCite] = useState<{ projectId: number; sourceId: number; query: string; seq: number } | null>(null);
+  const seqRef = useRef(0);
+  const currentIdRef = useRef(project.id);
+  currentIdRef.current = project.id;
+
+  const assistantProject = useMemo(
+    () => ({
+      id: project.id,
+      title: project.title,
+      institution: project.institution,
+      module: project.module,
+      sources: project.sources,
+    }),
+    [project.id, project.title, project.institution, project.module, project.sources],
+  );
+
+  useEffect(() => {
+    if (cite && (cite.projectId !== project.id || cite.sourceId !== project.activeSourceId)) setCite(null);
+  }, [cite, project.id, project.activeSourceId]);
+
   const chat = project.chats.find((c) => c.id === project.activeChatId) ?? project.chats[0];
   const doc = project.docs.find((d) => d.id === project.activeDocId);
   const source = project.sources.find((item) => item.id === project.activeSourceId);
+  const activeCite = cite && source && cite.projectId === project.id && cite.sourceId === source.id ? cite : null;
   const showStart = !source && !doc && project.sources.length === 0;
   const hasCentre = source !== undefined || doc !== undefined || showStart;
   const chatDocked = hasCentre && chatOpen;
@@ -100,9 +123,10 @@ export default function ProjectScreen({
       )}
       {source ? (
         <SourceReader
-          key={source.id}
+          key={`${source.id}:${activeCite?.seq ?? 0}`}
           filename={source.filename}
           content={source.content}
+          query={activeCite?.query}
           onClose={() => dispatch({ type: "closeSource", projectId: project.id })}
         />
       ) : doc ? (
@@ -133,15 +157,37 @@ export default function ProjectScreen({
           onReset={() => dispatch({ type: "setChatWidth", width: null })}
         />
       )}
-      {(!hasCentre || chatOpen) && (
-        <ChatPane
-          projectId={project.id}
-          chat={chat}
-          dockWidth={hasCentre ? dockWidth : undefined}
-          dispatch={dispatch}
-          saveLabel={saveLabel}
-        />
-      )}
+      {(!hasCentre || chatOpen) &&
+        (project.pane === "notes" ? (
+          <ChatPane
+            projectId={project.id}
+            chat={chat}
+            dockWidth={hasCentre ? dockWidth : undefined}
+            dispatch={dispatch}
+            saveLabel={saveLabel}
+          />
+        ) : (
+          <div
+            id="chat-panel"
+            className={hasCentre ? "assistant-dock is-docked" : "assistant-dock"}
+            style={hasCentre ? { width: dockWidth } : undefined}
+          >
+            <AssistantPane
+              key={project.id}
+              project={assistantProject}
+              messages={project.assistant.messages}
+              draft={project.assistant.draft}
+              onDraft={(value) => dispatch({ type: "setAssistantDraft", projectId, draft: value })}
+              onMessages={(messages) => dispatch({ type: "setAssistantMessages", projectId, messages })}
+              onSource={(sourceId, query) => {
+                if (currentIdRef.current !== projectId || !project.sources.some((s) => s.id === sourceId)) return;
+                seqRef.current += 1;
+                setCite({ projectId, sourceId, query, seq: seqRef.current });
+                dispatch({ type: "openSource", projectId, sourceId });
+              }}
+            />
+          </div>
+        ))}
     </div>
   );
 }

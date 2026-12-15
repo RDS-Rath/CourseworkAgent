@@ -11,6 +11,7 @@ import {
   MoreHorizontal,
   Plus,
   Settings,
+  Sparkles,
   Trash2,
 } from "lucide-react";
 import { chatTitle, docTitle, isEmptyChat } from "../state";
@@ -215,6 +216,7 @@ function ProjectTree({
   onRemoveSource: (projectId: number, sourceId: number) => void;
 }) {
   const projectId = project.id;
+  const assistantCurrent = active && project.pane === "assistant";
   const FolderIcon = project.expanded ? FolderOpen : Folder;
 
   return (
@@ -240,8 +242,20 @@ function ProjectTree({
       </div>
       {project.expanded && (
         <ul className="tree-children">
+          <li className="tree-leaf-row">
+            <button
+              type="button"
+              className={assistantCurrent ? "tree-row tree-leaf is-selected" : "tree-row tree-leaf"}
+              aria-current={assistantCurrent ? "page" : undefined}
+              title="AI Chat"
+              onClick={() => dispatch({ type: "openAssistant", projectId })}
+            >
+              <Sparkles size={13} strokeWidth={1.8} className="tree-icon" aria-hidden="true" />
+              <span className="tree-label">AI Chat</span>
+            </button>
+          </li>
           <TreeGroup
-            label="Chats"
+            label="Notes"
             icon={<MessagesSquare size={14} strokeWidth={1.8} className="tree-icon" aria-hidden="true" />}
             open={project.groups.chats}
             onToggle={() => dispatch({ type: "toggleGroup", projectId, group: "chats" })}
@@ -249,8 +263,8 @@ function ProjectTree({
               <button
                 type="button"
                 className="tree-action"
-                aria-label={`New chat in ${project.title}`}
-                title="New chat"
+                aria-label={`New notes in ${project.title}`}
+                title="New notes"
                 onClick={() => dispatch({ type: "newChat", projectId })}
               >
                 <Plus size={14} strokeWidth={2} aria-hidden="true" />
@@ -260,7 +274,7 @@ function ProjectTree({
             <ul className="tree-list">
               {project.chats.map((chat) => {
                 const title = chatTitle(chat);
-                const current = active && chat.id === project.activeChatId;
+                const current = active && project.pane === "notes" && chat.id === project.activeChatId;
                 const soleEmpty = project.chats.length === 1 && isEmptyChat(chat);
                 return (
                   <li className="tree-leaf-row" key={chat.id}>
@@ -278,7 +292,7 @@ function ProjectTree({
                       type="button"
                       className="tree-action is-quiet is-danger"
                       aria-label={`Move ${title} to Trash`}
-                      title={soleEmpty ? "The only chat is already empty" : "Move to Trash"}
+                      title={soleEmpty ? "The only notes are already empty" : "Move to Trash"}
                       disabled={soleEmpty}
                       onClick={() =>
                         dispatch({ type: "trashChat", projectId, chatId: chat.id, now: new Date() })

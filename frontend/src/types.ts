@@ -22,6 +22,19 @@ export interface Source {
   content: string;
 }
 
+export interface AssistantMessage {
+  refs?: { sourceId: number; start: number; end: number }[];
+  role: "user" | "assistant";
+  content: string;
+}
+
+export interface AssistantState {
+  messages: AssistantMessage[];
+  draft: string;
+}
+
+export type RightPane = "assistant" | "notes";
+
 export type GroupKey = "chats" | "sources" | "work";
 
 export interface Project {
@@ -37,6 +50,8 @@ export interface Project {
   activeDocId: number | null;
   sources: Source[];
   activeSourceId: number | null;
+  assistant: AssistantState;
+  pane: RightPane;
   expanded: boolean;
   groups: Record<GroupKey, boolean>;
 }

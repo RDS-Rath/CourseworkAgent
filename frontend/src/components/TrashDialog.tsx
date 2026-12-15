@@ -27,7 +27,7 @@ function itemTitle(entry: TrashItem): string {
 }
 
 function kindLabel(entry: TrashItem): string {
-  return entry.kind === "project" ? "project" : entry.kind === "doc" ? "document" : "chat";
+  return entry.kind === "project" ? "project" : entry.kind === "doc" ? "document" : "notes";
 }
 
 function parentTitle(projects: Project[], trash: TrashItem[], projectId: number): string {
@@ -95,7 +95,7 @@ export default function TrashDialog({ trash, projects, dispatch, onClose }: Tras
             </p>
             {confirmProject && (
               <p className="muted">
-                {`Its ${countLabel(confirmProject.chats.length, "chat")}, ${countLabel(confirmProject.docs.length, "document")} and ${countLabel(confirmProject.sources.length, "source")}${childTrashCount > 0 ? `, and ${countLabel(childTrashCount, "item")} from this project already in Trash,` : ""} will be deleted with it.`}
+                {`Its ${countLabel(confirmProject.chats.length, "note thread")}, ${countLabel(confirmProject.docs.length, "document")} and ${countLabel(confirmProject.sources.length, "source")}${childTrashCount > 0 ? `, and ${countLabel(childTrashCount, "item")} from this project already in Trash,` : ""} will be deleted with it.`}
               </p>
             )}
             <p className="muted">This cannot be undone.</p>
@@ -126,7 +126,7 @@ export default function TrashDialog({ trash, projects, dispatch, onClose }: Tras
                 </span>
                 <h3>Trash is empty</h3>
                 <p className="muted">
-                  Projects, chats and documents you move to Trash stay here until you restore or delete them.
+                  Projects, notes and documents you move to Trash stay here until you restore or delete them.
                 </p>
               </div>
             ) : (
@@ -146,8 +146,8 @@ export default function TrashDialog({ trash, projects, dispatch, onClose }: Tras
                         </div>
                         <div className="trash-meta">
                           {entry.kind === "project"
-                            ? `Project · ${countLabel(entry.item.chats.length, "chat")} · ${countLabel(entry.item.docs.length, "document")} · ${countLabel(entry.item.sources.length, "source")}`
-                            : `${entry.kind === "doc" ? "Document" : "Chat"} · in ${parent}`}
+                            ? `Project · ${countLabel(entry.item.chats.length, "note thread")} · ${countLabel(entry.item.docs.length, "document")} · ${countLabel(entry.item.sources.length, "source")}`
+                            : `${entry.kind === "doc" ? "Document" : "Notes"} · in ${parent}`}
                           {` · Deleted ${deletedFormat.format(entry.deletedAt)}`}
                         </div>
                         {parentMissing && (

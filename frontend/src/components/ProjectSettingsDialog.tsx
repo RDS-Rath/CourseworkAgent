@@ -75,7 +75,7 @@ export default function ProjectSettingsDialog({
               Move <strong>“{project.title}”</strong> to Trash?
             </p>
             <p className="muted">
-              Its {countLabel(chatCount, "chat")} and {countLabel(docCount, "document")} move with it. You can
+              Its {countLabel(chatCount, "note thread")} and {countLabel(docCount, "document")} move with it. You can
               restore the project from Trash with everything intact.
             </p>
           </div>
@@ -166,7 +166,7 @@ export default function ProjectSettingsDialog({
                 Contents
               </h3>
               <p className="setting-hint">
-                {countLabel(chatCount, "chat")} · {countLabel(docCount, "document")} ·{" "}
+                {countLabel(chatCount, "note thread")} · {countLabel(docCount, "document")} ·{" "}
                 {countLabel(noteCount, "note")}
               </p>
             </section>
