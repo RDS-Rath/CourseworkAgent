@@ -3,6 +3,7 @@
 #[cfg_attr(not(windows), allow(dead_code))]
 mod paths;
 mod storage;
+mod assistant;
 
 use paths::AppPaths;
 use storage::{LoadedWorkspace, Storage};
@@ -42,7 +43,13 @@ fn main() {
 
     let result = tauri::Builder::default()
         .manage(storage)
-        .invoke_handler(tauri::generate_handler![load_workspace, save_workspace, load_backup])
+        .invoke_handler(tauri::generate_handler![
+            load_workspace,
+            save_workspace,
+            load_backup,
+            assistant::list_local_models,
+            assistant::local_chat
+        ])
         .setup(move |app| {
             let window = app.config().app.windows.first().cloned().ok_or("missing main window configuration")?;
             tauri::WebviewWindowBuilder::from_config(app.handle(), &window)?

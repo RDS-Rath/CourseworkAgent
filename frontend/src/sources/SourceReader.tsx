@@ -111,7 +111,7 @@ function toPage(): string {
   );
 }
 
-function buildIndex(root: HTMLElement): SearchIndex {
+function buildIndex(root: HTMLElement | DocumentFragment): SearchIndex {
   const walker = root.ownerDocument.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
   const nodes: SearchIndex["nodes"] = [];
   const owners: (Node | null)[] = [];
@@ -153,6 +153,13 @@ function buildIndex(root: HTMLElement): SearchIndex {
     }
   });
   return { text: new TextDecoder("utf-16le").decode(chars.subarray(0, length)), map: map.subarray(0, length), nodes };
+}
+
+// Use the exact same inert nodes and word boundaries as the reader's search.
+export function visibleSourceText(filename: string, content: string): string {
+  if (!/\.html?$/i.test(filename)) return content;
+  const { body } = toModel(filename, content);
+  return body ? buildIndex(body).text.trim() : "";
 }
 
 function markMatches(index: SearchIndex, query: string) {
@@ -285,7 +292,12 @@ export default function SourceReader({ filename, content, query, occurrence, onC
     setCount(found.hits.length);
     setMore(found.more);
     show(cited());
+    const clear = term && term === query ? window.setTimeout(() => {
+      setSearch((value) => value === term ? "" : value);
+      setTerm((value) => value === term ? "" : value);
+    }, 3000) : undefined;
     return () => {
+      window.clearTimeout(clear);
       found.undo();
       hits.current = [];
       shown.current = [];
