@@ -12,10 +12,19 @@ const WEBVIEW_DIR: &str = "webview";
 const TEMP_DIR: &str = "temp";
 const MAX_USERNAME_CHARS: usize = 64;
 
+#[cfg_attr(not(any(windows, test)), allow(dead_code))]
+const LOCAL_DIR: &str = ".local";
+#[cfg_attr(not(any(windows, test)), allow(dead_code))]
+const ROOT_MARKER: &str = ".courseworkagent-root";
+
 const DRIVE_UNAVAILABLE: &str = "CourseworkAgent keeps all of its data on drive D:, but a writable local D: drive is not available. Connect or restore drive D: and start CourseworkAgent again.";
-const FOLDER_UNAVAILABLE: &str = "CourseworkAgent could not create its data folder on drive D:. Check that D:\\CourseworkAgentData is writable and start CourseworkAgent again.";
-const FOLDER_UNSAFE: &str = "CourseworkAgent's data folder on drive D: is a link or is redirected to another location, so it was not opened. Remove the link under D:\\CourseworkAgentData and start CourseworkAgent again.";
+const FOLDER_UNAVAILABLE: &str = "CourseworkAgent could not create its data folder on drive D:. Check that the .local\\CourseworkAgentData folder in the CourseworkAgent folder is writable and start CourseworkAgent again.";
+const FOLDER_UNSAFE: &str = "CourseworkAgent's data folder on drive D: is a link or is redirected to another location, so it was not opened. Remove the link in or above the .local\\CourseworkAgentData folder and start CourseworkAgent again.";
 const USERNAME_UNSAFE: &str = "CourseworkAgent could not work out a safe folder name from the Windows user name, so it did not start.";
+#[cfg_attr(not(any(windows, test)), allow(dead_code))]
+const APP_OFF_DRIVE: &str = "CourseworkAgent keeps its data in a .local folder beside the app on drive D:, but the app is not running from a real folder on drive D:. Move CourseworkAgent into a folder on drive D: and start it again.";
+#[cfg_attr(not(any(windows, test)), allow(dead_code))]
+const ROOT_FORBIDDEN: &str = "CourseworkAgent does not create its .local data folder directly in the root of drive D:. Move CourseworkAgent (and its .courseworkagent-root file, if any) into a folder on drive D: and start it again.";
 
 #[derive(Debug, Clone)]
 pub struct AppPaths {
@@ -25,7 +34,7 @@ pub struct AppPaths {
     pub temp: PathBuf,
 }
 
-/// Resolves the D:-only data folders, verifies them and points the webview
+/// Resolves the D:-only data folders (see `data_base`), verifies them and points the webview
 /// profile and temporary files at them. Must run before Tauri starts.
 #[cfg(windows)]
 pub fn prepare() -> Result<AppPaths, String> {
@@ -37,7 +46,19 @@ pub fn prepare() -> Result<AppPaths, String> {
         .map(|name| name.to_string_lossy().into_owned())
         .unwrap_or_default();
     let test_mode = std::env::var_os(TEST_MODE_ENV).is_some_and(|value| value == "1");
-    let paths = prepare_under(drive, &username, test_mode)?;
+    let name = sanitise_username(&username).ok_or(USERNAME_UNSAFE)?;
+    // Resolve links and SUBST drives first, so a redirected location is never written to.
+    let exe = std::env::current_exe()
+        .and_then(fs::canonicalize)
+        .map_err(|_| APP_OFF_DRIVE.to_string())?;
+    let exe = exe.to_string_lossy();
+    let exe = exe.strip_prefix(r"\\?\").unwrap_or(&*exe);
+    let exe = match exe.get(..3) {
+        Some(prefix) if prefix.eq_ignore_ascii_case(r"D:\") => drive.join(&exe[3..]),
+        _ => PathBuf::from(exe),
+    };
+    let base = data_base(&exe, drive, &name)?;
+    let paths = prepare_under(&base, &username, test_mode)?;
     std::env::set_var("WEBVIEW2_USER_DATA_FOLDER", &paths.webview);
     std::env::set_var("TMP", &paths.temp);
     std::env::set_var("TEMP", &paths.temp);
@@ -83,6 +104,40 @@ fn is_reserved_name(name: &str) -> bool {
         || (upper.len() == 4
             && (upper.starts_with("COM") || upper.starts_with("LPT"))
             && upper.ends_with(|c: char| c.is_ascii_digit()))
+}
+
+/// Picks the folder that holds `CourseworkAgentData`. The nearest folder above
+/// the executable with a plain `.courseworkagent-root` file wins and its
+/// `.local` is used. Without a marker, an existing Preview 1 workspace directly
+/// on the drive keeps working; otherwise `.local` beside the executable is
+/// used. `.local` is never created in the drive root or off the drive.
+#[cfg_attr(not(any(windows, test)), allow(dead_code))]
+fn data_base(exe: &Path, drive: &Path, name: &str) -> Result<PathBuf, String> {
+    let exe_dir = exe.parent().filter(|dir| dir.starts_with(drive));
+    let marked = exe_dir.and_then(|dir| dir.ancestors().take_while(|dir| dir.starts_with(drive)).find(|dir| has_marker(dir)));
+    if marked.is_none() {
+        let legacy = drive.join(DATA_DIR).join(name).join(DATABASE_FILE);
+        if fs::symlink_metadata(&legacy).is_ok_and(|meta| meta.is_file()) {
+            return Ok(drive.to_path_buf());
+        }
+    }
+    let home = marked.or(exe_dir).ok_or(APP_OFF_DRIVE)?;
+    if home == drive || home.parent().is_none() {
+        return Err(ROOT_FORBIDDEN.into());
+    }
+    let base = home.join(LOCAL_DIR);
+    match fs::create_dir(&base) {
+        Ok(()) => {}
+        Err(err) if err.kind() == io::ErrorKind::AlreadyExists => {}
+        Err(_) => return Err(FOLDER_UNAVAILABLE.into()),
+    }
+    ensure_plain(&base, true)?;
+    Ok(base)
+}
+
+#[cfg_attr(not(any(windows, test)), allow(dead_code))]
+fn has_marker(dir: &Path) -> bool {
+    fs::symlink_metadata(dir.join(ROOT_MARKER)).is_ok_and(|meta| meta.is_file() && !is_redirected(&meta))
 }
 
 pub fn prepare_under(drive_root: &Path, username: &str, test_mode: bool) -> Result<AppPaths, String> {
@@ -160,23 +215,24 @@ pub mod test_support {
 
     static NEXT: AtomicUsize = AtomicUsize::new(0);
 
-    /// A unique scratch folder that is removed on drop. On Windows it lives
-    /// under D:\CourseworkAgentTestTmp so tests never write to another drive.
+    /// A unique scratch folder that is removed on drop. It lives under the
+    /// system temporary folder (TEMP), in CourseworkAgentTestTmp.
     pub struct TestDir(PathBuf);
 
     impl TestDir {
         pub fn new(label: &str) -> Self {
-            let base = if cfg!(windows) {
-                PathBuf::from(r"D:\CourseworkAgentTestTmp")
-            } else {
-                std::env::temp_dir().join("CourseworkAgentTestTmp")
-            };
+            let base = std::env::temp_dir().join("CourseworkAgentTestTmp");
             let dir = base.join(format!(
                 "{label}-{}-{}",
                 std::process::id(),
                 NEXT.fetch_add(1, Ordering::Relaxed)
             ));
             fs::create_dir_all(&dir).expect("failed to create the test folder");
+            let dir = fs::canonicalize(&dir).expect("failed to resolve the test folder");
+            let dir = match dir.to_str().and_then(|text| text.strip_prefix(r"\\?\")) {
+                Some(plain) => PathBuf::from(plain),
+                None => dir,
+            };
             Self(dir)
         }
 
@@ -231,6 +287,58 @@ mod tests {
         assert_eq!(paths.database, qa_root.join("workspace.sqlite3"));
         assert!(paths.webview.starts_with(&qa_root));
         assert!(paths.temp.starts_with(&qa_root));
+    }
+
+    fn fake_exe(dir: &Path) -> PathBuf {
+        fs::create_dir_all(dir).unwrap();
+        dir.join("CourseworkAgent.exe")
+    }
+
+    #[test]
+    fn nearest_marker_above_the_exe_selects_its_local_folder() {
+        let dir = TestDir::new("paths-marker");
+        let project = dir.path().join("project");
+        let nested = project.join(LOCAL_DIR).join("build").join("release");
+        let exe = fake_exe(&nested);
+        fs::write(project.join(ROOT_MARKER), b"").unwrap();
+        fs::create_dir_all(dir.path().join(DATA_DIR).join("alice")).unwrap();
+        fs::write(dir.path().join(DATA_DIR).join("alice").join(DATABASE_FILE), b"").unwrap();
+        let base = data_base(&exe, dir.path(), "alice").unwrap();
+        assert_eq!(base, project.join(LOCAL_DIR));
+        assert!(!nested.join(LOCAL_DIR).exists());
+        let paths = prepare_under(&base, "alice", false).unwrap();
+        assert_eq!(paths.root, project.join(LOCAL_DIR).join(DATA_DIR).join("alice"));
+    }
+
+    #[test]
+    fn without_a_marker_only_an_existing_workspace_uses_the_drive_folder() {
+        let dir = TestDir::new("paths-legacy");
+        let exe = fake_exe(&dir.path().join("app"));
+        let base = data_base(&exe, dir.path(), "alice").unwrap();
+        assert_eq!(base, dir.path().join("app").join(LOCAL_DIR));
+        assert!(!dir.path().join(DATA_DIR).exists());
+
+        let legacy = dir.path().join(DATA_DIR).join("alice");
+        fs::create_dir_all(&legacy).unwrap();
+        assert_eq!(data_base(&exe, dir.path(), "alice").unwrap(), dir.path().join("app").join(LOCAL_DIR));
+        fs::write(legacy.join(DATABASE_FILE), b"").unwrap();
+        assert_eq!(data_base(&exe, dir.path(), "alice").unwrap(), dir.path());
+        assert_eq!(data_base(&exe, dir.path(), "bob").unwrap(), dir.path().join("app").join(LOCAL_DIR));
+    }
+
+    #[test]
+    fn local_folder_is_never_created_in_the_drive_root_or_off_the_drive() {
+        let dir = TestDir::new("paths-root");
+        let drive = dir.path().join("drive");
+        let exe = fake_exe(&drive);
+        assert!(data_base(&exe, &drive, "alice").is_err());
+        let nested = fake_exe(&drive.join("app"));
+        fs::write(drive.join(ROOT_MARKER), b"").unwrap();
+        assert!(data_base(&nested, &drive, "alice").is_err());
+        let outside = fake_exe(&dir.path().join("elsewhere"));
+        assert!(data_base(&outside, &drive, "alice").is_err());
+        assert!(!drive.join(LOCAL_DIR).exists());
+        assert!(!dir.path().join("elsewhere").join(LOCAL_DIR).exists());
     }
 
     #[test]
