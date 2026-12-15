@@ -38,6 +38,16 @@ export interface ProjectDraft {
   module: string;
 }
 
+export type ThemeChoice = "system" | "light" | "dark";
+
+export type FontSize = "small" | "default" | "large" | "xlarge";
+
+export interface Appearance {
+  theme: ThemeChoice;
+  accent: string;
+  fontSize: FontSize;
+}
+
 export type View =
   | { name: "home" }
   | { name: "create" }

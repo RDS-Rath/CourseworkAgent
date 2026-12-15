@@ -1,4 +1,4 @@
-import { Layers, PanelLeft, PanelRight, Plus } from "lucide-react";
+import { Layers, Palette, PanelLeft, PanelRight, Plus } from "lucide-react";
 import type { Project } from "../types";
 
 interface TopBarProps {
@@ -9,6 +9,7 @@ interface TopBarProps {
   chatOpen: boolean;
   onToggleChat?: () => void;
   onNewProject?: () => void;
+  onAppearance: () => void;
 }
 
 export default function TopBar({
@@ -19,6 +20,7 @@ export default function TopBar({
   chatOpen,
   onToggleChat,
   onNewProject,
+  onAppearance,
 }: TopBarProps) {
   const chatLabel = chatOpen ? "Hide chat panel" : "Show chat panel";
 
@@ -52,24 +54,36 @@ export default function TopBar({
           </>
         )}
       </div>
-      {onToggleChat && (
+      <div className="topbar-right">
+        {onToggleChat && (
+          <button
+            type="button"
+            className={chatOpen ? "icon-btn is-on" : "icon-btn"}
+            onClick={onToggleChat}
+            aria-pressed={chatOpen}
+            aria-label={chatLabel}
+            title={chatLabel}
+          >
+            <PanelRight size={17} strokeWidth={1.9} aria-hidden="true" />
+          </button>
+        )}
         <button
           type="button"
-          className={chatOpen ? "icon-btn is-on" : "icon-btn"}
-          onClick={onToggleChat}
-          aria-pressed={chatOpen}
-          aria-label={chatLabel}
-          title={chatLabel}
+          className="icon-btn"
+          onClick={onAppearance}
+          aria-haspopup="dialog"
+          aria-label="Appearance"
+          title="Appearance"
         >
-          <PanelRight size={17} strokeWidth={1.9} aria-hidden="true" />
+          <Palette size={17} strokeWidth={1.9} aria-hidden="true" />
         </button>
-      )}
-      {onNewProject && (
-        <button type="button" className="btn btn-primary" onClick={onNewProject}>
-          <Plus size={16} strokeWidth={2.25} aria-hidden="true" />
-          New project
-        </button>
-      )}
+        {onNewProject && (
+          <button type="button" className="btn btn-primary" onClick={onNewProject}>
+            <Plus size={16} strokeWidth={2.25} aria-hidden="true" />
+            New project
+          </button>
+        )}
+      </div>
     </header>
   );
 }

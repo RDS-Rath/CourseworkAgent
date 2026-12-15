@@ -2,7 +2,7 @@
 
 A local Windows desktop app built with Tauri 2 and a Vite + React 19 + TypeScript frontend.
 
-## Status: stage D1.3
+## Status: stage D1.4
 
 What works now:
 
@@ -16,14 +16,19 @@ What works now:
   hide independently.
 - Created projects appear under **Recent projects** on Home and can be reopened with their
   chats, notes, unsent drafts, documents and open document intact.
+- An **Appearance** dialog, opened from the palette button in the top bar on every screen:
+  System, Light or Dark theme, an accent colour (presets or any custom colour), a reading
+  text size, and a reset for pane widths.
 
 What does not exist yet:
 
-- Persistence. Projects, chats, notes and documents live in memory and are lost when the
-  app closes. Documents cannot be saved, exported or deleted.
+- Persistence. Projects, chats, notes, documents and appearance choices live in memory and
+  are lost when the app closes; the app always starts with the System theme, the default
+  purple and the default text size. Documents cannot be saved, exported or deleted.
+- Project settings, and renaming or deleting projects or chats.
 - AI replies or any model connection. The chat only records the notes you type.
 - Sources. The group is listed but nothing can be added.
-- Text formatting in documents (plain text only) and appearance or theme settings.
+- Text formatting in documents (plain text only).
 - Accounts or network access.
 
 ## User guide
@@ -57,10 +62,30 @@ What does not exist yet:
   The explorer starts at 220 px (180 to 360 px) and the chat panel at 31% of the width
   (at least 264 px). Widths are limited so the centre pane keeps at least 300 px, are
   re-limited when the window is resized, and are remembered until the app closes.
+- **Appearance**: the palette button at the right of the top bar opens the dialog. Changes
+  apply immediately as a live preview; there is nothing to confirm. Close it with **Done**,
+  the **X**, **Escape** or a click outside the dialog.
+  - **Theme**: **System** (the default) follows the Windows light or dark setting and
+    switches with it; **Light** and **Dark** override it.
+  - **Accent colour**: pick a preset swatch, use the **Custom** colour picker, or type a hex
+    value such as `#0f7a72`. The default is purple `#6548d0`. Primary buttons are filled
+    with the exact colour and their text switches between white and black to stay readable.
+    Accent-coloured text, icons, focus outlines and the tinted selection are darkened (light
+    theme) or lightened (dark theme) from the chosen colour until they reach a readable
+    contrast, so very pale, very dark or grey choices still give a visible selection but
+    may look less like the colour picked.
+  - **Reading text size**: Small, Default, Large or Extra large. It scales chat notes and
+    the document page (title and text) only; menus, the explorer and the note box keep
+    their size.
+  - **Reset pane widths** returns the explorer and chat panel to their default widths.
+  - **Restore defaults** resets theme, accent colour and text size. It does not change
+    pane widths.
 
 ## Layout
 
-- `frontend/` - Vite + React frontend (`src/`), built to `frontend/dist`.
+- `frontend/` - Vite + React frontend (`src/`), built to `frontend/dist`. Appearance lives
+  in `AppState.appearance` (`src/state.ts`); `src/appearance.ts` derives the accent palette
+  and applies it as CSS variables. No browser storage or WebView settings are used.
 - `frontend/src-tauri/` - Tauri 2 Rust shell. `build.rs` generates `icons/icon.ico`
   at build time, so no binary icon is committed.
 

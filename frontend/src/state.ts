@@ -1,4 +1,4 @@
-import type { Chat, GroupKey, Project, ProjectDraft, View, WorkDoc } from "./types";
+import type { Appearance, Chat, GroupKey, Project, ProjectDraft, View, WorkDoc } from "./types";
 
 export interface AppState {
   projects: Project[];
@@ -7,6 +7,7 @@ export interface AppState {
   chatOpen: boolean;
   sidebarWidth: number;
   chatWidth: number | null;
+  appearance: Appearance;
   nextId: number;
 }
 
@@ -18,6 +19,9 @@ export type Action =
   | { type: "toggleFocus" }
   | { type: "setSidebarWidth"; width: number }
   | { type: "setChatWidth"; width: number | null }
+  | { type: "resetPaneWidths" }
+  | { type: "setAppearance"; patch: Partial<Appearance> }
+  | { type: "resetAppearance" }
   | { type: "createProject"; draft: ProjectDraft; now: Date }
   | { type: "openProject"; projectId: number }
   | { type: "toggleProject"; projectId: number }
@@ -34,6 +38,14 @@ export type Action =
 
 export const SIDEBAR_DEFAULT_WIDTH = 220;
 
+export const DEFAULT_ACCENT = "#6548d0";
+
+export const DEFAULT_APPEARANCE: Appearance = {
+  theme: "system",
+  accent: DEFAULT_ACCENT,
+  fontSize: "default",
+};
+
 export const initialState: AppState = {
   projects: [],
   view: { name: "home" },
@@ -41,6 +53,7 @@ export const initialState: AppState = {
   chatOpen: true,
   sidebarWidth: SIDEBAR_DEFAULT_WIDTH,
   chatWidth: null,
+  appearance: DEFAULT_APPEARANCE,
   nextId: 1,
 };
 
@@ -94,6 +107,12 @@ export function reducer(state: AppState, action: Action): AppState {
       return { ...state, sidebarWidth: action.width };
     case "setChatWidth":
       return { ...state, chatWidth: action.width };
+    case "resetPaneWidths":
+      return { ...state, sidebarWidth: SIDEBAR_DEFAULT_WIDTH, chatWidth: null };
+    case "setAppearance":
+      return { ...state, appearance: { ...state.appearance, ...action.patch } };
+    case "resetAppearance":
+      return { ...state, appearance: DEFAULT_APPEARANCE };
     case "createProject": {
       const projectId = state.nextId;
       const chatId = projectId + 1;
