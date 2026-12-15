@@ -95,7 +95,7 @@ export default function TrashDialog({ trash, projects, dispatch, onClose }: Tras
             </p>
             {confirmProject && (
               <p className="muted">
-                {`Its ${countLabel(confirmProject.chats.length, "chat")} and ${countLabel(confirmProject.docs.length, "document")}${childTrashCount > 0 ? `, and ${countLabel(childTrashCount, "item")} from this project already in Trash,` : ""} will be deleted with it.`}
+                {`Its ${countLabel(confirmProject.chats.length, "chat")}, ${countLabel(confirmProject.docs.length, "document")} and ${countLabel(confirmProject.sources.length, "source")}${childTrashCount > 0 ? `, and ${countLabel(childTrashCount, "item")} from this project already in Trash,` : ""} will be deleted with it.`}
               </p>
             )}
             <p className="muted">This cannot be undone.</p>
@@ -146,7 +146,7 @@ export default function TrashDialog({ trash, projects, dispatch, onClose }: Tras
                         </div>
                         <div className="trash-meta">
                           {entry.kind === "project"
-                            ? `Project · ${countLabel(entry.item.chats.length, "chat")} · ${countLabel(entry.item.docs.length, "document")}`
+                            ? `Project · ${countLabel(entry.item.chats.length, "chat")} · ${countLabel(entry.item.docs.length, "document")} · ${countLabel(entry.item.sources.length, "source")}`
                             : `${entry.kind === "doc" ? "Document" : "Chat"} · in ${parent}`}
                           {` · Deleted ${deletedFormat.format(entry.deletedAt)}`}
                         </div>

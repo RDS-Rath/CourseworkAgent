@@ -16,6 +16,12 @@ export interface WorkDoc {
   body: string;
 }
 
+export interface Source {
+  id: number;
+  filename: string;
+  content: string;
+}
+
 export type GroupKey = "chats" | "sources" | "work";
 
 export interface Project {
@@ -29,6 +35,8 @@ export interface Project {
   activeChatId: number;
   docs: WorkDoc[];
   activeDocId: number | null;
+  sources: Source[];
+  activeSourceId: number | null;
   expanded: boolean;
   groups: Record<GroupKey, boolean>;
 }

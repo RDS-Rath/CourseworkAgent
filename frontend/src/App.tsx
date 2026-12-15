@@ -1,22 +1,33 @@
-import { useCallback, useLayoutEffect, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import TopBar from "./components/TopBar";
 import AppearanceDialog from "./components/AppearanceDialog";
 import HomeScreen from "./components/HomeScreen";
 import CreateProjectForm from "./components/CreateProjectForm";
 import ProjectScreen from "./components/ProjectScreen";
 import ProjectSettingsDialog from "./components/ProjectSettingsDialog";
+import RemoveSourceDialog from "./components/RemoveSourceDialog";
+import IntakeNotice from "./components/IntakeNotice";
 import TrashDialog from "./components/TrashDialog";
 import { CloseDialog, LoadScreen, SaveAlert } from "./components/StoragePanels";
 import { applyAppearance, useSystemDark } from "./appearance";
-import { SIDEBAR_DEFAULT_WIDTH } from "./state";
+import { SOURCE_ACCEPT } from "./sources/intake";
+import { useSourceIntake } from "./sources/useSourceIntake";
+import { hasCentrePane, SIDEBAR_DEFAULT_WIDTH } from "./state";
 import { useWorkspace } from "./useWorkspace";
 import type { ProjectDraft } from "./types";
 
-type DialogState = { name: "settings"; projectId: number; trash: boolean } | { name: "trash" } | null;
+type DialogState =
+  | { name: "settings"; projectId: number; trash: boolean }
+  | { name: "trash" }
+  | { name: "removeSource"; projectId: number; sourceId: number }
+  | null;
 
 export default function App() {
   const workspace = useWorkspace();
   const { state, dispatch } = workspace;
+  const stateRef = useRef(state);
+  stateRef.current = state;
+  const intake = useSourceIntake(stateRef, dispatch);
   const { projects, view, sidebarOpen, chatOpen, appearance } = state;
   const [appearanceOpen, setAppearanceOpen] = useState(false);
   const [dialog, setDialog] = useState<DialogState>(null);
@@ -42,8 +53,14 @@ export default function App() {
     view.name === "project" ? projects.find((p) => p.id === view.id) : undefined;
   const settingsProject =
     dialog?.name === "settings" ? projects.find((p) => p.id === dialog.projectId) : undefined;
+  const removeSourceProject =
+    dialog?.name === "removeSource" ? projects.find((p) => p.id === dialog.projectId) : undefined;
+  const removeSource =
+    dialog?.name === "removeSource"
+      ? removeSourceProject?.sources.find((source) => source.id === dialog.sourceId)
+      : undefined;
   const onHome = view.name !== "create" && !activeProject;
-  const docOpen = activeProject !== undefined && activeProject.activeDocId !== null;
+  const docOpen = activeProject !== undefined && hasCentrePane(activeProject);
 
   if (workspace.phase === "loading" || workspace.phase === "failed") {
     return <LoadScreen workspace={workspace} />;
@@ -51,6 +68,16 @@ export default function App() {
 
   return (
     <div className="app">
+      <input
+        ref={intake.inputRef}
+        type="file"
+        multiple
+        accept={SOURCE_ACCEPT}
+        hidden
+        tabIndex={-1}
+        aria-hidden="true"
+        onChange={intake.onFiles}
+      />
       <TopBar
         onHome={goHome}
         project={activeProject}
@@ -61,10 +88,12 @@ export default function App() {
         onNewProject={onHome ? startCreate : undefined}
         onAppearance={openAppearance}
         onProjectSettings={activeProject ? () => openSettings(activeProject.id) : undefined}
+        onAddSources={activeProject ? () => intake.pick(activeProject.id) : undefined}
         trashCount={state.trash.length}
         onTrash={openTrash}
       />
       <SaveAlert workspace={workspace} />
+      {intake.notice && <IntakeNotice notice={intake.notice} onDismiss={intake.dismiss} />}
       <main className={activeProject ? "content content-fixed" : "content"}>
         {view.name === "create" ? (
           <CreateProjectForm onCreate={createProject} onCancel={goHome} />
@@ -79,6 +108,8 @@ export default function App() {
             dispatch={dispatch}
             saveLabel={workspace.label}
             onProjectSettings={openSettings}
+            onAddSources={intake.pick}
+            onRemoveSource={(projectId, sourceId) => setDialog({ name: "removeSource", projectId, sourceId })}
           />
         ) : (
           <HomeScreen
@@ -91,6 +122,14 @@ export default function App() {
           />
         )}
       </main>
+      {dialog?.name === "removeSource" && removeSourceProject && removeSource && (
+        <RemoveSourceDialog
+          project={removeSourceProject}
+          source={removeSource}
+          dispatch={dispatch}
+          onClose={closeDialog}
+        />
+      )}
       {dialog?.name === "settings" && settingsProject && (
         <ProjectSettingsDialog
           key={settingsProject.id}

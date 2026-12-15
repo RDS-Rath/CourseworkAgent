@@ -3,7 +3,9 @@ import type { Dispatch } from "react";
 import Sidebar from "./Sidebar";
 import ChatPane from "./ChatPane";
 import DocPane from "./DocPane";
+import ProjectStart from "./ProjectStart";
 import Resizer from "./Resizer";
+import SourceReader from "../sources/SourceReader";
 import { SIDEBAR_DEFAULT_WIDTH } from "../state";
 import type { Action } from "../state";
 import type { Project } from "../types";
@@ -18,6 +20,8 @@ interface ProjectScreenProps {
   dispatch: Dispatch<Action>;
   saveLabel: string;
   onProjectSettings: (projectId: number, trash?: boolean) => void;
+  onAddSources: (projectId: number) => void;
+  onRemoveSource: (projectId: number, sourceId: number) => void;
 }
 
 const SIDEBAR_MIN = 180;
@@ -39,6 +43,8 @@ export default function ProjectScreen({
   dispatch,
   saveLabel,
   onProjectSettings,
+  onAddSources,
+  onRemoveSource,
 }: ProjectScreenProps) {
   const workspaceRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(() => window.innerWidth);
@@ -54,7 +60,10 @@ export default function ProjectScreen({
 
   const chat = project.chats.find((c) => c.id === project.activeChatId) ?? project.chats[0];
   const doc = project.docs.find((d) => d.id === project.activeDocId);
-  const chatDocked = doc !== undefined && chatOpen;
+  const source = project.sources.find((item) => item.id === project.activeSourceId);
+  const showStart = !source && !doc && project.sources.length === 0;
+  const hasCentre = source !== undefined || doc !== undefined || showStart;
+  const chatDocked = hasCentre && chatOpen;
 
   const sidebarMax = Math.max(
     SIDEBAR_MIN,
@@ -73,6 +82,8 @@ export default function ProjectScreen({
           width={railWidth}
           dispatch={dispatch}
           onProjectSettings={onProjectSettings}
+          onAddSources={onAddSources}
+          onRemoveSource={onRemoveSource}
         />
       )}
       {sidebarOpen && (
@@ -87,7 +98,14 @@ export default function ProjectScreen({
           onReset={() => dispatch({ type: "setSidebarWidth", width: SIDEBAR_DEFAULT_WIDTH })}
         />
       )}
-      {doc && (
+      {source ? (
+        <SourceReader
+          key={source.id}
+          filename={source.filename}
+          content={source.content}
+          onClose={() => dispatch({ type: "closeSource", projectId: project.id })}
+        />
+      ) : doc ? (
         <DocPane
           projectId={project.id}
           doc={doc}
@@ -95,7 +113,14 @@ export default function ProjectScreen({
           dispatch={dispatch}
           saveLabel={saveLabel}
         />
-      )}
+      ) : showStart ? (
+        <ProjectStart
+          project={project}
+          onAddSources={() => onAddSources(project.id)}
+          onNewDoc={() => dispatch({ type: "newDoc", projectId: project.id })}
+          onProjectSettings={() => onProjectSettings(project.id)}
+        />
+      ) : null}
       {chatDocked && (
         <Resizer
           label="Resize chat panel"
@@ -108,11 +133,11 @@ export default function ProjectScreen({
           onReset={() => dispatch({ type: "setChatWidth", width: null })}
         />
       )}
-      {(!doc || chatOpen) && (
+      {(!hasCentre || chatOpen) && (
         <ChatPane
           projectId={project.id}
           chat={chat}
-          dockWidth={doc ? dockWidth : undefined}
+          dockWidth={hasCentre ? dockWidth : undefined}
           dispatch={dispatch}
           saveLabel={saveLabel}
         />

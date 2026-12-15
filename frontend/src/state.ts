@@ -1,3 +1,5 @@
+import { planSources } from "./sources/intake";
+import type { SourceFile } from "./sources/intake";
 import type { Appearance, Chat, GroupKey, Project, ProjectDraft, TrashItem, View, WorkDoc } from "./types";
 
 export interface AppState {
@@ -43,7 +45,11 @@ export type Action =
   | { type: "selectDoc"; projectId: number; docId: number }
   | { type: "closeDoc"; projectId: number }
   | { type: "renameDoc"; projectId: number; docId: number; title: string }
-  | { type: "setDocBody"; projectId: number; docId: number; body: string };
+  | { type: "setDocBody"; projectId: number; docId: number; body: string }
+  | { type: "addSources"; projectId: number; files: SourceFile[] }
+  | { type: "openSource"; projectId: number; sourceId: number }
+  | { type: "closeSource"; projectId: number }
+  | { type: "removeSource"; projectId: number; sourceId: number };
 
 export const SIDEBAR_DEFAULT_WIDTH = 220;
 
@@ -90,6 +96,10 @@ function emptyChat(id: number): Chat {
 
 export function isEmptyChat(chat: Chat): boolean {
   return chat.notes.length === 0 && chat.draft === "";
+}
+
+export function hasCentrePane(project: Project): boolean {
+  return project.activeSourceId !== null || project.activeDocId !== null || project.sources.length === 0;
 }
 
 function mapProject(state: AppState, projectId: number, fn: (project: Project) => Project): AppState {
@@ -141,6 +151,8 @@ export function reducer(state: AppState, action: Action): AppState {
         activeChatId: chatId,
         docs: [],
         activeDocId: null,
+        sources: [],
+        activeSourceId: null,
         expanded: true,
         groups: { chats: true, sources: true, work: true },
       };
@@ -293,6 +305,7 @@ export function reducer(state: AppState, action: Action): AppState {
           ...p,
           docs: [...p.docs, { id: docId, title: UNTITLED_DOC, body: "" }],
           activeDocId: docId,
+          activeSourceId: null,
           expanded: true,
           groups: { ...p.groups, work: true },
         })),
@@ -302,11 +315,54 @@ export function reducer(state: AppState, action: Action): AppState {
     }
     case "selectDoc":
       return {
-        ...mapProject(state, action.projectId, (p) => ({ ...p, activeDocId: action.docId })),
+        ...mapProject(state, action.projectId, (p) => ({ ...p, activeDocId: action.docId, activeSourceId: null })),
         view: { name: "project", id: action.projectId },
       };
     case "closeDoc":
       return mapProject(state, action.projectId, (p) => ({ ...p, activeDocId: null }));
+    case "addSources": {
+      const plan = planSources(state, action.projectId, action.files);
+      if (plan.accepted.length === 0) return state;
+      const firstId = state.nextId;
+      return {
+        ...mapProject(state, action.projectId, (p) => ({
+          ...p,
+          sources: [
+            ...p.sources,
+            ...plan.accepted.map((file, index) => ({
+              id: firstId + index,
+              filename: file.filename,
+              content: file.content,
+            })),
+          ],
+          expanded: true,
+          groups: { ...p.groups, sources: true },
+        })),
+        nextId: firstId + plan.accepted.length,
+      };
+    }
+    case "openSource": {
+      const project = state.projects.find((p) => p.id === action.projectId);
+      if (!project?.sources.some((source) => source.id === action.sourceId)) return state;
+      return {
+        ...mapProject(state, action.projectId, (p) => ({ ...p, activeSourceId: action.sourceId })),
+        view: { name: "project", id: action.projectId },
+      };
+    }
+    case "closeSource":
+      return mapProject(state, action.projectId, (p) => ({ ...p, activeSourceId: null }));
+    case "removeSource": {
+      const project = state.projects.find((p) => p.id === action.projectId);
+      if (!project?.sources.some((source) => source.id === action.sourceId)) return state;
+      return {
+        ...mapProject(state, action.projectId, (p) => ({
+          ...p,
+          sources: p.sources.filter((source) => source.id !== action.sourceId),
+          activeSourceId: p.activeSourceId === action.sourceId ? null : p.activeSourceId,
+        })),
+        purgeSeq: state.purgeSeq + 1,
+      };
+    }
     case "renameDoc":
       return mapProject(state, action.projectId, (p) =>
         mapDoc(p, action.docId, (d) => ({ ...d, title: action.title })),
