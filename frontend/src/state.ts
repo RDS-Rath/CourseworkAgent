@@ -1,16 +1,20 @@
-import type { Chat, GroupKey, Project, ProjectDraft, View, WorkDoc } from "./types";
+import type { Appearance, Chat, GroupKey, Project, ProjectDraft, TrashItem, View, WorkDoc } from "./types";
 
 export interface AppState {
   projects: Project[];
+  trash: TrashItem[];
   view: View;
   sidebarOpen: boolean;
   chatOpen: boolean;
   sidebarWidth: number;
   chatWidth: number | null;
+  appearance: Appearance;
   nextId: number;
+  purgeSeq: number;
 }
 
 export type Action =
+  | { type: "hydrate"; state: AppState }
   | { type: "goHome" }
   | { type: "startCreate" }
   | { type: "toggleSidebar" }
@@ -18,7 +22,16 @@ export type Action =
   | { type: "toggleFocus" }
   | { type: "setSidebarWidth"; width: number }
   | { type: "setChatWidth"; width: number | null }
+  | { type: "resetPaneWidths" }
+  | { type: "setAppearance"; patch: Partial<Appearance> }
+  | { type: "resetAppearance" }
   | { type: "createProject"; draft: ProjectDraft; now: Date }
+  | { type: "updateProject"; projectId: number; draft: ProjectDraft }
+  | { type: "trashProject"; projectId: number; now: Date }
+  | { type: "trashDoc"; projectId: number; docId: number; now: Date }
+  | { type: "trashChat"; projectId: number; chatId: number; now: Date }
+  | { type: "restoreTrash"; id: number }
+  | { type: "purgeTrash"; id: number }
   | { type: "openProject"; projectId: number }
   | { type: "toggleProject"; projectId: number }
   | { type: "toggleGroup"; projectId: number; group: GroupKey }
@@ -34,14 +47,25 @@ export type Action =
 
 export const SIDEBAR_DEFAULT_WIDTH = 220;
 
+export const DEFAULT_ACCENT = "#6548d0";
+
+export const DEFAULT_APPEARANCE: Appearance = {
+  theme: "system",
+  accent: DEFAULT_ACCENT,
+  fontSize: "default",
+};
+
 export const initialState: AppState = {
   projects: [],
+  trash: [],
   view: { name: "home" },
   sidebarOpen: true,
   chatOpen: true,
   sidebarWidth: SIDEBAR_DEFAULT_WIDTH,
   chatWidth: null,
+  appearance: DEFAULT_APPEARANCE,
   nextId: 1,
+  purgeSeq: 0,
 };
 
 const UNTITLED_CHAT = "New chat";
@@ -64,6 +88,10 @@ function emptyChat(id: number): Chat {
   return { id, notes: [], draft: "" };
 }
 
+export function isEmptyChat(chat: Chat): boolean {
+  return chat.notes.length === 0 && chat.draft === "";
+}
+
 function mapProject(state: AppState, projectId: number, fn: (project: Project) => Project): AppState {
   return { ...state, projects: state.projects.map((p) => (p.id === projectId ? fn(p) : p)) };
 }
@@ -78,6 +106,8 @@ function mapDoc(project: Project, docId: number, fn: (doc: WorkDoc) => WorkDoc):
 
 export function reducer(state: AppState, action: Action): AppState {
   switch (action.type) {
+    case "hydrate":
+      return action.state;
     case "goHome":
       return { ...state, view: { name: "home" } };
     case "startCreate":
@@ -94,6 +124,12 @@ export function reducer(state: AppState, action: Action): AppState {
       return { ...state, sidebarWidth: action.width };
     case "setChatWidth":
       return { ...state, chatWidth: action.width };
+    case "resetPaneWidths":
+      return { ...state, sidebarWidth: SIDEBAR_DEFAULT_WIDTH, chatWidth: null };
+    case "setAppearance":
+      return { ...state, appearance: { ...state.appearance, ...action.patch } };
+    case "resetAppearance":
+      return { ...state, appearance: DEFAULT_APPEARANCE };
     case "createProject": {
       const projectId = state.nextId;
       const chatId = projectId + 1;
@@ -113,6 +149,92 @@ export function reducer(state: AppState, action: Action): AppState {
         nextId: chatId + 1,
         projects: [project, ...state.projects],
         view: { name: "project", id: projectId },
+      };
+    }
+    case "updateProject":
+      return mapProject(state, action.projectId, (p) => {
+        const { title, institution, module, dueDate } = action.draft;
+        const next: Project = { ...p, title, institution, module };
+        if (dueDate) next.dueDate = dueDate;
+        else delete next.dueDate;
+        return next;
+      });
+    case "trashProject": {
+      const project = state.projects.find((p) => p.id === action.projectId);
+      if (!project) return state;
+      return {
+        ...state,
+        projects: state.projects.filter((p) => p !== project),
+        trash: [{ kind: "project", item: project, deletedAt: action.now }, ...state.trash],
+        view: state.view.name === "project" && state.view.id === project.id ? { name: "home" } : state.view,
+      };
+    }
+    case "trashDoc": {
+      const project = state.projects.find((p) => p.id === action.projectId);
+      const doc = project?.docs.find((d) => d.id === action.docId);
+      if (!project || !doc) return state;
+      return {
+        ...mapProject(state, project.id, (p) => ({
+          ...p,
+          docs: p.docs.filter((d) => d !== doc),
+          activeDocId: p.activeDocId === doc.id ? null : p.activeDocId,
+        })),
+        trash: [{ kind: "doc", projectId: project.id, item: doc, deletedAt: action.now }, ...state.trash],
+      };
+    }
+    case "trashChat": {
+      const project = state.projects.find((p) => p.id === action.projectId);
+      const index = project ? project.chats.findIndex((c) => c.id === action.chatId) : -1;
+      if (!project || index < 0) return state;
+      const chat = project.chats[index];
+      const rest = project.chats.filter((c) => c !== chat);
+      const sole = rest.length === 0;
+      if (sole && isEmptyChat(chat)) return state;
+      const chats = sole ? [emptyChat(state.nextId)] : rest;
+      const activeChatId =
+        project.activeChatId === chat.id ? chats[Math.min(index, chats.length - 1)].id : project.activeChatId;
+      return {
+        ...mapProject(state, project.id, (p) => ({ ...p, chats, activeChatId })),
+        nextId: sole ? state.nextId + 1 : state.nextId,
+        trash: [{ kind: "chat", projectId: project.id, item: chat, deletedAt: action.now }, ...state.trash],
+      };
+    }
+    case "restoreTrash": {
+      const entry = state.trash.find((t) => t.item.id === action.id);
+      if (!entry) return state;
+      const trash = state.trash.filter((t) => t !== entry);
+      if (entry.kind === "project") {
+        return { ...state, trash, projects: [...state.projects, entry.item].sort((a, b) => b.id - a.id) };
+      }
+      if (!state.projects.some((p) => p.id === entry.projectId)) return state;
+      if (entry.kind === "doc") {
+        const item = entry.item;
+        return {
+          ...mapProject(state, entry.projectId, (p) => ({
+            ...p,
+            docs: [...p.docs, item].sort((a, b) => a.id - b.id),
+          })),
+          trash,
+        };
+      }
+      const item = entry.item;
+      return {
+        ...mapProject(state, entry.projectId, (p) => ({
+          ...p,
+          chats: [...p.chats, item].sort((a, b) => b.id - a.id),
+        })),
+        trash,
+      };
+    }
+    case "purgeTrash": {
+      const entry = state.trash.find((t) => t.item.id === action.id);
+      if (!entry) return state;
+      return {
+        ...state,
+        trash: state.trash.filter(
+          (t) => t !== entry && !(entry.kind === "project" && t.kind !== "project" && t.projectId === entry.item.id),
+        ),
+        purgeSeq: state.purgeSeq + 1,
       };
     }
     case "openProject":

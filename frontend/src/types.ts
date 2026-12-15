@@ -23,6 +23,7 @@ export interface Project {
   title: string;
   institution: string;
   module: string;
+  dueDate?: string;
   createdAt: Date;
   chats: Chat[];
   activeChatId: number;
@@ -36,6 +37,22 @@ export interface ProjectDraft {
   title: string;
   institution: string;
   module: string;
+  dueDate?: string;
+}
+
+export type TrashItem =
+  | { kind: "project"; item: Project; deletedAt: Date }
+  | { kind: "doc"; projectId: number; item: WorkDoc; deletedAt: Date }
+  | { kind: "chat"; projectId: number; item: Chat; deletedAt: Date };
+
+export type ThemeChoice = "system" | "light" | "dark";
+
+export type FontSize = "small" | "default" | "large" | "xlarge";
+
+export interface Appearance {
+  theme: ThemeChoice;
+  accent: string;
+  fontSize: FontSize;
 }
 
 export type View =
