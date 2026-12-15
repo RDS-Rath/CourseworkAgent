@@ -1,0 +1,175 @@
+:root {
+  --fg: #1c1b22;
+  --accent: #6548d0;
+  --line: color-mix(in srgb, var(--fg) 18%, transparent);
+  --soft: color-mix(in srgb, var(--fg) 6%, transparent);
+}
+
+html {
+  background: transparent;
+}
+
+body {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 28px 32px 56px;
+  font: 15px/1.65 "Segoe UI", "Segoe UI Variable", system-ui, sans-serif;
+  color: var(--fg);
+  overflow-wrap: anywhere;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  margin: 1.5em 0 0.5em;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+h1 {
+  font-size: 1.7em;
+}
+
+h2 {
+  font-size: 1.35em;
+}
+
+h3 {
+  font-size: 1.15em;
+}
+
+h4,
+h5,
+h6 {
+  font-size: 1em;
+}
+
+body > :first-child {
+  margin-top: 0;
+}
+
+p,
+ul,
+ol,
+dl,
+pre,
+table,
+blockquote {
+  margin: 0 0 1em;
+}
+
+ul,
+ol {
+  padding-left: 1.6em;
+}
+
+dt {
+  font-weight: 600;
+}
+
+dd {
+  margin: 0 0 0.5em 1.6em;
+}
+
+blockquote {
+  padding: 2px 0 2px 14px;
+  border-left: 3px solid var(--accent);
+  opacity: 0.9;
+}
+
+hr {
+  height: 1px;
+  margin: 1.5em 0;
+  background: var(--line);
+  border: 0;
+}
+
+pre,
+code,
+kbd {
+  font-family: "Cascadia Code", Consolas, monospace;
+  font-size: 0.9em;
+}
+
+code,
+kbd {
+  padding: 1px 4px;
+  background: var(--soft);
+  border-radius: 4px;
+}
+
+pre {
+  padding: 10px 12px;
+  white-space: pre-wrap;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+pre code {
+  padding: 0;
+  font-size: 1em;
+  background: none;
+}
+
+pre.text {
+  margin: 0;
+  padding: 0;
+  line-height: 1.6;
+  background: none;
+  border: 0;
+}
+
+table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  border-collapse: collapse;
+}
+
+caption {
+  padding-bottom: 6px;
+  font-weight: 600;
+  text-align: left;
+}
+
+th,
+td {
+  padding: 6px 10px;
+  text-align: left;
+  vertical-align: top;
+  border: 1px solid var(--line);
+}
+
+th {
+  font-weight: 600;
+  background: var(--soft);
+}
+
+mark {
+  color: inherit;
+  background: color-mix(in srgb, var(--accent) 24%, transparent);
+  border-radius: 2px;
+}
+
+mark.current {
+  box-shadow: 0 0 0 1.5px var(--accent);
+  animation: flash 3s ease-out;
+}
+
+@keyframes flash {
+  0%,
+  60% {
+    color: #1c1b22;
+    background: #ffe24a;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  mark.current {
+    animation: none;
+  }
+}
