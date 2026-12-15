@@ -20,7 +20,7 @@ Follow DESIGN.md and ROADMAP.md. Keep Python domain logic independent of AWS SDK
 
 ## Desktop development
 
-Start with the next incomplete milestone in [ROADMAP.md](ROADMAP.md). Check [featurelist.md](featurelist.md) before starting and update it when a feature passes its acceptance checks. Document how to run each working increment in [README.md](README.md). Keep planned work distinct from features demonstrated only on the browser branch.
+Check [HANDOFF.md](HANDOFF.md) and the current branch before starting. Record the objective, last verified commit, files, checks and remaining work at every handoff. Start with the next incomplete milestone in [ROADMAP.md](ROADMAP.md). Check [featurelist.md](featurelist.md) before starting and update it when a feature passes its acceptance checks. Document how to run each working increment in [README.md](README.md). Keep planned work distinct from features demonstrated only on the browser branch.
 
 When a milestone passes, update the README on main through a reviewed pull request. Keep the preview link, screenshot, setup instructions, limitations and next step accurate. Use the maintainer's direct, first-person voice for project decisions. Avoid em dashes. Only show synthetic work in screenshots.
 

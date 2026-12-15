@@ -1,6 +1,6 @@
 # Desktop delivery roadmap
 
-I am working on **D2.1**. The [Windows workspace](https://github.com/RDS-Rath/CourseworkAgent/tree/22e854cff426cc6e9f986741b2a69cc77d58db0a) now has appearance controls, project settings and Trash. See the [feature list](featurelist.md) for what I have tested and the [architecture](DESIGN.md) for how it fits together.
+I can now close the app and pick up where I left off. My next goal is to go from a university and module to an open brief and a conversation about it. See the [feature list](featurelist.md) for what works and [handoff](HANDOFF.md) for the active branches.
 
 ## D1 · Launch a local desktop workspace
 
@@ -29,13 +29,15 @@ Restart with two projects containing identically named files. Confirm the files,
 
 ## D3 · Import and read actual instructions
 
-Accept multiple files and optional university, course and module context. Start with text, Markdown and safe HTML. Add further readers through adapters and explain unsupported formats. Extract requirements, preserve source locators and build a local search index.
+After project creation, show the saved context and an Add sources action. Keep the same action in the sidebar. Explain that entering a university does not grant access to its course portal. Accept multiple files and optional university, course and module context. Start with text, Markdown and safe HTML. Add further readers through adapters and explain unsupported formats. Extract requirements, preserve source locators and build a local search index.
 
 ### How I test it
 
 A citation reuses the formatted source view, highlights the exact passage for three seconds and returns to the prior document. Test repeated text, altered versions, a missing locator and an offline HTML document with scripts disabled. Confirm another project's sources cannot appear.
 
 ## D4 · Ground the conversation in the project
+
+Keep private Notes separate from AI chat. Connect to a local model only when the user asks. Show the model, which passages were used and whether any files were skipped. Preserve earlier notes and drafts through upgrades. Check unavailable models, failed sends and project switches. Ask one useful question at a time.
 
 Add a supervised Python worker, retrieval and one deterministic test provider. Compare keyword retrieval with hybrid search. Support dynamic planning, guided and autonomous modes, scoped specialist activity and individual or group work as instructed.
 
