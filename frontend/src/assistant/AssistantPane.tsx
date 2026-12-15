@@ -1,0 +1,384 @@
+import { useEffect, useRef, useState } from "react";
+import type { FormEvent, KeyboardEvent } from "react";
+import { buildRequest, rankPassages } from "./context";
+import type { ChatMessage } from "./context";
+import { visibleSourceText } from "../sources/SourceReader";
+import { errorCode, isDesktop, listLocalModels, localChat } from "./ollama";
+import type { LocalModel, Provider } from "./ollama";
+import "./AssistantPane.css";
+
+interface AssistantPaneProps {
+  project: {
+    id: number;
+    title: string;
+    institution: string;
+    module: string;
+    sources?: { id: number; filename: string; content: string }[];
+  };
+  messages: ChatMessage[];
+  draft: string;
+  onDraft: (value: string) => void;
+  onMessages: (messages: ChatMessage[]) => void;
+  onSource: (id: number, query: string) => void;
+}
+
+const MODEL_KEY = "courseworkagent.assistant.model";
+const PROVIDER_KEY = "courseworkagent.assistant.provider";
+const UNKNOWN_ERROR = "Local AI chat failed. (code: unknown)";
+
+type CheckState = "idle" | "checking" | "ready" | "error";
+
+function savedProvider(): Provider {
+  try {
+    const provider = window.localStorage.getItem(PROVIDER_KEY);
+    return provider === "magnitude" || provider === "ollama" ? provider : "magnitude";
+  } catch {
+    return "magnitude";
+  }
+}
+
+function storeProvider(provider: Provider): void {
+  try {
+    window.localStorage.setItem(PROVIDER_KEY, provider);
+  } catch {
+    return;
+  }
+}
+
+function savedModel(provider: Provider): string | null {
+  try {
+    return window.localStorage.getItem(`${MODEL_KEY}.${provider}`);
+  } catch {
+    return null;
+  }
+}
+
+function storeModel(provider: Provider, model: string): void {
+  try {
+    window.localStorage.setItem(`${MODEL_KEY}.${provider}`, model);
+  } catch {
+    // A blocked localStorage does not affect the selected value in memory.
+  }
+}
+
+function messageFromError(err: unknown): string {
+  return err instanceof Error ? err.message : UNKNOWN_ERROR;
+}
+
+function WorkingIndicator({ label }: { label: string }) {
+  return (
+    <span className="ap-working">
+      <span className="ap-dots" aria-hidden="true">
+        <span />
+        <span />
+        <span />
+      </span>
+      {label}
+    </span>
+  );
+}
+
+export default function AssistantPane({ project, messages, draft, onDraft, onMessages, onSource }: AssistantPaneProps) {
+  const desktop = isDesktop();
+  const mountedRef = useRef(true);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const [provider, setProvider] = useState<Provider>(savedProvider);
+  const [checkState, setCheckState] = useState<CheckState>("idle");
+  const [hasChecked, setHasChecked] = useState(false);
+  const [models, setModels] = useState<LocalModel[]>([]);
+  const [selectedModel, setSelectedModel] = useState("");
+  const [checkError, setCheckError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+  const [sendError, setSendError] = useState<string | null>(null);
+
+  const providerName = provider === "magnitude" ? "Magnitude" : "Ollama";
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    const scroller = scrollRef.current;
+    if (scroller) scroller.scrollTop = scroller.scrollHeight;
+  }, [messages, pending, sendError]);
+
+  const lastMessage = messages.length > 0 ? messages[messages.length - 1] : undefined;
+  const checking = checkState === "checking";
+  const unreachable = checkState === "error" && errorCode(checkError) === `${provider}-unreachable`;
+  const showSetup = desktop && ((checkState === "ready" && models.length === 0) || unreachable);
+  const canSend = desktop && checkState === "ready" && selectedModel !== "" && draft.trim() !== "" && !pending;
+  const canRetry = desktop && checkState === "ready" && selectedModel !== "" && !pending && lastMessage?.role === "user";
+
+  async function checkModels(): Promise<void> {
+    if (!desktop) return;
+    setCheckState("checking");
+    setCheckError(null);
+    try {
+      const nextModels = await listLocalModels(provider);
+      if (!mountedRef.current) return;
+      setModels(nextModels);
+      const saved = savedModel(provider);
+      setSelectedModel(saved && nextModels.some((model) => model.name === saved) ? saved : nextModels[0]?.name ?? "");
+      setHasChecked(true);
+      setCheckState("ready");
+    } catch (err) {
+      if (!mountedRef.current) return;
+      setModels([]);
+      setSelectedModel("");
+      setCheckError(messageFromError(err));
+      setHasChecked(true);
+      setCheckState("error");
+    }
+  }
+
+  function chooseProvider(nextProvider: Provider): void {
+    if (nextProvider === provider) return;
+    setProvider(nextProvider);
+    storeProvider(nextProvider);
+    setCheckState("idle");
+    setHasChecked(false);
+    setModels([]);
+    setSelectedModel("");
+    setCheckError(null);
+  }
+
+  function fillStarter(): void {
+    onDraft("From the assignment brief, list the deliverables I need to produce and tell me the next decision I should make.");
+    textareaRef.current?.focus();
+  }
+
+  async function requestReply(conversation: ChatMessage[], question: string, model: string): Promise<void> {
+    const passages = rankPassages(question, project.sources ?? []);
+    const refs = passages.map(({ sourceId, start, end }) => ({ sourceId, start, end }));
+    setSendError(null);
+    setPending(true);
+    const request = buildRequest(project, conversation, passages);
+    try {
+      const reply = await localChat(provider, model, request.system, request.messages);
+      if (!mountedRef.current) return;
+      onMessages([...conversation, { role: "assistant", content: reply, refs }]);
+    } catch (err) {
+      if (!mountedRef.current) return;
+      setSendError(messageFromError(err));
+    } finally {
+      if (mountedRef.current) setPending(false);
+    }
+  }
+
+  function send(): void {
+    if (!canSend) return;
+    const text = draft.trim();
+    const next: ChatMessage[] = [...messages, { role: "user", content: text }];
+    onMessages(next);
+    onDraft("");
+    void requestReply(next, text, selectedModel);
+  }
+
+  function retry(): void {
+    if (!canRetry || !lastMessage) return;
+    void requestReply(messages, lastMessage.content, selectedModel);
+  }
+
+  function onSubmit(event: FormEvent<HTMLFormElement>): void {
+    event.preventDefault();
+    send();
+  }
+
+  function onComposerKeyDown(event: KeyboardEvent<HTMLTextAreaElement>): void {
+    if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing && canSend) {
+      event.preventDefault();
+      send();
+    }
+  }
+
+  return (
+    <section className="assistant-pane" aria-label="Local AI chat">
+      <header className="ap-header">
+        <div className="ap-heading">
+          <h1>Local AI chat</h1>
+          <p>Only connect to a local model you trust. Notes stay private.</p>
+        </div>
+      </header>
+
+      {!desktop && <p className="ap-notice">Local AI chat is available in the desktop app.</p>}
+
+      <div className="ap-controls">
+        <div className="ap-provider" role="radiogroup" aria-label="Local AI app">
+          <button
+            type="button"
+            role="radio"
+            aria-checked={provider === "magnitude"}
+            className={provider === "magnitude" ? "ap-provider-option is-active" : "ap-provider-option"}
+            disabled={checking || pending}
+            onClick={() => chooseProvider("magnitude")}
+          >
+            Magnitude
+          </button>
+          <button
+            type="button"
+            role="radio"
+            aria-checked={provider === "ollama"}
+            className={provider === "ollama" ? "ap-provider-option is-active" : "ap-provider-option"}
+            disabled={checking || pending}
+            onClick={() => chooseProvider("ollama")}
+          >
+            Ollama
+          </button>
+        </div>
+        <div className="ap-connect-row">
+          <button
+            type="button"
+            className="btn btn-secondary btn-small ap-check"
+            aria-label={hasChecked ? `Refresh ${providerName} models` : `Connect to ${providerName}`}
+            disabled={!desktop || checking || pending}
+            onClick={() => void checkModels()}
+          >
+            {hasChecked ? "Refresh" : "Connect"}
+          </button>
+          {checking && <WorkingIndicator label="Checking" />}
+          {checkState === "ready" && models.length > 0 && (
+            <label className="ap-model-label">
+              <span>Model</span>
+              <select
+                value={selectedModel}
+                title={selectedModel}
+                disabled={pending}
+                onChange={(event) => {
+                  setSelectedModel(event.target.value);
+                  storeModel(provider, event.target.value);
+                }}
+              >
+                {models.map((model) => (
+                  <option key={model.name} value={model.name} title={model.name}>
+                    {model.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+        </div>
+      </div>
+
+      {showSetup && (
+        <div className="ap-setup">
+          <p>Set up a local model to start:</p>
+          {provider === "magnitude" ? (
+            <ol>
+              <li>Open Magnitude on this computer.</li>
+              <li>Load a model in Magnitude (this app never downloads models).</li>
+              <li>Click Refresh.</li>
+            </ol>
+          ) : (
+            <ol>
+              <li>Install Ollama from ollama.com and start it.</li>
+              <li>
+                In a terminal, download a model yourself, for example <code>ollama pull llama3.2</code> (this app never
+                downloads models).
+              </li>
+              <li>Click Refresh.</li>
+            </ol>
+          )}
+        </div>
+      )}
+      {checkState === "error" && !unreachable && (
+        <p className="ap-error" role="alert">
+          {checkError}
+        </p>
+      )}
+
+      <div className="ap-thread-scroll" ref={scrollRef} role="log" aria-live="polite" aria-label="Local AI conversation">
+        <div className="ap-thread-inner">
+          {messages.length === 0 && !pending && (
+            <div className="ap-empty">
+              <p>
+                Send includes project details, recent chat and up to four excerpts from your sources.
+              </p>
+              {(project.sources ?? []).length > 0 && (
+                <button type="button" className="btn btn-secondary btn-small ap-starter" onClick={fillStarter}>
+                  Ask for deliverables and next decision
+                </button>
+              )}
+            </div>
+          )}
+          {messages.length > 0 && (
+            <ol className="ap-thread">
+              {messages.map((message, index) => (
+                <li
+                  key={index}
+                  className={message.role === "user" ? "ap-message ap-message-user" : "ap-message ap-message-assistant"}
+                >
+                  <span className="ap-role">{message.role === "user" ? "You" : "Local AI"}</span>
+                  <p className="ap-text">
+                    {message.role === "user" ? message.content :
+                      message.content.split(/(\*\*[^*\n]+\*\*)/g).map((part, n) =>
+                        n % 2 ? <strong key={n}>{part.slice(2, -2)}</strong> : part)}
+                  </p>
+                  {message.refs && (
+                    <div className="ap-context">
+                      {message.refs.length ? "Sources sent" : "No matching sources sent"}
+                      {message.refs.map(({ sourceId, start, end }, i) => {
+                        const source = project.sources?.find((s) => s.id === sourceId);
+                        if (!source) return <span key={i}>Source removed</span>;
+                        return (
+                          <button key={i} type="button" className="ap-context-item"
+                            aria-label={`Open ${source.filename} at this excerpt`}
+                            title={source.filename}
+                            onClick={() => onSource(sourceId,
+                              visibleSourceText(source.filename, source.content).slice(start, end))}>
+                            {source.filename}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ol>
+          )}
+          {pending && (
+            <div className="ap-thinking">
+              <WorkingIndicator label="Local AI is thinking" />
+            </div>
+          )}
+          {!pending && lastMessage?.role === "user" && (
+            <div className="ap-retry-row">
+              {sendError ? (
+                <p className="ap-error" role="alert">
+                  {sendError}
+                </p>
+              ) : (
+                <p>No reply yet.</p>
+              )}
+              <button type="button" className="btn btn-secondary btn-small" disabled={!canRetry} onClick={retry}>
+                Retry
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <form className="ap-composer" onSubmit={onSubmit}>
+        <textarea
+          ref={textareaRef}
+          value={draft}
+          rows={3}
+          maxLength={3000}
+          placeholder="Ask about this project"
+          aria-label="Message local AI"
+          onChange={(event) => onDraft(event.target.value)}
+          onKeyDown={onComposerKeyDown}
+        />
+        <div className="ap-composer-row">
+          {desktop && selectedModel === "" && <span className="ap-hint">Connect to {providerName} to start.</span>}
+          <button type="submit" className="btn btn-primary" disabled={!canSend}>
+            Send
+          </button>
+        </div>
+      </form>
+    </section>
+  );
+}
