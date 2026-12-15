@@ -2,7 +2,7 @@
 
 **An IDE for coursework.** I'm building a desktop app where I can open an assignment, work on the files and check what I've done against the marking criteria, all in one place.
 
-[Try the Windows preview](#try-the-windows-preview) · [What's working](featurelist.md) · [How it works](DESIGN.md) · [Roadmap](ROADMAP.md)
+[Download the Windows preview](https://github.com/RDS-Rath/CourseworkAgent/releases/tag/v0.1.0-preview.1) · [What's working](featurelist.md) · [How it works](DESIGN.md) · [Roadmap](ROADMAP.md)
 
 ![CourseworkAgent on Windows with a bike demand project in the sidebar, a research plan open in the editor and model evaluation notes on the right](docs/images/workspace.png)
 
@@ -19,26 +19,38 @@ And if the app tells me something is required, I want to click the reference and
 ## What you can use today
 
 - Create a project, add your university and module, set a deadline and come back to it from Home.
-- Keep separate conversations for different parts of the project. Switch between them without losing your place in the editor.
+- Keep separate note threads for different parts of the project. Switch between them without losing your place in the editor.
 - Drag the dividers, hide a panel or change the theme, accent colour and text size.
 - Move a document, conversation or whole project to Trash. Restore it or confirm permanent deletion.
 
 ### Preview status
 
-This build keeps work in memory until you close it. I'm testing local saves in SQLite. Source import, AI replies and grading are still on the roadmap.
+I tested autosave by creating two projects with a document called *Observations* in each. I typed the last word, closed the app straight away and reopened it. Both documents had the right text, the draft was still there and the panels opened at the widths I'd left them.
+
+**Preview 1** saves university and module details with the project. The panel labelled Chats holds local notes. I'm working on importing the brief and giving AI chat its own space. Grading is still on the roadmap.
 
 ## Try the Windows preview
 
-You'll need Node.js, Rust with the MSVC toolchain, Microsoft C++ Build Tools, the Windows SDK and WebView2. The [desktop guide](https://github.com/RDS-Rath/CourseworkAgent/blob/codex/desktop-local/DESKTOP.md) covers the build.
+[Download the ZIP](https://github.com/RDS-Rath/CourseworkAgent/releases/download/v0.1.0-preview.1/CourseworkAgent-Windows-x64.zip), extract it on D: and open **CourseworkAgent.exe**. You need 64-bit Windows, WebView2 and a writable D: drive. The preview is unsigned, so Windows may show a publisher warning. The [release page](https://github.com/RDS-Rath/CourseworkAgent/releases/tag/v0.1.0-preview.1) includes a checksum.
+
+Choose **New project**, enter a title and click **+** beside **Work**. The gear beside the project name opens settings. Use the palette to change the appearance and the bin to open Trash.
+
+### Build it yourself
+
+You'll need Node.js, Rust with the MSVC toolchain, Microsoft C++ Build Tools, the Windows SDK and WebView2. The [desktop guide](DESKTOP.md) covers the build.
 
 ```powershell
-git clone --branch codex/desktop-local https://github.com/RDS-Rath/CourseworkAgent.git
-cd CourseworkAgent/frontend
+git clone https://github.com/RDS-Rath/CourseworkAgent.git
+Set-Location CourseworkAgent/frontend
 npm ci
 npm run tauri dev
 ```
 
-Choose **New project**, give it a name and click **+** beside **Work**. Open a second chat while you're editing. The document stays open and each chat keeps its own draft.
+## Where's my work?
+
+Click the logo to go Home. You'll find the database path at the bottom. The app waits for pending edits when you close the window.
+
+The whole workspace can hold up to 32 MiB. SQLite keeps one previous save on the same drive. That can help if a save is unreadable, but it can't help if the drive fails. Permanent deletion clears that recovery copy.
 
 ## How I'm building it
 

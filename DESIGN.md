@@ -36,6 +36,8 @@ Use versioned request and event schemas over local IPC. Include project, request
 
 ## Local data and recovery
 
+Preview 1 serialises the workspace to a versioned JSON snapshot in SQLite. Rust compares the expected revision with the saved one before writing. If two windows disagree, the older one keeps the unsaved text and shows an error. I keep one previous snapshot in the same database. Permanent deletion clears that copy.
+
 Import a copy of each source and retain its original filename, content hash, detected type and import time. An external edit produces a new snapshot. Keep originals read-only. Validate selected paths and resolved links, restrict file access to granted roots, and reject archive traversal and oversized inputs. Render uploaded HTML with active content and outbound requests disabled. Offer a safe preview or the original file when a format lacks an editor.
 
 Write changes to a temporary file, publish the new version atomically, then update the SQLite reference in a transaction. Reconcile orphaned versions on startup. Back up before schema migrations and test restoration. A Git revert cannot recover user data.
