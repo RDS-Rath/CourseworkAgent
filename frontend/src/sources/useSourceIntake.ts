@@ -29,7 +29,10 @@ export function useSourceIntake(stateRef: RefObject<AppState>, dispatch: Dispatc
     const projectId = targetRef.current;
     const files = Array.from(event.target.files ?? []);
     event.target.value = "";
-    if (projectId === null || files.length === 0) return;
+    if (projectId !== null) importFiles(projectId, files);
+  };
+  const importFiles = (projectId: number, files: File[]) => {
+    if (!files.length) return;
 
     void (async () => {
       try {
@@ -78,5 +81,5 @@ export function useSourceIntake(stateRef: RefObject<AppState>, dispatch: Dispatc
 
   const dismiss = () => setNotice(null);
 
-  return { inputRef, pick, onFiles, notice, dismiss };
+  return { inputRef, pick, importFiles, onFiles, notice, dismiss };
 }
