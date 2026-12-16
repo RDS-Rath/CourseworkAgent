@@ -59,9 +59,9 @@ function freeName(filename: string, used: Set<string>): string {
   }
 }
 
-export function planSources(state: AppState, projectId: number, files: SourceFile[]): SourcePlan {
+export function planSources(state: AppState, projectId: number | null, files: SourceFile[]): SourcePlan {
   const plan: SourcePlan = { accepted: [], renamed: [], rejected: [] };
-  const project = state.projects.find((item) => item.id === projectId);
+  const project = projectId === null ? { sources: [] } : state.projects.find((item) => item.id === projectId);
   if (!project) {
     for (const file of files) plan.rejected.push({ filename: file.filename, problem: "project-missing" });
     return plan;

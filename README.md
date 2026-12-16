@@ -18,8 +18,8 @@ And if the app tells me something is required, I want to click the reference and
 
 ## Try the latest code
 
-1. [Build the desktop app](DESKTOP.md) and choose **New project**. Add the university and module for context. The app doesn't look up a syllabus.
-2. Select **Add sources** and choose the brief and rubric. Open HTML, plain text or Markdown from the project tree.
+1. [Build the desktop app](DESKTOP.md) and choose **New project**. Start with your coursework files or enter the details manually.
+2. Select **Upload coursework files** and choose your brief or rubric. Check the suggested title, university, module and deadline before you create the project. The files appear in **Sources**.
 3. Open **AI Chat**. Start Magnitude or Ollama with a local model and click **Connect**. Try the suggested question or write your own. You choose when to send it.
 4. Click a filename under a reply to see the passage sent to the model. Keep your own thoughts in **Notes**. They stay out of the model request.
 

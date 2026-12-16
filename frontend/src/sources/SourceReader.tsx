@@ -156,6 +156,17 @@ function buildIndex(root: HTMLElement | DocumentFragment): SearchIndex {
 }
 
 // Use the exact same inert nodes and word boundaries as the reader's search.
+export function sourceLines(filename: string, content: string): string {
+  if (!/\.html?$/i.test(filename)) return content;
+  const { body } = toModel(filename, content);
+  if (!body) return "";
+  for (const node of body.querySelectorAll("h1,h2,h3,h4,h5,h6,p,div,br,li,tr,td,th,section")) {
+    node.before("\n");
+    node.after("\n");
+  }
+  return body.textContent ?? "";
+}
+
 export function visibleSourceText(filename: string, content: string): string {
   if (!/\.html?$/i.test(filename)) return content;
   const { body } = toModel(filename, content);

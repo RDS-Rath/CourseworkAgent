@@ -29,7 +29,7 @@ Restart with two projects containing identically named files. Confirm the files,
 
 ## D3 · Import and read actual instructions
 
-After project creation, show the saved context and an Add sources action. Keep the same action in the sidebar. Explain that entering a university does not grant access to its course portal. Accept multiple files and optional university, course and module context. Start with text, Markdown and safe HTML. Add further readers through adapters and explain unsupported formats. Extract requirements, preserve source locators and build a local search index.
+Offer coursework upload first. Suggest editable project details and show deadline evidence. Keep manual entry available. After creation, open the first accepted file and keep Add sources available. Keep the same action in the sidebar. Explain that entering a university does not grant access to its course portal. Accept multiple files and optional university, course and module context. Start with text, Markdown and safe HTML. Add further readers through adapters and explain unsupported formats. Extract requirements, preserve source locators and build a local search index.
 
 ### How I test it
 
