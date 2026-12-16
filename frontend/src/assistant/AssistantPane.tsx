@@ -159,6 +159,8 @@ export default function AssistantPane({ project, messages, draft, onDraft, onMes
 
   async function requestReply(conversation: ChatMessage[], question: string, model: string): Promise<void> {
     const passages = rankPassages(question, project.sources ?? []);
+    const included = new Set(passages.map(passage => passage.sourceId));
+    const skippedIds = (project.sources ?? []).filter(source => !included.has(source.id)).map(source => source.id);
     const refs = passages.map(({ sourceId, start, end }) => ({ sourceId, start, end }));
     setSendError(null);
     setPending(true);
@@ -166,7 +168,7 @@ export default function AssistantPane({ project, messages, draft, onDraft, onMes
     try {
       const reply = await localChat(provider, model, request.system, request.messages);
       if (!mountedRef.current) return;
-      onMessages([...conversation, { role: "assistant", content: reply, refs }]);
+      onMessages([...conversation, { role: "assistant", content: reply, refs, skippedIds }]);
     } catch (err) {
       if (!mountedRef.current) return;
       setSendError(messageFromError(err));
@@ -351,6 +353,7 @@ export default function AssistantPane({ project, messages, draft, onDraft, onMes
                   {message.refs && (
                     <div className="ap-context">
                       {message.refs.length ? "Sources sent" : "No matching sources sent"}
+                      {!!message.skippedIds?.length && <details><summary>Sources skipped ({message.skippedIds.length})</summary><ul>{message.skippedIds.map(id => <li key={id}>{project.sources?.find(source => source.id === id)?.filename ?? "Removed source"}</li>)}</ul></details>}
                       {message.refs.map(({ sourceId, start, end }, i) => {
                         const source = project.sources?.find((s) => s.id === sourceId);
                         if (!source) return <span key={i}>Source removed</span>;

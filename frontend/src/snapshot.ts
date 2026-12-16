@@ -130,11 +130,13 @@ function assistant(raw: unknown, mode: Mode): AssistantState {
         const ref = obj(rawRef, mode);
         const start = safeInteger(ref.start, mode, 0);
         const end = safeInteger(ref.end, mode, start + 1);
-        if (end > 200_000 || end - start > 600) fail(mode);
+        if (end > 2_000_000 || end - start > 600) fail(mode);
         return { sourceId: safeInteger(ref.sourceId, mode, 1), start, end };
       });
       if (refs && (role !== "assistant" || refs.length > 4)) fail(mode);
-      return { role: role as "user" | "assistant", content: str(message.content, mode), refs };
+      const skippedIds = message.skippedIds === undefined ? undefined :
+        mapArray(message.skippedIds, mode, id => safeInteger(id, mode, 1));
+      return { role: role as "user" | "assistant", content: str(message.content, mode), refs, skippedIds };
     }),
     draft: str(value.draft, mode),
   };
