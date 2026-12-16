@@ -2,6 +2,8 @@
 
 ## Start a project
 
+The app opens on Home. Drop files onto the upload button or into an open project. To keep read access to a directory, choose **Link a local folder** at the bottom of New project. Use **Browse linked folder** to open subfolders and import files on demand. The installer includes the Community art studio example.
+
 I'm using the source build here. The downloadable Preview 1 still labels private notes as Chats and has no source picker or AI connection.
 
 1. Open **New project**. Choose **Upload coursework files** to start with your brief, instructions or rubric. Review the suggested details. Review the suggested date and submission time against the source. Missing years and conflicting dates need confirmation. You can also choose **Enter details manually**. University and module are optional. They give the local model context when you send a question. Entering a name does not sign you in or fetch a syllabus.

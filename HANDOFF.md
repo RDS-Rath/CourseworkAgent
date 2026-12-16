@@ -1,5 +1,9 @@
 # Desktop handoff
 
+## Studio preview
+
+PR #41 added folder linking, drop and Home startup. The Windows walkthrough used a synthetic studio brief and room schedule. The second preview includes an unsigned NSIS installer, the samples and dark screenshots. The folder test used a real persistent handle with a substituted picker. Verify manual folder selection on another Windows installation.
+
 ## Approved plans
 
 On codex/approved-plans I checked the guide-only research project through topic selection, revision and approval, then tested a fixed coding brief with conflicting assessment information. The test used the local model and an isolated SQLite workspace. The Windows release build and 27 native tests passed. Source matching relies on explicit wording. Keep checking with unfamiliar rubric layouts.
