@@ -1,5 +1,9 @@
 # Desktop handoff
 
+## Approved plans
+
+On codex/approved-plans I checked the guide-only research project through topic selection, revision and approval, then tested a fixed coding brief with conflicting assessment information. The test used the local model and an isolated SQLite workspace. The Windows release build and 27 native tests passed. Source matching relies on explicit wording. Keep checking with unfamiliar rubric layouts.
+
 ## Brief review
 
 Verified branch codex/brief-review at 0ce4cae, merged through PR #35. The Windows walkthrough exercised two synthetic briefs, action selection and passage links. Frontend build and 27 native tests passed. Next check plan quality on longer briefs and preserve user decisions across revisions.
