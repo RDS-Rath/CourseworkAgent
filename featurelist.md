@@ -43,6 +43,8 @@ The checks below track the complete student workflow. Individual desktop feature
 
 ## Current checklist
 
+- [x] Start on Home, drop files into a project and reconnect to a linked local folder after restarting.
+
 - [x] Group matching brief passages and open their source. Offer topic exploration or plan drafting. Checked with fixed coding and open research briefs in [PR #35](https://github.com/RDS-Rath/CourseworkAgent/pull/35).
 
 - [x] Publish the Windows build and verify its checksum.
