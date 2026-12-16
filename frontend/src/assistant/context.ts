@@ -13,6 +13,7 @@ export interface SourceRef {
 }
 
 export interface ChatMessage {
+  skippedIds?: number[];
   refs?: SourceRef[];
   role: "user" | "assistant";
   content: string;
@@ -46,7 +47,7 @@ interface Chunk extends Range {
 }
 
 const TOKEN_PATTERN = /[\p{L}\p{N}]+/gu;
-const MAX_SOURCE_CHARS = 200_000;
+
 const MAX_CHUNK_CHARS = 600;
 const MAX_PASSAGES = 4;
 const MAX_CONTEXT_CHARS = 2400;
@@ -158,7 +159,7 @@ function countTerms(tokens: string[]): Map<string, number> {
 function chunksFor(sources: Source[]): Chunk[] {
   const chunks: Chunk[] = [];
   for (const source of sources) {
-    const limited = visibleSourceText(source.filename, source.content).slice(0, MAX_SOURCE_CHARS);
+    const limited = visibleSourceText(source.filename, source.content);
     for (const paragraph of paragraphRanges(limited)) {
       for (const range of splitRange(limited, paragraph.start, paragraph.end)) {
         const excerpt = limited.slice(range.start, range.end);

@@ -19,7 +19,7 @@ Open Brief review in AI Chat to inspect findings and follow a passage back to it
 
 Connect checks the local service for models. Send and Retry pass the project title, university, module, recent chat and up to four keyword-ranked passages to that service. The app uses Magnitude on 127.0.0.1 port 10100 or Ollama on port 11434. It does not install a model or start a service. Use a local runtime you trust with your work.
 
-The search considers the first 200,000 visible characters per file. Context is limited to 2,400 characters from sources and up to 12 recent messages. A broad question about the brief also considers each file's opening. A reply can miss details or make mistakes. No grades are issued.
+The search considers the full readable text of each imported file. Context is limited to 2,400 characters from sources and up to 12 recent messages. A broad question about the brief also considers each file's opening. A reply can miss details or make mistakes. No grades are issued.
 
 ## Saving and recovery
 

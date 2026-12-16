@@ -23,6 +23,7 @@ export interface Source {
 }
 
 export interface AssistantMessage {
+  skippedIds?: number[];
   refs?: { sourceId: number; start: number; end: number }[];
   role: "user" | "assistant";
   content: string;
