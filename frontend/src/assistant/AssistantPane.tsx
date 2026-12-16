@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent, KeyboardEvent } from "react";
+import BriefReview from "./BriefReview";
 import { buildRequest, rankPassages } from "./context";
 import type { ChatMessage } from "./context";
 import { visibleSourceText } from "../sources/SourceReader";
@@ -19,6 +20,7 @@ interface AssistantPaneProps {
   draft: string;
   onDraft: (value: string) => void;
   onMessages: (messages: ChatMessage[]) => void;
+  onSavePlan: (body: string) => void;
   onSource: (id: number, query: string) => void;
 }
 
@@ -78,7 +80,7 @@ function WorkingIndicator({ label }: { label: string }) {
   );
 }
 
-export default function AssistantPane({ project, messages, draft, onDraft, onMessages, onSource }: AssistantPaneProps) {
+export default function AssistantPane({ project, messages, draft, onDraft, onMessages, onSource, onSavePlan }: AssistantPaneProps) {
   const desktop = isDesktop();
   const mountedRef = useRef(true);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -292,6 +294,7 @@ export default function AssistantPane({ project, messages, draft, onDraft, onMes
 
       <div className="ap-thread-scroll" ref={scrollRef} role="log" aria-live="polite" aria-label="Local AI conversation">
         <div className="ap-thread-inner">
+          {!!project.sources?.length && <BriefReview sources={project.sources} onSource={onSource} onDraft={value => { onDraft(value); textareaRef.current?.focus(); }} />}
           {messages.length === 0 && !pending && (
             <div className="ap-empty">
               <p>
@@ -317,6 +320,7 @@ export default function AssistantPane({ project, messages, draft, onDraft, onMes
                       message.content.split(/(\*\*[^*\n]+\*\*)/g).map((part, n) =>
                         n % 2 ? <strong key={n}>{part.slice(2, -2)}</strong> : part)}
                   </p>
+                  {message.role === "assistant" && index === messages.length - 1 && /plan/i.test(messages[index - 1]?.content ?? "") && <button className="btn btn-secondary btn-small" type="button" onClick={() => onSavePlan(message.content)}>Save as editable plan</button>}
                   {message.refs && (
                     <div className="ap-context">
                       {message.refs.length ? "Sources sent" : "No matching sources sent"}

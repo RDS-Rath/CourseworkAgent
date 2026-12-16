@@ -44,7 +44,7 @@ export type Action =
   | { type: "selectChat"; projectId: number; chatId: number }
   | { type: "setDraft"; projectId: number; chatId: number; draft: string }
   | { type: "addNote"; projectId: number; chatId: number; now: Date }
-  | { type: "newDoc"; projectId: number }
+  | { type: "newDoc"; projectId: number; initial?: { title: string; body: string } }
   | { type: "selectDoc"; projectId: number; docId: number }
   | { type: "closeDoc"; projectId: number }
   | { type: "renameDoc"; projectId: number; docId: number; title: string }
@@ -326,7 +326,7 @@ export function reducer(state: AppState, action: Action): AppState {
       return {
         ...mapProject(state, action.projectId, (p) => ({
           ...p,
-          docs: [...p.docs, { id: docId, title: UNTITLED_DOC, body: "" }],
+          docs: [...p.docs, { id: docId, title: UNTITLED_DOC, body: "", ...action.initial }],
           activeDocId: docId,
           activeSourceId: null,
           expanded: true,
