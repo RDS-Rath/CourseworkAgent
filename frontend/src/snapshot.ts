@@ -216,6 +216,7 @@ function project(raw: unknown, mode: Mode, nextId: number, ids: Set<number>, ver
       work: bool(groups.work, mode),
     },
   };
+  if (typeof value.folderKey === "string" && /^[a-f0-9-]{36}$/i.test(value.folderKey)) result.folderKey = value.folderKey;
   if (dueDate !== undefined) result.dueDate = dueDate;
   if (value.dueTime !== undefined) {
     const time = str(value.dueTime, mode);

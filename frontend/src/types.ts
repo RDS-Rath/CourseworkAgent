@@ -45,6 +45,7 @@ export interface Project {
   module: string;
   dueDate?: string;
   dueTime?: string;
+  folderKey?: string;
   createdAt: Date;
   chats: Chat[];
   activeChatId: number;
@@ -64,6 +65,7 @@ export interface ProjectDraft {
   module: string;
   dueDate?: string;
   dueTime?: string;
+  folderKey?: string;
 }
 
 export type TrashItem =

@@ -2,6 +2,7 @@ import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import TopBar from "./components/TopBar";
 import AppearanceDialog from "./components/AppearanceDialog";
 import HomeScreen from "./components/HomeScreen";
+import { FolderBrowser } from "./FolderBrowser";
 import CreateProjectForm from "./components/CreateProjectForm";
 import ProjectScreen from "./components/ProjectScreen";
 import ProjectSettingsDialog from "./components/ProjectSettingsDialog";
@@ -94,7 +95,8 @@ export default function App() {
       />
       <SaveAlert workspace={workspace} />
       {intake.notice && <IntakeNotice notice={intake.notice} onDismiss={intake.dismiss} />}
-      <main className={activeProject ? "content content-fixed" : "content"}>
+      {activeProject?.folderKey && <FolderBrowser key={activeProject.id} folderKey={activeProject.folderKey} onFiles={files=>intake.importFiles(activeProject.id,files)} />}
+      <main onDragOver={e=>{if(activeProject)e.preventDefault();}} onDrop={e=>{if(activeProject){e.preventDefault();intake.importFiles(activeProject.id,Array.from(e.dataTransfer.files));}}} className={activeProject ? "content content-fixed" : "content"}>
         {view.name === "create" ? (
           <CreateProjectForm state={state} onCreate={createProject} onCancel={goHome} />
         ) : activeProject ? (

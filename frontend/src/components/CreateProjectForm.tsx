@@ -6,6 +6,8 @@ import { planSources, problemText, readSourceFile, SOURCE_ACCEPT } from "../sour
 import type { SourceFile } from "../sources/intake";
 import { suggestDetails } from "../sources/details";
 
+import { chooseDirectory, saveDirectory, type Directory } from "../FolderBrowser";
+
 interface Props {
   state: AppState;
   onCreate: (draft: ProjectDraft, files: SourceFile[]) => void;
@@ -14,6 +16,7 @@ interface Props {
 
 const labels = { title: "Project title", institution: "University or institution", module: "Module", dueDate: "Deadline", dueTime: "Submission time" };
 export default function CreateProjectForm({ state, onCreate, onCancel }: Props) {
+  const [folder,setFolder] = useState<Directory | null>(null);
   const picker = useRef<HTMLInputElement>(null);
   const [files, setFiles] = useState<SourceFile[]>([]);
   const [issues, setIssues] = useState<string[]>([]);
@@ -53,10 +56,15 @@ export default function CreateProjectForm({ state, onCreate, onCancel }: Props) 
 
   return (
     <div className="page setup-page">
-      <form className="card form" aria-labelledby="create-title" onSubmit={e => {
+      <form className="card form" aria-labelledby="create-title" onSubmit={async e => {
         e.preventDefault();
         if (!review || busy || !values.title.trim()) return;
-        onCreate({ title: values.title.trim(), institution: values.institution.trim(),
+        let folderKey: string | undefined;
+        if (folder) {
+          setBusy(true);
+          try {folderKey = await saveDirectory(folder);} catch {setIssues(["Folder access could not be saved."]);setBusy(false);return;}
+        }
+        onCreate({ folderKey, title: values.title.trim(), institution: values.institution.trim(),
           module: values.module.trim(), ...(values.dueDate ? { dueDate: values.dueDate, dueTime: values.dueTime || undefined } : {}) }, files);
       }}>
         <div className="form-head">
@@ -70,11 +78,12 @@ export default function CreateProjectForm({ state, onCreate, onCancel }: Props) 
           if (selected.length) void add(selected);
         }} />
         <button type="button" className={"brief-picker" + (review ? " compact" : "")}
+          onDragOver={event=>event.preventDefault()} onDrop={event=>{event.preventDefault();if(!busy) void add(Array.from(event.dataTransfer.files));}}
           disabled={busy} onClick={() => picker.current?.click()}>
           <FilePlus size={review ? 18 : 32} aria-hidden />
           {busy ? "Reading files…" : review ? "Add files" : "Upload coursework files"}
         </button>
-        {!review && <p className="muted">We'll look for a title, university, module and deadline on this device. PDF, Word (.docx), Excel (.xlsx), CSV, TSV, HTML, text or Markdown.</p>}
+        {!review && <p className="muted">Drop files above or choose them from your computer. We'll look for a title, university, module and deadline on this device. PDF, Word (.docx), Excel (.xlsx), CSV, TSV, HTML, text or Markdown.</p>}
         {files.length > 0 && <div>{files.map((file, i) =>
           <div key={file.filename} className="brief-row"><FileText size={16} aria-hidden />
             <span>{file.filename}</span>
@@ -82,7 +91,7 @@ export default function CreateProjectForm({ state, onCreate, onCancel }: Props) 
               onClick={() => setFiles(files.filter((_, j) => i !== j))}><X size={16} /></button>
           </div>)}</div>}
         {!!issues.length && <div role="alert" className="field-error">{issues.map((msg,i) => <p key={i}>{msg}</p>)}</div>}
-        {review && <div className="setup-fields">{(Object.keys(labels) as (keyof ProjectDraft)[]).map(key =>
+        {review && <div className="setup-fields">{(Object.keys(labels) as (keyof typeof labels)[]).map(key =>
           <div className="field" key={key}>
             <label htmlFor={"project-" + key}>{labels[key]} <span className="optional">{key === "title" ? "required" : "optional"}</span></label>
             <input id={"project-" + key} type={key === "dueDate" ? "date" : key === "dueTime" ? "time" : "text"} maxLength={120}
@@ -93,6 +102,11 @@ export default function CreateProjectForm({ state, onCreate, onCancel }: Props) 
               {suggestions.evidence.map((s,i) => <p key={i}>{s}</p>)}
             </div>}
           </div>)}</div>}
+        <div><button type="button" className="btn btn-ghost btn-small" disabled={busy} onClick={async()=>{
+          if(folder){setFolder(null);return;}
+          try {const dir=await chooseDirectory();setFolder(dir);setManual(true);if(!values.title) setEdits({...edits,title:dir.name});}
+          catch(err){if(!(err instanceof DOMException && err.name==="AbortError"))setIssues(["The folder picker could not open."]);}
+        }}>{folder ? "Unlink " + folder.name : "Link a local folder…"}</button></div>
         <div className="form-actions">
           <button type="button" className="btn btn-secondary" onClick={onCancel}>Cancel</button>
           {review ? <button type="submit" className="btn btn-primary" disabled={busy || !values.title.trim()}>Create project</button> :

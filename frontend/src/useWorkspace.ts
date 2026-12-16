@@ -115,7 +115,7 @@ export function useWorkspace(): Workspace {
     try {
       const loaded = parseSnapshot(row.snapshot);
       if (gen !== genRef.current) return;
-      begin(loaded, row, false);
+      begin({ ...loaded, view: { name: "home" } }, row, false);
     } catch (err) {
       if (gen !== genRef.current) return;
       setLoadError({ message: errorMessage(err, LOAD_FAILED), canRestore: row.hasBackup });

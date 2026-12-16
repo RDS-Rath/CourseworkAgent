@@ -1922,3 +1922,5 @@ textarea {
   .setup-fields { grid-template-columns: minmax(0,1fr); }
   .setup-page .form-actions { flex-wrap: wrap; }
 }
+.folder-bar {padding:5px 12px;border-bottom:1px solid var(--border);background:var(--surface);}
+.folder-list {display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:6px;max-height:22vh;overflow:auto;}
