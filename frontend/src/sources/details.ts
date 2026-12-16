@@ -21,12 +21,14 @@ function calendarDate(raw: string) {
 export function suggestDetails(files: SourceFile[]) {
   let title = "", institution = "", module = "", heading = "";
   const evidence: string[] = [];
+  const times = new Set<string>();
   const candidates = new Set<string>();
   for (const file of files) {
     const lines = sourceLines(file.filename, file.content)
       .split(/\r?\n/).map(s => s.replace(/[*#_]/g, "").replace(/\s+/g, " ").trim()).filter(Boolean);
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i];
+      if (/^Page \d+$|^Sheet: /i.test(line)) continue;
       const next = lines[i+1] ?? "";
       const label = line.match(/^(?:(?:coursework|assignment|assessment|project) )?(title|institution|university|module(?: name| title| code)?)\s*(?:[:–-]\s*(.*)|$)/i);
       if (label) {
@@ -47,6 +49,13 @@ export function suggestDetails(files: SourceFile[]) {
       const context = dates.test(tail) ? tail : tail + " " + next.slice(0,100);
       dates.lastIndex = 0;
       const found = context.match(dates);
+      const clock = /\b(\d{1,2})(?::([0-5]\d)\s*(am|pm)?|\s*(am|pm))\b/i.exec(context);
+      if (clock) {
+        const period = (clock[3] || clock[4] || "").toLowerCase();
+        let hour = Number(clock[1]);
+        if (period && hour >= 1 && hour <= 12) hour = hour % 12 + (period === "pm" ? 12 : 0);
+        if (hour < 24) times.add(String(hour).padStart(2,"0") + ":" + (clock[2] || "00"));
+      }
       if (found || tail.length < 70) {
         if (evidence.length < 4) evidence.push(file.filename + " · " + context);
         for (const date of found ?? [""]) candidates.add(calendarDate(date));
@@ -54,5 +63,5 @@ export function suggestDetails(files: SourceFile[]) {
     }
   }
   return { title: title || heading || files[0]?.filename.replace(/\.[^.]+$/, "").slice(0,120) || "",
-    institution, module, evidence, dueDate: candidates.size === 1 ? [...candidates][0] : "" };
+    institution, module, evidence, dueTime: candidates.size === 1 && times.size === 1 ? [...times][0] : "", dueDate: candidates.size === 1 ? [...candidates][0] : "" };
 }

@@ -39,7 +39,7 @@ export default function ProjectStart({
         </div>
         <h2>Add the assignment brief and marking rubric</h2>
         <p className="muted">
-          Choose one or more .html, .htm, .txt or .md files. Each file is copied into this project as a
+          Choose PDF, DOCX, XLSX, CSV, TSV, HTML, text or Markdown. Readable content is saved as a
           read-only source and stays on this device.
         </p>
         <div className="start-actions">
@@ -51,7 +51,7 @@ export default function ProjectStart({
             New document
           </button>
         </div>
-        <p className="muted">Up to 1 MB per file. Other formats are not supported yet.</p>
+        <p className="muted">Up to 16 MB per document and 1 MB of readable text per source.</p>
       </div>
     </section>
   );
