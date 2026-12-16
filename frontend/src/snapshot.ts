@@ -215,6 +215,11 @@ function project(raw: unknown, mode: Mode, nextId: number, ids: Set<number>, ver
     },
   };
   if (dueDate !== undefined) result.dueDate = dueDate;
+  if (value.dueTime !== undefined) {
+    const time = str(value.dueTime, mode);
+    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) fail(mode);
+    result.dueTime = time;
+  }
   return result;
 }
 

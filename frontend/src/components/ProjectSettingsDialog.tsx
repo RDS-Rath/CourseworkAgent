@@ -25,6 +25,7 @@ export default function ProjectSettingsDialog({
   const [title, setTitle] = useState(project.title);
   const [institution, setInstitution] = useState(project.institution);
   const [module, setModule] = useState(project.module);
+  const [dueTime, setDueTime] = useState(project.dueTime ?? "");
   const [dueDate, setDueDate] = useState(project.dueDate ?? "");
   const [showError, setShowError] = useState(false);
   const [confirming, setConfirming] = useState(startAtTrash);
@@ -48,7 +49,7 @@ export default function ProjectSettingsDialog({
       title: title.trim(),
       institution: institution.trim(),
       module: module.trim(),
-      ...(validDueDate ? { dueDate } : {}),
+      ...(validDueDate ? { dueDate, dueTime: dueTime || undefined } : {}),
     });
     close();
   };
@@ -161,6 +162,9 @@ export default function ProjectSettingsDialog({
               />
             </div>
 
+            <div className="field"><label htmlFor="settings-time">Submission time</label>
+              <input id="settings-time" type="time" value={dueTime} onChange={event => setDueTime(event.target.value)} />
+            </div>
             <section className="setting" aria-labelledby="settings-contents">
               <h3 id="settings-contents" className="setting-title">
                 Contents

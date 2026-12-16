@@ -61,7 +61,7 @@ export default function HomeScreen({
                   {project.dueDate && (
                     <span className="recent-due">
                       <CalendarDays size={13} aria-hidden="true" />
-                      Due {formatDueDate(project.dueDate)}
+                      Due {formatDueDate(project.dueDate)} {project.dueTime}
                     </span>
                   )}
                   <span className="recent-time">Created {timeFormat.format(project.createdAt)}</span>

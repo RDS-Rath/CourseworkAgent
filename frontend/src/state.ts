@@ -175,6 +175,8 @@ export function reducer(state: AppState, action: Action): AppState {
         const next: Project = { ...p, title, institution, module };
         if (dueDate) next.dueDate = dueDate;
         else delete next.dueDate;
+        if (dueDate && action.draft.dueTime) next.dueTime = action.draft.dueTime;
+        else delete next.dueTime;
         return next;
       });
     case "trashProject": {

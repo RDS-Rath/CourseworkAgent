@@ -12,7 +12,7 @@ interface Props {
   onCancel: () => void;
 }
 
-const labels = { title: "Project title", institution: "University or institution", module: "Module", dueDate: "Deadline" };
+const labels = { title: "Project title", institution: "University or institution", module: "Module", dueDate: "Deadline", dueTime: "Submission time" };
 export default function CreateProjectForm({ state, onCreate, onCancel }: Props) {
   const picker = useRef<HTMLInputElement>(null);
   const [files, setFiles] = useState<SourceFile[]>([]);
@@ -57,7 +57,7 @@ export default function CreateProjectForm({ state, onCreate, onCancel }: Props) 
         e.preventDefault();
         if (!review || busy || !values.title.trim()) return;
         onCreate({ title: values.title.trim(), institution: values.institution.trim(),
-          module: values.module.trim(), ...(values.dueDate ? { dueDate: values.dueDate } : {}) }, files);
+          module: values.module.trim(), ...(values.dueDate ? { dueDate: values.dueDate, dueTime: values.dueTime || undefined } : {}) }, files);
       }}>
         <div className="form-head">
           <h1 id="create-title">New project</h1>
@@ -74,7 +74,7 @@ export default function CreateProjectForm({ state, onCreate, onCancel }: Props) 
           <FilePlus size={review ? 18 : 32} aria-hidden />
           {busy ? "Reading files…" : review ? "Add files" : "Upload coursework files"}
         </button>
-        {!review && <p className="muted">We'll look for a title, university, module and deadline on this device. HTML, text or Markdown, up to 1 MB each.</p>}
+        {!review && <p className="muted">We'll look for a title, university, module and deadline on this device. PDF, Word (.docx), Excel (.xlsx), CSV, TSV, HTML, text or Markdown.</p>}
         {files.length > 0 && <div>{files.map((file, i) =>
           <div key={file.filename} className="brief-row"><FileText size={16} aria-hidden />
             <span>{file.filename}</span>
@@ -85,7 +85,7 @@ export default function CreateProjectForm({ state, onCreate, onCancel }: Props) 
         {review && <div className="setup-fields">{(Object.keys(labels) as (keyof ProjectDraft)[]).map(key =>
           <div className="field" key={key}>
             <label htmlFor={"project-" + key}>{labels[key]} <span className="optional">{key === "title" ? "required" : "optional"}</span></label>
-            <input id={"project-" + key} type={key === "dueDate" ? "date" : "text"} maxLength={120}
+            <input id={"project-" + key} type={key === "dueDate" ? "date" : key === "dueTime" ? "time" : "text"} maxLength={120}
               required={key === "title"} value={values[key] ?? ""}
               onChange={e => setEdits({ ...edits, [key]: e.target.value })} />
             {key === "dueDate" && suggestions.evidence.length > 0 && <div className="muted brief-proof">
@@ -96,7 +96,7 @@ export default function CreateProjectForm({ state, onCreate, onCancel }: Props) 
         <div className="form-actions">
           <button type="button" className="btn btn-secondary" onClick={onCancel}>Cancel</button>
           {review ? <button type="submit" className="btn btn-primary" disabled={busy || !values.title.trim()}>Create project</button> :
-            <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => setManual(true)}>Enter details manually</button>}
+            <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => setManual(true)}>Enter details manually</button>}
         </div>
       </form>
     </div>

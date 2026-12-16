@@ -1,6 +1,6 @@
 import type { AppState } from "../state";
 
-export const SOURCE_ACCEPT = ".html,.htm,.txt,.md";
+export const SOURCE_ACCEPT = ".html,.htm,.txt,.md,.pdf,.docx,.xlsx,.csv,.tsv";
 export const MAX_SOURCE_BYTES = 1024 * 1024;
 export const MAX_TOTAL_SOURCE_BYTES = 16 * 1024 * 1024;
 export const MAX_FILENAME_CHARS = 255;
@@ -32,7 +32,7 @@ export interface SourcePlan {
 }
 
 export function isSupportedSourceName(name: string): boolean {
-  return name.length >= 1 && name.length <= MAX_FILENAME_CHARS && /\.(html?|txt|md)$/i.test(name);
+  return name.length >= 1 && name.length <= MAX_FILENAME_CHARS && /\.(html?|txt|md|pdf|docx|xlsx|csv|tsv)$/i.test(name);
 }
 
 export function storedBytes(content: string): number {
@@ -126,12 +126,22 @@ export function planSources(state: AppState, projectId: number | null, files: So
 
 export async function readSourceFile(file: File): Promise<SourceFile | SourceRejection> {
   if (!isSupportedSourceName(file.name)) return { filename: file.name, problem: "unsupported" };
-  if (file.size > MAX_SOURCE_BYTES) return { filename: file.name, problem: "too-large" };
+  const document = /\.(pdf|docx|xlsx)$/i.test(file.name);
+  if (file.size > (document ? 16 * MAX_SOURCE_BYTES : MAX_SOURCE_BYTES)) return { filename: file.name, problem: "too-large" };
   let bytes: ArrayBuffer;
   try {
     bytes = await file.arrayBuffer();
   } catch {
     return { filename: file.name, problem: "unreadable" };
+  }
+  if (document) {
+    try {
+      const { extractDocument } = await import("./documents");
+      const content = await extractDocument(file.name, bytes);
+      if (!content.trim()) return { filename: file.name, problem: "empty" };
+      if (textBytes(content) > MAX_SOURCE_BYTES) return { filename: file.name, problem: "too-large" };
+      return { filename: file.name, content };
+    } catch (err) { return { filename: file.name, problem: err instanceof RangeError ? "too-large" : "unreadable" }; }
   }
   let content: string;
   try {
@@ -146,15 +156,15 @@ export async function readSourceFile(file: File): Promise<SourceFile | SourceRej
 export function problemText(problem: SourceProblem): string {
   switch (problem) {
     case "unsupported":
-      return "Unsupported format. Add .html, .htm, .txt or .md files.";
+      return "Choose PDF, DOCX, XLSX, CSV, TSV, HTML, text or Markdown.";
     case "too-large":
-      return "Larger than the 1 MB limit per source.";
+      return "Source exceeds the import limit (16 MB per document, 1 MB extracted text).";
     case "unreadable":
       return "The file could not be read.";
     case "not-text":
       return "Not valid UTF-8 text.";
     case "empty":
-      return "The file is empty.";
+      return "No readable text or cell values found. Scanned PDFs need OCR.";
     case "duplicate":
       return "Already in this project.";
     case "no-space":

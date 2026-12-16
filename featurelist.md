@@ -33,7 +33,7 @@ The checks below track the complete student workflow. Individual desktop feature
 | --- | --- | --- |
 | 1 | Understand the brief and rubric | Verified on a guide-only research project and a weighted coding brief. Open passages for deliverables, marking criteria, constraints and deadlines. Needs checking flags absent categories, missing percentage weights, multiple submission dates and differing weights for the same label. |
 | 2 | Guide the first decision and build a plan | Verified for fixed and open topics. Request a draft directly, or explore three suggested topics and supply a custom choice. Revise in chat and approve a copy in Work. |
-| 3 | Read more coursework formats | Pending. Import PDF and Word, show readable sections and skipped material, preserve page or section references, and capture submission times. |
+| 3 | Read more coursework formats | PDF page text, DOCX paragraphs, XLSX cells, CSV, TSV and submission time supported. OCR and fuller Word section coverage remain open. |
 | 4 | Improve retrieval and source history | Partial. Local keyword search and saved passage links work. Test long-document coverage, show skipped sources, and reopen the original cited version after replacing a file. |
 | 5 | Bring your own agent and MCP tools | Pending. Connect a user’s Codex or Claude Code CLI to project-scoped search_sources and read_passage tools and follow its citation in the IDE. |
 | 6 | Coordinate agents | Pending. Test guided and autonomous delegation, visible activity, questions, pause, cancel, resume and concurrent edits. |

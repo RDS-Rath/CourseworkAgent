@@ -43,6 +43,7 @@ export interface Project {
   institution: string;
   module: string;
   dueDate?: string;
+  dueTime?: string;
   createdAt: Date;
   chats: Chat[];
   activeChatId: number;
@@ -61,6 +62,7 @@ export interface ProjectDraft {
   institution: string;
   module: string;
   dueDate?: string;
+  dueTime?: string;
 }
 
 export type TrashItem =
