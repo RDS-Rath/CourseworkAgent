@@ -405,3 +405,10 @@
     transform: none;
   }
 }
+
+.brief-review { padding: 12px; margin-bottom: 12px; border: 1px solid var(--border); border-radius: 8px; }
+.brief-review summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
+.brief-review p, .brief-evidence small { font-size: 12px; color: var(--text-muted); }
+.brief-review .btn { margin-top: 8px; }
+.brief-evidence { display: block; width: 100%; text-align: left; background: var(--purple-tint); color: var(--text); border: 0; border-radius: 5px; padding: 8px; margin: 4px 0; cursor: pointer; overflow-wrap: anywhere; }
+.brief-evidence small { display: block; margin-top: 3px; }

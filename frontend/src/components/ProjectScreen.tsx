@@ -173,6 +173,7 @@ export default function ProjectScreen({
             style={hasCentre ? { width: dockWidth } : undefined}
           >
             <AssistantPane
+              onSavePlan={body => dispatch({ type: "newDoc", projectId, initial: { title: "Work plan", body } })}
               key={project.id}
               project={assistantProject}
               messages={project.assistant.messages}
