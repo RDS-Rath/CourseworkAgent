@@ -25,6 +25,22 @@
 | D7 | Cloud sync, collaboration and background execution after disconnect | Optional |
 | D7 | Reproducible infrastructure benchmarks and operational telemetry | Optional |
 
+## End-to-end coursework milestones
+
+The checks below track the complete student workflow. Individual desktop features can ship before their milestone passes.
+
+| Order | Milestone | Status and remaining acceptance check |
+| --- | --- | --- |
+| 1 | Understand the brief and rubric | Partial. Phrase matching links findings to sources, and intake flags conflicting dates. Verify deliverables, criterion-to-weight mapping, constraints, deadlines and missing or conflicting instructions against annotated briefs. |
+| 2 | Guide the first decision and build a plan | Partial. Fixed and open-topic examples lead to different editable prompts. Verify the actual generated outline or justified topic options, a custom topic, revision and approval of the saved plan. |
+| 3 | Read more coursework formats | Pending. Import PDF and Word, show readable sections and skipped material, preserve page or section references, and capture submission times. |
+| 4 | Improve retrieval and source history | Partial. Local keyword search and saved passage links work. Test long-document coverage, show skipped sources, and reopen the original cited version after replacing a file. |
+| 5 | Bring your own agent and MCP tools | Pending. Connect a user’s Codex or Claude Code CLI to project-scoped search_sources and read_passage tools and follow its citation in the IDE. |
+| 6 | Coordinate agents | Pending. Test guided and autonomous delegation, visible activity, questions, pause, cancel, resume and concurrent edits. |
+| 7 | Run software and verify results | Pending. Discover installed capabilities, execute one approved workflow, inspect the output and surface a failed run with its logs. |
+| 8 | Create and revise deliverables | Partial. Work supports editable text documents and saving a plan. Generate the files the brief requires, review changes and restore an earlier version. |
+| 9 | Review against the rubric and export | Pending. Have an independent reviewer check actual files per criterion, explain gaps and any formative grade, invalidate stale reviews and export a verified package. |
+
 ## Current checklist
 
 - [x] Group matching brief passages and open their source. Offer topic exploration or plan drafting. Checked with fixed coding and open research briefs in [PR #35](https://github.com/RDS-Rath/CourseworkAgent/pull/35).
