@@ -30,6 +30,7 @@
 - [x] Publish the Windows build and verify its checksum.
 - [x] Reopen two projects with matching filenames and separate drafts.
 - [x] Confirm recovery and permanent deletion with sample data.
+- [x] Start with coursework files, review suggested details and check conflicting deadlines before creation.
 - [x] Import files after creating a project and reopen them after restart.
 - [x] Move existing threads to Notes and give AI chat a separate entry.
 - [x] Test a real reply with a sample brief and follow its citation back to the file.

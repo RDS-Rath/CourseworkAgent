@@ -27,7 +27,7 @@ export type Action =
   | { type: "resetPaneWidths" }
   | { type: "setAppearance"; patch: Partial<Appearance> }
   | { type: "resetAppearance" }
-  | { type: "createProject"; draft: ProjectDraft; now: Date }
+  | { type: "createProject"; draft: ProjectDraft; files: SourceFile[]; now: Date }
   | { type: "updateProject"; projectId: number; draft: ProjectDraft }
   | { type: "trashProject"; projectId: number; now: Date }
   | { type: "trashDoc"; projectId: number; docId: number; now: Date }
@@ -154,8 +154,8 @@ export function reducer(state: AppState, action: Action): AppState {
         activeChatId: chatId,
         docs: [],
         activeDocId: null,
-        sources: [],
-        activeSourceId: null,
+        sources: action.files.map((file, i) => ({ ...file, id: chatId + 1 + i })),
+        activeSourceId: action.files.length ? chatId + 1 : null,
         assistant: { messages: [], draft: "" },
         pane: "assistant",
         expanded: true,
@@ -163,7 +163,8 @@ export function reducer(state: AppState, action: Action): AppState {
       };
       return {
         ...state,
-        nextId: chatId + 1,
+        nextId: chatId + 1 + action.files.length,
+        chatOpen: true,
         projects: [project, ...state.projects],
         view: { name: "project", id: projectId },
       };

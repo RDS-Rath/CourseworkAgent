@@ -1,109 +1,102 @@
-import { useEffect, useRef, useState } from "react";
-import type { FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { FilePlus, FileText, X } from "lucide-react";
+import type { AppState } from "../state";
 import type { ProjectDraft } from "../types";
+import { planSources, problemText, readSourceFile, SOURCE_ACCEPT } from "../sources/intake";
+import type { SourceFile } from "../sources/intake";
+import { suggestDetails } from "../sources/details";
 
-interface CreateProjectFormProps {
-  onCreate: (draft: ProjectDraft) => void;
+interface Props {
+  state: AppState;
+  onCreate: (draft: ProjectDraft, files: SourceFile[]) => void;
   onCancel: () => void;
 }
 
-export default function CreateProjectForm({ onCreate, onCancel }: CreateProjectFormProps) {
-  const [title, setTitle] = useState("");
-  const [institution, setInstitution] = useState("");
-  const [module, setModule] = useState("");
-  const [showError, setShowError] = useState(false);
-  const titleRef = useRef<HTMLInputElement>(null);
+const labels = { title: "Project title", institution: "University or institution", module: "Module", dueDate: "Deadline" };
+export default function CreateProjectForm({ state, onCreate, onCancel }: Props) {
+  const picker = useRef<HTMLInputElement>(null);
+  const [files, setFiles] = useState<SourceFile[]>([]);
+  const [issues, setIssues] = useState<string[]>([]);
+  const [manual, setManual] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [edits, setEdits] = useState<Partial<ProjectDraft>>({});
+  const suggestions = useMemo(() => suggestDetails(files), [files]);
+  const values = { ...suggestions, ...edits };
+  const review = manual || files.length > 0;
 
   useEffect(() => {
-    titleRef.current?.focus();
-  }, []);
-
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onCancel();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    const escape = (e: KeyboardEvent) => { if (e.key === "Escape") onCancel(); };
+    window.addEventListener("keydown", escape);
+    return () => window.removeEventListener("keydown", escape);
   }, [onCancel]);
 
-  const titleMissing = title.trim() === "";
-  const invalid = showError && titleMissing;
-
-  const submit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (titleMissing) {
-      setShowError(true);
-      titleRef.current?.focus();
-      return;
-    }
-    onCreate({ title: title.trim(), institution: institution.trim(), module: module.trim() });
-  };
+  async function add(selected: File[]) {
+    setBusy(true);
+    const errors: string[] = [];
+    const accepted = [...files];
+    try {
+      for (const file of selected) {
+        const item = await readSourceFile(file);
+        if ("problem" in item) {
+          errors.push(item.filename + " · " + problemText(item.problem));
+          continue;
+        }
+        const plan = planSources(state, null, [...accepted, item]);
+        for (const r of plan.rejected) errors.push(r.filename + " · " + problemText(r.problem));
+        for (const r of plan.renamed) errors.push(r.from + " saved as " + r.to);
+        if (!plan.rejected.length) accepted.push(plan.accepted[accepted.length]);
+      }
+      setFiles(accepted);
+      setIssues(errors);
+    } finally { setBusy(false); }
+  }
 
   return (
-    <div className="page page-narrow">
-      <form className="card form" onSubmit={submit} noValidate aria-labelledby="create-title">
+    <div className="page setup-page">
+      <form className="card form" aria-labelledby="create-title" onSubmit={e => {
+        e.preventDefault();
+        if (!review || busy || !values.title.trim()) return;
+        onCreate({ title: values.title.trim(), institution: values.institution.trim(),
+          module: values.module.trim(), ...(values.dueDate ? { dueDate: values.dueDate } : {}) }, files);
+      }}>
         <div className="form-head">
           <h1 id="create-title">New project</h1>
-          <p className="muted">Only a title is needed. You can leave the rest blank.</p>
+          <p className="muted">{review ? "Review the details and change anything we missed." :
+            "Start with your coursework brief, instructions or marking rubric."}</p>
         </div>
-
-        <div className="field">
-          <label htmlFor="project-title">
-            Project title <span className="required">required</span>
-          </label>
-          <input
-            id="project-title"
-            ref={titleRef}
-            type="text"
-            value={title}
-            maxLength={120}
-            autoComplete="off"
-            aria-invalid={invalid}
-            aria-describedby={invalid ? "project-title-error" : undefined}
-            onChange={(event) => setTitle(event.target.value)}
-          />
-          {invalid && (
-            <p id="project-title-error" className="field-error" role="alert">
-              Enter a project title.
-            </p>
-          )}
-        </div>
-
-        <div className="field">
-          <label htmlFor="project-institution">
-            Institution <span className="optional">optional</span>
-          </label>
-          <input
-            id="project-institution"
-            type="text"
-            value={institution}
-            maxLength={120}
-            autoComplete="off"
-            onChange={(event) => setInstitution(event.target.value)}
-          />
-        </div>
-
-        <div className="field">
-          <label htmlFor="project-module">
-            Module <span className="optional">optional</span>
-          </label>
-          <input
-            id="project-module"
-            type="text"
-            value={module}
-            maxLength={120}
-            autoComplete="off"
-            onChange={(event) => setModule(event.target.value)}
-          />
-        </div>
-
+        <input hidden type="file" ref={picker} multiple accept={SOURCE_ACCEPT} onChange={e => {
+          const selected = Array.from(e.target.files ?? []);
+          e.target.value = "";
+          if (selected.length) void add(selected);
+        }} />
+        <button type="button" className={"brief-picker" + (review ? " compact" : "")}
+          disabled={busy} onClick={() => picker.current?.click()}>
+          <FilePlus size={review ? 18 : 32} aria-hidden />
+          {busy ? "Reading files…" : review ? "Add files" : "Upload coursework files"}
+        </button>
+        {!review && <p className="muted">We'll look for a title, university, module and deadline on this device. HTML, text or Markdown, up to 1 MB each.</p>}
+        {files.length > 0 && <div>{files.map((file, i) =>
+          <div key={file.filename} className="brief-row"><FileText size={16} aria-hidden />
+            <span>{file.filename}</span>
+            <button className="icon-btn" type="button" aria-label={"Remove " + file.filename} disabled={busy}
+              onClick={() => setFiles(files.filter((_, j) => i !== j))}><X size={16} /></button>
+          </div>)}</div>}
+        {!!issues.length && <div role="alert" className="field-error">{issues.map((msg,i) => <p key={i}>{msg}</p>)}</div>}
+        {review && <div className="setup-fields">{(Object.keys(labels) as (keyof ProjectDraft)[]).map(key =>
+          <div className="field" key={key}>
+            <label htmlFor={"project-" + key}>{labels[key]} <span className="optional">{key === "title" ? "required" : "optional"}</span></label>
+            <input id={"project-" + key} type={key === "dueDate" ? "date" : "text"} maxLength={120}
+              required={key === "title"} value={values[key] ?? ""}
+              onChange={e => setEdits({ ...edits, [key]: e.target.value })} />
+            {key === "dueDate" && suggestions.evidence.length > 0 && <div className="muted brief-proof">
+              {!suggestions.dueDate && <strong>Check the deadline before adding a date.</strong>}
+              {suggestions.evidence.map((s,i) => <p key={i}>{s}</p>)}
+            </div>}
+          </div>)}</div>}
         <div className="form-actions">
-          <button type="button" className="btn btn-secondary" onClick={onCancel}>
-            Cancel
-          </button>
-          <button type="submit" className="btn btn-primary">
-            Create project
-          </button>
+          <button type="button" className="btn btn-secondary" onClick={onCancel}>Cancel</button>
+          {review ? <button type="submit" className="btn btn-primary" disabled={busy || !values.title.trim()}>Create project</button> :
+            <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => setManual(true)}>Enter details manually</button>}
         </div>
       </form>
     </div>

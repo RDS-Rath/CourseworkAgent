@@ -10,7 +10,7 @@ import IntakeNotice from "./components/IntakeNotice";
 import TrashDialog from "./components/TrashDialog";
 import { CloseDialog, LoadScreen, SaveAlert } from "./components/StoragePanels";
 import { applyAppearance, useSystemDark } from "./appearance";
-import { SOURCE_ACCEPT } from "./sources/intake";
+import { SOURCE_ACCEPT, type SourceFile } from "./sources/intake";
 import { useSourceIntake } from "./sources/useSourceIntake";
 import { hasCentrePane, SIDEBAR_DEFAULT_WIDTH } from "./state";
 import { useWorkspace } from "./useWorkspace";
@@ -46,8 +46,8 @@ export default function App() {
 
   const goHome = useCallback(() => dispatch({ type: "goHome" }), []);
   const startCreate = useCallback(() => dispatch({ type: "startCreate" }), []);
-  const createProject = (draft: ProjectDraft) =>
-    dispatch({ type: "createProject", draft, now: new Date() });
+  const createProject = (draft: ProjectDraft, files: SourceFile[]) =>
+    dispatch({ type: "createProject", draft, files, now: new Date() });
 
   const activeProject =
     view.name === "project" ? projects.find((p) => p.id === view.id) : undefined;
@@ -96,7 +96,7 @@ export default function App() {
       {intake.notice && <IntakeNotice notice={intake.notice} onDismiss={intake.dismiss} />}
       <main className={activeProject ? "content content-fixed" : "content"}>
         {view.name === "create" ? (
-          <CreateProjectForm onCreate={createProject} onCancel={goHome} />
+          <CreateProjectForm state={state} onCreate={createProject} onCancel={goHome} />
         ) : activeProject ? (
           <ProjectScreen
             projects={projects}

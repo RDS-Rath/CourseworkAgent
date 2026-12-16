@@ -1890,3 +1890,35 @@ textarea {
 .topbar-right .btn {
   white-space: nowrap;
 }
+
+.brief-picker {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 12px;
+  padding: 36px 12px;
+  border: 1px dashed var(--purple);
+  border-radius: 12px;
+  background: var(--purple-tint);
+  color: var(--purple);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.brief-picker:hover { border-style: solid; }
+.brief-picker.compact { flex-direction: row; padding: 10px; }
+.brief-row { display: flex; align-items: center; gap: 8px; }
+.brief-row span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.brief-proof { font-size: 12px; overflow-wrap: anywhere; }
+
+.setup-page { max-width: 680px; padding-top: 22px; }
+.setup-page .form { gap: 14px; padding: 24px; }
+.setup-fields { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 14px; }
+.setup-fields .field:first-child, .setup-fields .field:last-child { grid-column: 1 / -1; }
+.setup-fields input { min-width: 0; }
+.setup-page .field-error { overflow-wrap: anywhere; }
+@media (max-width: 590px) {
+  .setup-fields { grid-template-columns: minmax(0,1fr); }
+  .setup-page .form-actions { flex-wrap: wrap; }
+}

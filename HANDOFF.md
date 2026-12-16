@@ -1,6 +1,10 @@
 # Desktop handoff
 
-## Last verified build
+## Upload first
+
+The codex/upload-first branch adds local metadata suggestions before project creation. I checked an HTML brief, a Markdown rubric, unsupported files, a conflicting deadline and manual corrections in an isolated Windows workspace. The public ZIP still predates this flow.
+
+## Earlier verified build
 
 I tested the Windows build at [7ff7322](https://github.com/RDS-Rath/CourseworkAgent/commit/7ff7322bf8ee3251aecc9bfe324529f9c42ffc4d), merged into main at b076c81. [Preview 1](https://github.com/RDS-Rath/CourseworkAgent/releases/tag/v0.1.0-preview.1) is still the earlier download at 971f0fe.
 
