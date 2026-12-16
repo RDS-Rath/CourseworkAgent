@@ -173,7 +173,8 @@ export default function ProjectScreen({
             style={hasCentre ? { width: dockWidth } : undefined}
           >
             <AssistantPane
-              onSavePlan={body => dispatch({ type: "newDoc", projectId, initial: { title: "Work plan", body } })}
+              approvedPlans={project.docs.filter(d => d.title === "Approved work plan").map(d => d.body)}
+              onSavePlan={body => dispatch({ type: "newDoc", projectId, initial: { title: "Approved work plan", body } })}
               key={project.id}
               project={assistantProject}
               messages={project.assistant.messages}

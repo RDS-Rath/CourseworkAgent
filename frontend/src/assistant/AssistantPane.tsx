@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent, KeyboardEvent } from "react";
+import { topicPrompt, planPrompt, revisionPrompt } from "./briefAnalysis";
 import BriefReview from "./BriefReview";
 import { buildRequest, rankPassages } from "./context";
 import type { ChatMessage } from "./context";
@@ -20,6 +21,7 @@ interface AssistantPaneProps {
   draft: string;
   onDraft: (value: string) => void;
   onMessages: (messages: ChatMessage[]) => void;
+  approvedPlans: string[];
   onSavePlan: (body: string) => void;
   onSource: (id: number, query: string) => void;
 }
@@ -80,7 +82,7 @@ function WorkingIndicator({ label }: { label: string }) {
   );
 }
 
-export default function AssistantPane({ project, messages, draft, onDraft, onMessages, onSource, onSavePlan }: AssistantPaneProps) {
+export default function AssistantPane({ project, messages, draft, onDraft, onMessages, onSource, onSavePlan, approvedPlans }: AssistantPaneProps) {
   const desktop = isDesktop();
   const mountedRef = useRef(true);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -94,6 +96,8 @@ export default function AssistantPane({ project, messages, draft, onDraft, onMes
   const [pending, setPending] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
 
+  const [choice,setChoice] = useState("");
+  const [change,setChange] = useState("");
   const providerName = provider === "magnitude" ? "Magnitude" : "Ollama";
 
   useEffect(() => {
@@ -169,6 +173,19 @@ export default function AssistantPane({ project, messages, draft, onDraft, onMes
     } finally {
       if (mountedRef.current) setPending(false);
     }
+  }
+
+  function requestPlan(text: string) {
+    if (pending) return;
+    if (!selectedModel || checkState !== "ready") {
+      onDraft(text);
+      textareaRef.current?.focus();
+      return;
+    }
+    const next: ChatMessage[] = [...messages, { role: "user", content: text }];
+    onMessages(next);
+    onDraft("");
+    void requestReply(next,text,selectedModel);
   }
 
   function send(): void {
@@ -294,7 +311,7 @@ export default function AssistantPane({ project, messages, draft, onDraft, onMes
 
       <div className="ap-thread-scroll" ref={scrollRef} role="log" aria-live="polite" aria-label="Local AI conversation">
         <div className="ap-thread-inner">
-          {!!project.sources?.length && <BriefReview sources={project.sources} onSource={onSource} onDraft={value => { onDraft(value); textareaRef.current?.focus(); }} />}
+          {!!project.sources?.length && <BriefReview sources={project.sources} onSource={onSource} disabled={pending} onRequest={requestPlan} />}
           {messages.length === 0 && !pending && (
             <div className="ap-empty">
               <p>
@@ -320,7 +337,17 @@ export default function AssistantPane({ project, messages, draft, onDraft, onMes
                       message.content.split(/(\*\*[^*\n]+\*\*)/g).map((part, n) =>
                         n % 2 ? <strong key={n}>{part.slice(2, -2)}</strong> : part)}
                   </p>
-                  {message.role === "assistant" && index === messages.length - 1 && /plan/i.test(messages[index - 1]?.content ?? "") && <button className="btn btn-secondary btn-small" type="button" onClick={() => onSavePlan(message.content)}>Save as editable plan</button>}
+                  {index === messages.length - 1 && message.role === "assistant" && messages[index-1]?.content === topicPrompt && <div className="plan-actions">
+                    {message.content.split(/\n/).filter(line => /^\s*\**[1-3][.)]/.test(line)).slice(0,3).map((line,n) =>
+                      <button type="button" className="btn btn-secondary" key={n} disabled={pending} onClick={() => requestPlan(planPrompt + "\nSelected topic: " + line)}>Choose option {n+1}</button>)}
+                    <label>Your own topic<input value={choice} onChange={e => setChoice(e.target.value)} /></label>
+                    <button type="button" className="btn btn-secondary" disabled={!choice.trim() || pending} onClick={() => requestPlan(planPrompt + "\nSelected topic: " + choice.trim())}>Use my topic</button>
+                  </div>}
+                  {index === messages.length - 1 && message.role === "assistant" && [planPrompt, revisionPrompt].some(prefix => messages[index-1]?.content.startsWith(prefix)) && <div className="plan-actions">
+                    <label>Change to the plan<input value={change} onChange={e => setChange(e.target.value)} /></label>
+                    <button type="button" className="btn btn-secondary" disabled={!change.trim() || pending} onClick={() => {requestPlan(revisionPrompt + change.trim());setChange("");}}>Revise plan</button>
+                    <button type="button" className="btn btn-primary" disabled={approvedPlans.includes(message.content)} onClick={() => onSavePlan(message.content)}>{approvedPlans.includes(message.content) ? "Approved in Work" : "Approve plan"}</button>
+                  </div>}
                   {message.refs && (
                     <div className="ap-context">
                       {message.refs.length ? "Sources sent" : "No matching sources sent"}

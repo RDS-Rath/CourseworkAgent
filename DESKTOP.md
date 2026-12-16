@@ -11,6 +11,10 @@ I'm using the source build here. The downloadable Preview 1 still labels private
 5. Click a filename under a reply to open the passage sent with the question. The yellow highlight clears after three seconds. These links show what the model received. Check the answer against the original instructions.
 6. Use **Notes** for private thoughts and **Work** for editable documents. Drag the dividers or focus them and use the arrow keys. The logo takes you Home. Use the gear for project settings, the palette for appearance and the bin for Trash.
 
+## Review and approve a plan
+
+Open Brief review in AI Chat to inspect findings and follow a passage back to its source. Expand Needs checking for missing information or possible conflicts. Connect a local model. Use Draft a work plan for a fixed assignment or Explore topic options for an open brief. Pick a suggestion or enter your own topic. Ask for changes and choose Approve plan to keep an editable copy under Work.
+
 ## What a model sees
 
 Connect checks the local service for models. Send and Retry pass the project title, university, module, recent chat and up to four keyword-ranked passages to that service. The app uses Magnitude on 127.0.0.1 port 10100 or Ollama on port 11434. It does not install a model or start a service. Use a local runtime you trust with your work.

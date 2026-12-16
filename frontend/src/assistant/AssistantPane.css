@@ -412,3 +412,7 @@
 .brief-review .btn { margin-top: 8px; }
 .brief-evidence { display: block; width: 100%; text-align: left; background: var(--purple-tint); color: var(--text); border: 0; border-radius: 5px; padding: 8px; margin: 4px 0; cursor: pointer; overflow-wrap: anywhere; }
 .brief-evidence small { display: block; margin-top: 3px; }
+
+.plan-actions { display: grid; gap: 6px; margin-top: 8px; }
+.plan-actions label { display: grid; gap: 4px; }
+.plan-actions input { min-width: 0; padding: 6px; color: var(--text); background: var(--surface); border: 1px solid var(--border); }

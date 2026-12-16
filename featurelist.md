@@ -31,8 +31,8 @@ The checks below track the complete student workflow. Individual desktop feature
 
 | Order | Milestone | Status and remaining acceptance check |
 | --- | --- | --- |
-| 1 | Understand the brief and rubric | Partial. Phrase matching links findings to sources, and intake flags conflicting dates. Verify deliverables, criterion-to-weight mapping, constraints, deadlines and missing or conflicting instructions against annotated briefs. |
-| 2 | Guide the first decision and build a plan | Partial. Fixed and open-topic examples lead to different editable prompts. Verify the actual generated outline or justified topic options, a custom topic, revision and approval of the saved plan. |
+| 1 | Understand the brief and rubric | Verified on a guide-only research project and a weighted coding brief. Open passages for deliverables, marking criteria, constraints and deadlines. Needs checking flags absent categories, missing percentage weights, multiple submission dates and differing weights for the same label. |
+| 2 | Guide the first decision and build a plan | Verified for fixed and open topics. Request a draft directly, or explore three suggested topics and supply a custom choice. Revise in chat and approve a copy in Work. |
 | 3 | Read more coursework formats | Pending. Import PDF and Word, show readable sections and skipped material, preserve page or section references, and capture submission times. |
 | 4 | Improve retrieval and source history | Partial. Local keyword search and saved passage links work. Test long-document coverage, show skipped sources, and reopen the original cited version after replacing a file. |
 | 5 | Bring your own agent and MCP tools | Pending. Connect a user’s Codex or Claude Code CLI to project-scoped search_sources and read_passage tools and follow its citation in the IDE. |
