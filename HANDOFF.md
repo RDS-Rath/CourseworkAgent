@@ -1,5 +1,9 @@
 # Desktop handoff
 
+## Brief review
+
+Verified branch codex/brief-review at 0ce4cae, merged through PR #35. The Windows walkthrough exercised two synthetic briefs, action selection and passage links. Frontend build and 27 native tests passed. Next check plan quality on longer briefs and preserve user decisions across revisions.
+
 ## Upload first
 
 The codex/upload-first branch adds local metadata suggestions before project creation. I checked an HTML brief, a Markdown rubric, unsupported files, a conflicting deadline and manual corrections in an isolated Windows workspace. The public ZIP still predates this flow.

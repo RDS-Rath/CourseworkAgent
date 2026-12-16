@@ -27,6 +27,8 @@
 
 ## Current checklist
 
+- [x] Group matching brief passages and open their source. Offer topic exploration or plan drafting. Checked with fixed coding and open research briefs in [PR #35](https://github.com/RDS-Rath/CourseworkAgent/pull/35).
+
 - [x] Publish the Windows build and verify its checksum.
 - [x] Reopen two projects with matching filenames and separate drafts.
 - [x] Confirm recovery and permanent deletion with sample data.
