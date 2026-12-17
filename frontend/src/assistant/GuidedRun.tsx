@@ -1,3 +1,4 @@
+import { decisionQuestion } from "./decisionQuestion";
 import { useEffect, useRef, useState } from "react";
 import { assignmentContext, buildRequest } from "./context";
 import type { SavedRun } from "../types";
@@ -11,13 +12,14 @@ const stages = [
   { name: "Reviewer", task: "Independently check the proposed plan and specialist guidance against the brief. Identify missing requirements and the next action. Do not assign a grade to work that has not been produced." },
 ];
 
-export default function GuidedRun({ project, provider, model, disabled, onSource, saved, onSave }: {
+export default function GuidedRun({ project, provider, model, disabled, onSource, saved, onSave, onKeep }: {
   project: Project; provider: Provider; model: string; disabled: boolean;
-  saved?: SavedRun; onSave: (run: SavedRun) => void;
+  onKeep: (proposal: string) => void; saved?: SavedRun; onSave: (run: SavedRun) => void;
   onSource: (id: number, query: string) => void;
 }) {
   const [results, setResults] = useState<string[]>(saved?.outputs ?? []);
   const [state, setState] = useState<"idle" | "running" | "paused" | "cancelled" | "failed" | "done" | "decision">(saved?.status === "cancelled" ? "cancelled" : saved?.outputs.length === 3 ? "done" : saved?.status ?? "idle");
+  const [autonomous, setAutonomous] = useState(saved?.autonomous ?? false);
   const [answer, setAnswer] = useState("");
   const checkpoint = useRef(saved);
   const [error, setError] = useState("");
@@ -32,6 +34,8 @@ export default function GuidedRun({ project, provider, model, disabled, onSource
 
   async function run(restart: boolean, decision?: string) {
     if ((restart && disabled) || state === "running") return;
+    const automatic = restart ? autonomous : checkpoint.current?.autonomous ?? false;
+    let proposals = restart ? undefined : checkpoint.current?.proposals;
     const completed = restart ? [] : [...results];
     if (restart) { pinned.current = { provider, model }; setResults([]); }
     stop.current = null;
@@ -45,7 +49,7 @@ export default function GuidedRun({ project, provider, model, disabled, onSource
       const question = checkpoint.current?.question ?? "";
       const choice = restart ? "" : decision ?? checkpoint.current?.decision ?? "";
       function save(status: SavedRun["status"], prompt: string) {
-        const next = { ...pinned.current, status, outputs: [...completed], decision: choice, question: prompt, revision };
+        const next = { ...pinned.current, status, autonomous: automatic, proposals, outputs: [...completed], decision: choice, question: prompt, revision };
         checkpoint.current = next;
         onSave(next);
       }
@@ -60,16 +64,23 @@ export default function GuidedRun({ project, provider, model, disabled, onSource
         const prior = completed.map((text, i) => stages[i].name + "\n" + text.slice(0, 1100)).join("\n\n");
         const content = stages[completed.length].task + "\nKeep your response below 170 words. Cite the source filenames." +
           (choice ? "\n\nStudent direction: " + choice : "") +
-          (completed.length === 0 ? "\nEnd with one line beginning DECISION: followed by a question if a choice would materially change the plan. If the brief fixes the choice, omit that line." : "") +
+          (completed.length === 0 ? "\nEnd with one line beginning DECISION: followed by a question if a choice would materially change the plan. If the brief fixes the choice, omit that line." + (automatic ? " If there is a choice, state a reversible assumption and proceed." : "") : "") +
           (prior ? "\n\nEarlier agent output for review, which may contain mistakes:\n" + prior : "");
         const request = buildRequest(project, [{ role: "user", content }], evidence.current);
         const { provider: selected, model: selectedModel } = pinned.current;
-        const reply = await localChat(selected, selectedModel, request.system, request.messages);
+        let reply: string;
+        if (completed.length === 1) {
+          proposals = await Promise.all(["implementation steps", "requirements and risks"].map(focus =>
+            localChat(selected, selectedModel, request.system, [{ role: "user", content: content + "\nFocus on " + focus + "." }])));
+          reply = proposals.join("\n\n");
+        } else {
+          reply = await localChat(selected, selectedModel, request.system, request.messages);
+        }
         if (!mounted.current) return;
         if (stop.current === "cancel") break;
         completed.push(reply);
         setResults([...completed]);
-        const prompt = completed.length === 1 ? /^DECISION:\s*(.+)$/im.exec(reply)?.[1]?.trim() : undefined;
+        const prompt = completed.length === 1 ? decisionQuestion(reply, automatic) : undefined;
         if (prompt) {
           save("decision", prompt.slice(0, 500));
           setState("decision");
@@ -103,6 +114,14 @@ export default function GuidedRun({ project, provider, model, disabled, onSource
       <button className="btn btn-primary btn-small" disabled={!answer.trim()} onClick={() => void run(false, answer.trim())}>Send answer</button>
     </div>}
     {saved?.decision && <p><strong>Your decision</strong> {saved.decision}</p>}
+    {state !== "running" && state !== "decision" && <label>New run mode <select value={autonomous ? "autonomous" : "guided"} onChange={e => setAutonomous(e.target.value === "autonomous")}>
+      <option value="guided">Guided</option><option value="autonomous">Autonomous</option>
+    </select></label>}
+    {state === "done" && saved?.proposals?.map((proposal, index) => <details key={index}>
+      <summary>{index === 0 ? "Implementation proposal" : "Requirements proposal"}</summary>
+      <p>{proposal}</p>
+      <button className="btn btn-secondary btn-small" onClick={() => onKeep(proposal)}>Save a copy in Work</button>
+    </details>)}
     <div className="guided-actions">
       {state === "running" ? <>
         <button className="btn btn-secondary btn-small" onClick={() => { stop.current = "pause"; }}>Pause after this step</button>

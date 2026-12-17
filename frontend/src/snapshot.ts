@@ -128,7 +128,9 @@ function savedRun(raw: unknown, mode: Mode): SavedRun | undefined {
       (status !== "paused" && status !== "decision" && status !== "cancelled")) return fail(mode);
   const outputs = mapArray(value.outputs, mode, item => str(item, mode));
   if (outputs.length > 3) return fail(mode);
-  return { provider, status, outputs, model: str(value.model, mode), question: str(value.question, mode),
+  const proposals = value.proposals === undefined ? undefined : mapArray(value.proposals, mode, item => str(item, mode));
+  if (proposals && proposals.length !== 2) return fail(mode);
+  return { provider, status, outputs, autonomous: value.autonomous === true, proposals, model: str(value.model, mode), question: str(value.question, mode),
     decision: str(value.decision, mode), revision: str(value.revision, mode) };
 }
 

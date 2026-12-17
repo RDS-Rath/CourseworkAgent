@@ -95,3 +95,5 @@ Short briefs are included in full within the desktop context budget. Longer inpu
 ## Guided agent run
 
 Planner, Specialist and Reviewer run in order with the selected local model. Magnitude is the default. Tested all three stages against the synthetic roof-garden brief on Windows. Pause and cancel are applied between model requests. Results live in the open project view.
+
+Autonomous coordination passed the local Magnitude Windows walkthrough. Two concurrent specialist proposals finished and saved as separate Work documents. Decision parser regression tests passed. Same-file collaborative editing remains pending.

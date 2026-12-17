@@ -263,7 +263,7 @@ export default function AssistantPane({ project, run, onRun, messages, draft, on
       <div className="ap-thread-scroll" ref={scrollRef} role="log" aria-live="polite" aria-label="Local AI conversation">
         <div className="ap-thread-inner">
 
-          {desktop && !!project.sources?.length && <GuidedRun key={project.id} project={project} saved={run} onSave={onRun} provider={provider} model={selectedModel} disabled={!selectedModel || checkState !== "ready" || pending} onSource={onSource} />}
+          {desktop && !!project.sources?.length && <GuidedRun key={project.id} project={project} saved={run} onSave={onRun} onKeep={onSavePlan} provider={provider} model={selectedModel} disabled={!selectedModel || checkState !== "ready" || pending} onSource={onSource} />}
           {!!project.sources?.length && <BriefReview sources={project.sources} onSource={onSource} disabled={pending} onRequest={requestPlan} />}
           {messages.length === 0 && !pending && (
             <div className="ap-empty">
