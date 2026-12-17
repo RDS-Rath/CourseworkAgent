@@ -425,3 +425,13 @@
 .cli-setup :is(input,textarea) { width: 100%; box-sizing: border-box; }
 .cli-setup code { overflow-wrap: anywhere; }
 .cli-setup button { justify-self: start; }
+
+.guided-run { border: 1px solid var(--note-border); border-radius: 10px; padding: 12px; margin-block: 8px; }
+.guided-run h2 { font-size: 14px; }
+.guided-run > p { color: var(--text-muted); font-size: 12px; margin-block: 5px; }
+.guided-run ol { list-style: none; padding: 0; margin: 8px 0; }
+.guided-run li { border-top: 1px solid var(--note-border); padding-block: 7px; }
+.guided-run summary { cursor: pointer; }
+.guided-run summary span { float: right; color: var(--text-muted); font-size: 12px; }
+.guided-run details p { white-space: pre-wrap; overflow-wrap: anywhere; margin: 8px 0; }
+.guided-actions { display: flex; gap: 6px; flex-wrap: wrap; }

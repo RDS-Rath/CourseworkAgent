@@ -71,3 +71,5 @@ Only start when a use case requires shared storage or durable remote execution. 
 - Before any approved cloud trial, document the infrastructure plan, service limits, cleanup and residual-resource check. Keep experimental GPU or cluster work outside the default deployment.
 
 Milestone 5 adds project-scoped source tools for CLI agents. Milestone 6 follows with planner delegation, guided and autonomous runs, pause, cancel, resume and conflict checks for concurrent work.
+
+The first guided local run connects the Planner, Specialist and Reviewer and shows their progress in the desktop chat. Remaining milestone 6 work includes durable runs, decisions during a run, concurrent proposals and version checks.
