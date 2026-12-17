@@ -97,3 +97,5 @@ Short briefs are included in full within the desktop context budget. Longer inpu
 Planner, Specialist and Reviewer run in order with the selected local model. Magnitude is the default. Tested all three stages against the synthetic roof-garden brief on Windows. Pause and cancel are applied between model requests. Results live in the open project view.
 
 Autonomous coordination passed the local Magnitude Windows walkthrough. Two concurrent specialist proposals finished and saved as separate Work documents. Decision parser regression tests passed. Same-file collaborative editing remains pending.
+
+Milestone 6 workflow verified on Windows. Guided decisions and restart recovery passed. Two Magnitude specialists targeted the same Work document. The first proposal applied and the second was blocked as stale. The reducer tests also cover intervening student edits.

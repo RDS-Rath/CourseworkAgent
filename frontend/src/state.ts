@@ -49,6 +49,7 @@ export type Action =
   | { type: "selectDoc"; projectId: number; docId: number }
   | { type: "closeDoc"; projectId: number }
   | { type: "renameDoc"; projectId: number; docId: number; title: string }
+  | { type: "applyProposal"; projectId: number; docId: number; expectedBody: string; body: string }
   | { type: "setDocBody"; projectId: number; docId: number; body: string }
   | { type: "addSources"; projectId: number; files: SourceFile[] }
   | { type: "openSource"; projectId: number; sourceId: number }
@@ -395,6 +396,9 @@ export function reducer(state: AppState, action: Action): AppState {
       return mapProject(state, action.projectId, (p) =>
         mapDoc(p, action.docId, (d) => ({ ...d, title: action.title })),
       );
+    case "applyProposal":
+      return mapProject(state, action.projectId, p => mapDoc(p, action.docId, doc =>
+        doc.body === action.expectedBody ? { ...doc, body: action.body } : doc));
     case "setDocBody":
       return mapProject(state, action.projectId, (p) =>
         mapDoc(p, action.docId, (d) => ({ ...d, body: action.body })),
