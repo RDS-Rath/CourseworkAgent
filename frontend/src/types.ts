@@ -31,6 +31,7 @@ export interface AssistantMessage {
 
 export interface SavedRun {
   autonomous?: boolean;
+  target?: { id: number; body: string };
   proposals?: string[];
   provider: "magnitude" | "ollama";
   model: string;

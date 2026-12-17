@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { FormEvent, KeyboardEvent } from "react";
 import { topicPrompt, planPrompt, revisionPrompt } from "./briefAnalysis";
 import AgentConnection from './AgentConnection';
-import type { SavedRun } from "../types";
+import type { SavedRun, WorkDoc } from "../types";
 import GuidedRun from "./GuidedRun";
 import BriefReview from "./BriefReview";
 import { buildRequest, assignmentContext } from "./context";
@@ -20,6 +20,8 @@ interface AssistantPaneProps {
     module: string;
     sources?: { id: number; filename: string; content: string }[];
   };
+  documents: WorkDoc[];
+  onApply: (id: number, expectedBody: string, body: string) => void;
   run?: SavedRun;
   onRun: (run: SavedRun) => void;
   messages: ChatMessage[];
@@ -87,7 +89,7 @@ function WorkingIndicator({ label }: { label: string }) {
   );
 }
 
-export default function AssistantPane({ project, run, onRun, messages, draft, onDraft, onMessages, onSource, onSavePlan, approvedPlans }: AssistantPaneProps) {
+export default function AssistantPane({ project, run, onRun, documents, onApply, messages, draft, onDraft, onMessages, onSource, onSavePlan, approvedPlans }: AssistantPaneProps) {
   const desktop = isDesktop();
   const [cli, setCli] = useState<"codex" | "claude" | null>(null);
   const mountedRef = useRef(true);
@@ -263,7 +265,7 @@ export default function AssistantPane({ project, run, onRun, messages, draft, on
       <div className="ap-thread-scroll" ref={scrollRef} role="log" aria-live="polite" aria-label="Local AI conversation">
         <div className="ap-thread-inner">
 
-          {desktop && !!project.sources?.length && <GuidedRun key={project.id} project={project} saved={run} onSave={onRun} onKeep={onSavePlan} provider={provider} model={selectedModel} disabled={!selectedModel || checkState !== "ready" || pending} onSource={onSource} />}
+          {desktop && !!project.sources?.length && <GuidedRun key={project.id} project={project} saved={run} onSave={onRun} documents={documents} onApply={onApply} onKeep={onSavePlan} provider={provider} model={selectedModel} disabled={!selectedModel || checkState !== "ready" || pending} onSource={onSource} />}
           {!!project.sources?.length && <BriefReview sources={project.sources} onSource={onSource} disabled={pending} onRequest={requestPlan} />}
           {messages.length === 0 && !pending && (
             <div className="ap-empty">

@@ -75,3 +75,5 @@ Milestone 5 adds project-scoped source tools for CLI agents. Milestone 6 follows
 The first guided local run connects the Planner, Specialist and Reviewer and shows their progress in the desktop chat. Remaining milestone 6 work includes durable runs, decisions during a run, concurrent proposals and version checks.
 
 Guided local runs now save project checkpoints and Planner decisions across restart. A submitted answer carries forward to the Specialist and Reviewer. The Windows restart test used Magnitude and a synthetic roof-garden brief.
+
+Milestone 6 verified for the desktop preview. One coordinator owns stage order and checkpoints. Specialists return independent proposals and acquire no document lock. Model requests have a 180-second deadline, and a failed stage can be retried from the last saved checkpoint.
