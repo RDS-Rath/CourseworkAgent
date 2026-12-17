@@ -11,6 +11,7 @@ export interface Chat {
 }
 
 export interface WorkDoc {
+  versions?: string[];
   id: number;
   title: string;
   body: string;
