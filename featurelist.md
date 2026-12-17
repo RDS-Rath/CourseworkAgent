@@ -91,3 +91,7 @@ The composer has one agent dropdown. Magnitude and Ollama use local chat. Codex 
 The desktop checks the native CLI sign-in status when its menu entry opens. Sign-in uses the provider CLI. Students can launch a project session without copying a command. Verified existing Codex sign-in and the suggested deliverables prompt using a synthetic roof-garden brief and local Magnitude.
 
 Short briefs are included in full within the desktop context budget. Longer inputs combine ranked passages with versioned requirement offsets cached locally. Verified cache reuse and source replacement. Confirmed packaged Codex discovery with a restricted PATH, and the official browser login endpoint and localhost callback startup.
+
+## Guided agent run
+
+Planner, Specialist and Reviewer run in order with the selected local model. Magnitude is the default. Tested all three stages against the synthetic roof-garden brief on Windows. Pause and cancel are applied between model requests. Results live in the open project view.
