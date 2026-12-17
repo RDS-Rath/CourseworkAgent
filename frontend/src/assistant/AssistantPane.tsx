@@ -3,6 +3,7 @@ import type { FormEvent, KeyboardEvent } from "react";
 import { topicPrompt, planPrompt, revisionPrompt } from "./briefAnalysis";
 import AgentConnection from './AgentConnection';
 import type { SavedRun, WorkDoc } from "../types";
+import DatasetCheck from "./DatasetCheck";
 import GuidedRun from "./GuidedRun";
 import BriefReview from "./BriefReview";
 import { buildRequest, assignmentContext } from "./context";
@@ -266,6 +267,7 @@ export default function AssistantPane({ project, run, onRun, documents, onApply,
         <div className="ap-thread-inner">
 
           {desktop && !!project.sources?.length && <GuidedRun key={project.id} project={project} saved={run} onSave={onRun} documents={documents} onApply={onApply} onKeep={onSavePlan} provider={provider} model={selectedModel} disabled={!selectedModel || checkState !== "ready" || pending} onSource={onSource} />}
+          {desktop && <DatasetCheck sources={project.sources ?? []} />}
           {!!project.sources?.length && <BriefReview sources={project.sources} onSource={onSource} disabled={pending} onRequest={requestPlan} />}
           {messages.length === 0 && !pending && (
             <div className="ap-empty">

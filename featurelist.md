@@ -99,3 +99,5 @@ Planner, Specialist and Reviewer run in order with the selected local model. Mag
 Autonomous coordination passed the local Magnitude Windows walkthrough. Two concurrent specialist proposals finished and saved as separate Work documents. Decision parser regression tests passed. Same-file collaborative editing remains pending.
 
 Milestone 6 workflow verified on Windows. Guided decisions and restart recovery passed. Two Magnitude specialists targeted the same Work document. The first proposal applied and the second was blocked as stale. The reducer tests also cover intervening student edits.
+
+Milestone 7 first approved tool workflow verified on Windows. Local Tools identifies imported CSV and TSV files and runs a user-approved table audit that reports counts and malformed records. External software and remote compute discovery remain pending.
