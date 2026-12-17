@@ -26,12 +26,12 @@ export default function AgentConnection({ project, onSource, agent, onClose }: {
   }, [agent]);
   const [message, setMessage] = useState("");
   const [citation, setCitation] = useState("");
-  async function connect() {
+  async function connect(deviceAuth = false) {
     setBusy(true);
     try {
       if (account === "login") {
-        await invoke("open_agent_cli", { agent, folder: null });
-        setMessage("Finish sign-in in the provider window, then return here.");
+        await invoke("open_agent_cli", { agent, folder: null, deviceAuth });
+        setMessage(deviceAuth ? "Follow the instructions in the Codex window, then return here." : "Keep the CLI window open until you finish browser sign-in.");
         return;
       }
       const sources = (project.sources ?? []).map(s => ({
@@ -60,7 +60,8 @@ export default function AgentConnection({ project, onSource, agent, onClose }: {
     <div className="cli-setup">
     <p>Create a local snapshot of this project's readable sources. A connected agent can send passages to its model. Create a fresh connection after editing sources.</p>
     <p>{account === "ready" ? "Signed in on this device" : account === "checking" ? "Checking your CLI…" : account === "login" ? "Sign in with your existing account." : "CLI unavailable"}</p>
-    <button className="btn btn-primary" disabled={busy || account === "checking" || account === "unavailable"} onClick={connect}>{account === "login" ? "Sign in" : "Open CLI with project"}</button>
+    <button className="btn btn-primary" disabled={busy || account === "checking" || account === "unavailable"} onClick={() => void connect()}>{account === "login" ? "Sign in" : "Open CLI with project"}</button>
+    {agent === "codex" && account === "login" && <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => void connect(true)}>Sign in with a device code</button>}
     <label>Passage citation<input value={citation} onChange={e => setCitation(e.target.value)} placeholder="Paste the citation from your agent" /></label>
     <button disabled={!citation.trim()} onClick={open}>Open passage</button>
     <p role="status">{message}</p></div></Modal>;

@@ -75,7 +75,7 @@ pub fn cli_signed_in(agent: String) -> Result<bool, String> {
 }
 
 #[tauri::command(async)]
-pub fn open_agent_cli(root: tauri::State<'_, ConnectionRoot>, agent: String, folder: Option<String>) -> Result<(), String> {
+pub fn open_agent_cli(root: tauri::State<'_, ConnectionRoot>, agent: String, folder: Option<String>, device_auth: Option<bool>) -> Result<(), String> {
     let mut cmd = cli_program(&agent)?;
     if let Some(folder) = folder {
         let dir = std::fs::canonicalize(folder).map_err(|_| "Prepare a new connection.")?;
@@ -93,6 +93,9 @@ pub fn open_agent_cli(root: tauri::State<'_, ConnectionRoot>, agent: String, fol
         }
     } else if agent == "codex" {
         cmd.arg("login");
+        if device_auth.unwrap_or(false) {
+            cmd.arg("--device-auth");
+        }
     } else {
         cmd.args(["auth","login"]);
     }
