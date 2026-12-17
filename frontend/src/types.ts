@@ -30,6 +30,8 @@ export interface AssistantMessage {
 }
 
 export interface SavedRun {
+  autonomous?: boolean;
+  proposals?: string[];
   provider: "magnitude" | "ollama";
   model: string;
   status: "paused" | "decision" | "cancelled";
