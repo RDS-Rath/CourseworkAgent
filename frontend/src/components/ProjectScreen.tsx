@@ -177,6 +177,8 @@ export default function ProjectScreen({
               onSavePlan={body => dispatch({ type: "newDoc", projectId, initial: { title: "Approved work plan", body } })}
               key={project.id}
               project={assistantProject}
+              run={project.assistant.run}
+              onRun={run => dispatch({type: "saveGuidedRun", projectId, run})}
               messages={project.assistant.messages}
               draft={project.assistant.draft}
               onDraft={(value) => dispatch({ type: "setAssistantDraft", projectId, draft: value })}

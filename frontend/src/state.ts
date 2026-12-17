@@ -1,6 +1,6 @@
 import { planSources } from "./sources/intake";
 import type { SourceFile } from "./sources/intake";
-import type { Appearance, AssistantMessage, Chat, GroupKey, Project, ProjectDraft, TrashItem, View, WorkDoc } from "./types";
+import type { Appearance, SavedRun, AssistantMessage, Chat, GroupKey, Project, ProjectDraft, TrashItem, View, WorkDoc } from "./types";
 
 export interface AppState {
   projects: Project[];
@@ -39,6 +39,7 @@ export type Action =
   | { type: "toggleGroup"; projectId: number; group: GroupKey }
   | { type: "openAssistant"; projectId: number }
   | { type: "setAssistantDraft"; projectId: number; draft: string }
+  | { type: "saveGuidedRun"; projectId: number; run: SavedRun }
   | { type: "setAssistantMessages"; projectId: number; messages: AssistantMessage[] }
   | { type: "newChat"; projectId: number }
   | { type: "selectChat"; projectId: number; chatId: number }
@@ -280,6 +281,8 @@ export function reducer(state: AppState, action: Action): AppState {
         ...p,
         assistant: { ...p.assistant, draft: action.draft },
       }));
+    case "saveGuidedRun":
+      return mapProject(state, action.projectId, p => ({ ...p, assistant: { ...p.assistant, run: action.run } }));
     case "setAssistantMessages":
       return mapProject(state, action.projectId, (p) => ({
         ...p,
