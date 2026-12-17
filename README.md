@@ -26,4 +26,6 @@ Choose Codex CLI or Claude Code to connect a project to an external agent. On Wi
 
 Install the unsigned preview on a writable D: drive with WebView2. Open **New project** and drop the two files from the installer's **Examples** folder onto the upload button. **Link a local folder** at the bottom lets you browse a folder and import individual files later. Local AI chat works with Magnitude or Ollama.
 
+Use CourseworkAgent only where your assessment permits AI assistance. Declare or reference that use as required by your institution. [Academic integrity terms](LICENSE).
+
 Copyright © 2026 Rishidevrath Shetty. All rights reserved. [Personal preview licence](LICENSE).
