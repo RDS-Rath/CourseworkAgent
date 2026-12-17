@@ -3,7 +3,7 @@ import type { FormEvent, KeyboardEvent } from "react";
 import { topicPrompt, planPrompt, revisionPrompt } from "./briefAnalysis";
 import AgentConnection from './AgentConnection';
 import BriefReview from "./BriefReview";
-import { buildRequest, rankPassages } from "./context";
+import { buildRequest, assignmentContext } from "./context";
 import type { ChatMessage } from "./context";
 import { visibleSourceText } from "../sources/SourceReader";
 import { errorCode, isDesktop, listLocalModels, localChat } from "./ollama";
@@ -160,14 +160,14 @@ export default function AssistantPane({ project, messages, draft, onDraft, onMes
   }
 
   async function requestReply(conversation: ChatMessage[], question: string, model: string): Promise<void> {
-    const passages = rankPassages(question, project.sources ?? []);
-    const included = new Set(passages.map(passage => passage.sourceId));
-    const skippedIds = (project.sources ?? []).filter(source => !included.has(source.id)).map(source => source.id);
-    const refs = passages.map(({ sourceId, start, end }) => ({ sourceId, start, end }));
     setSendError(null);
     setPending(true);
-    const request = buildRequest(project, conversation, passages);
     try {
+      const passages = await assignmentContext(project, question);
+      const included = new Set(passages.map(p => p.sourceId));
+      const skippedIds = (project.sources ?? []).filter(s => !included.has(s.id)).map(s => s.id);
+      const refs = passages.map(({ sourceId, start, end }) => ({sourceId, start, end}));
+      const request = buildRequest(project, conversation, passages);
       const reply = await localChat(provider, model, request.system, request.messages);
       if (!mountedRef.current) return;
       onMessages([...conversation, { role: "assistant", content: reply, refs, skippedIds }]);
@@ -263,7 +263,7 @@ export default function AssistantPane({ project, messages, draft, onDraft, onMes
           {messages.length === 0 && !pending && (
             <div className="ap-empty">
               <p>
-                Send includes project details, recent chat and up to four excerpts from your sources.
+                Chat reads short briefs in full. For longer material it uses matching passages and assignment requirements.
               </p>
               {(project.sources ?? []).length > 0 && (
                 <button type="button" className="btn btn-secondary btn-small ap-starter" onClick={fillStarter}>

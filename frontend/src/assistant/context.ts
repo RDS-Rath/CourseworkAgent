@@ -183,6 +183,51 @@ function chunksFor(sources: Source[]): Chunk[] {
   return chunks;
 }
 
+const FULL_CONTEXT_BUDGET = 9000;
+const SOURCE_WRAPPER_COST = 180;
+const FACT_PATTERN = /\b(submit|due|deadline|deliverables?|criteria|weighting|must|required|maximum|minimum)\b|\d+\s*%/i;
+
+// Store only passage offsets. The quoted evidence always comes from the current source.
+async function factRanges(projectId: number, source: Source, text: string): Promise<Range[]> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  const version = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
+  const key = "courseworkagent.facts.v1." + projectId + "." + source.id;
+  try {
+    const cached = JSON.parse(localStorage.getItem(key) || "null");
+    if (cached?.version === version && Array.isArray(cached.ranges) &&
+        cached.ranges.every((r: Range) => r && Number.isInteger(r.start) && Number.isInteger(r.end)
+          && r.start >= 0 && r.start < r.end && r.end <= text.length)) return cached.ranges;
+  } catch { /* Storage is optional. */ }
+  const ranges = paragraphRanges(text).flatMap(r => splitRange(text, r.start, r.end))
+    .filter(r => FACT_PATTERN.test(text.slice(r.start,r.end))).slice(0, 24);
+  try { localStorage.setItem(key, JSON.stringify({version, ranges})); } catch { /* Continue without caching. */ }
+  return ranges;
+}
+
+export async function assignmentContext(project: Project, query: string): Promise<Passage[]> {
+  const sources = project.sources ?? [];
+  const documents = sources.map(source => ({ source, text: visibleSourceText(source.filename, source.content) }))
+    .filter(doc => doc.text.trim());
+  const size = documents.reduce((n, doc) => n + doc.text.length + SOURCE_WRAPPER_COST, 0);
+  if (size <= FULL_CONTEXT_BUDGET) return documents.map(({source,text}) => ({
+    sourceId: source.id, filename: source.filename, start: 0, end: text.length, excerpt: text
+  }));
+
+  const selected = rankPassages(query, sources);
+  let remaining = FULL_CONTEXT_BUDGET - selected.reduce((n,p) => n+p.excerpt.length+SOURCE_WRAPPER_COST,0);
+  for (const {source,text} of documents) {
+    if (remaining <= SOURCE_WRAPPER_COST) break;
+    const ranges = await factRanges(project.id, source, text);
+    for (const {start,end} of ranges) {
+      if (selected.some(p => p.sourceId === source.id && p.start <= start && end <= p.end)) continue;
+      const cost = end-start+SOURCE_WRAPPER_COST;
+      if (cost > remaining) continue;
+      selected.push({sourceId:source.id, filename:source.filename, start,end,excerpt:text.slice(start,end)});
+      remaining -= cost;
+    }
+  }
+  return selected;
+}
 export function rankPassages(query: string, sources: Source[]): Passage[] {
   const queryTerms = Array.from(new Set(tokenize(query)));
   if (queryTerms.length === 0 || sources.length === 0) return [];

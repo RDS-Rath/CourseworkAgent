@@ -16,6 +16,12 @@ Clicking **Spatial layout: 40%** highlights the sentence in the brief. The stude
 
 The approved document is a plan for completing the assignment. Drawing the floor plan is the student's next task.
 
+## In the current source build
+
+The agent picker starts with Magnitude. Short briefs fit directly in chat context. For longer coursework the app combines matching passages with requirement locations cached on the device. Citations open the original source.
+
+Choose Codex CLI or Claude Code to connect a project to an external agent. On Windows the app checks for the Store installation of Codex when it is missing from PATH. Preview 2 remains the packaged download.
+
 ## Try it
 
 Install the unsigned preview on a writable D: drive with WebView2. Open **New project** and drop the two files from the installer's **Examples** folder onto the upload button. **Link a local folder** at the bottom lets you browse a folder and import individual files later. Local AI chat works with Magnitude or Ollama.
