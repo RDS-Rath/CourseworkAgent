@@ -50,7 +50,7 @@ fn main() {
             save_workspace,
             load_backup,
             assistant::list_local_models,
-            assistant::local_chat, connection::export_agent_connection
+            assistant::local_chat, connection::export_agent_connection, connection::cli_signed_in, connection::open_agent_cli
         ])
         .setup(move |app| {
             let window = app.config().app.windows.first().cloned().ok_or("missing main window configuration")?;

@@ -27,3 +27,56 @@ pub fn export_agent_connection(root: tauri::State<'_, ConnectionRoot>, project: 
     write().map_err(|_| "Could not finish writing the connection folder.")?;
     Ok(dir.to_string_lossy().into_owned())
 }
+
+fn cli_program(agent: &str) -> Result<std::process::Command, String> {
+    let name = match agent {
+        "codex" => "codex.exe",
+        "claude" => "claude.exe",
+        _ => return Err("Unknown agent.".into()),
+    };
+    let path = std::env::var_os("PATH").unwrap_or_default();
+    let exe = std::env::split_paths(&path)
+        .filter(|dir| dir.is_absolute())
+        .map(|dir| dir.join(name))
+        .find(|file| file.is_file())
+        .ok_or_else(|| format!("Could not find {name} on PATH. Install the native CLI and restart CourseworkAgent."))?;
+    Ok(std::process::Command::new(exe))
+}
+
+#[tauri::command(async)]
+pub fn cli_signed_in(agent: String) -> Result<bool, String> {
+    let mut cmd = cli_program(&agent)?;
+    let args = if agent == "codex" { vec!["login", "status"] } else { vec!["auth","status"] };
+    #[cfg(windows)]
+    { use std::os::windows::process::CommandExt; cmd.creation_flags(0x08000000); }
+    cmd.args(args).stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null()).status().map(|s| s.success())
+        .map_err(|_| "Could not check the CLI account.".into())
+}
+
+#[tauri::command(async)]
+pub fn open_agent_cli(root: tauri::State<'_, ConnectionRoot>, agent: String, folder: Option<String>) -> Result<(), String> {
+    let mut cmd = cli_program(&agent)?;
+    if let Some(folder) = folder {
+        let dir = std::fs::canonicalize(folder).map_err(|_| "Prepare a new connection.")?;
+        let base = std::fs::canonicalize(&root.0).map_err(|_| "Connection folder unavailable.")?;
+        if dir.parent() != Some(base.as_path()) || !dir.file_name().and_then(|s| s.to_str()).is_some_and(|s| s.starts_with("agent-")) {
+            return Err("Invalid connection folder.".into());
+        }
+        cmd.current_dir(&dir);
+        if agent == "claude" {
+            cmd.args(["--strict-mcp-config", "--mcp-config", "claude.json"]);
+        } else {
+            let script = dir.join("project-mcp.mjs");
+            let args = serde_json::json!([script]);
+            cmd.args(["-c", "mcp_servers.courseworkagent.command=\"node\"", "-c", &format!("mcp_servers.courseworkagent.args={args}")]);
+        }
+    } else if agent == "codex" {
+        cmd.arg("login");
+    } else {
+        cmd.args(["auth","login"]);
+    }
+    #[cfg(windows)]
+    { use std::os::windows::process::CommandExt; cmd.creation_flags(0x00000010); }
+    cmd.spawn().map(|_| ()).map_err(|_| "Could not open the agent.".into())
+}
