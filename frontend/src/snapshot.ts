@@ -105,6 +105,7 @@ function workDoc(raw: unknown, mode: Mode, nextId: number, ids: Set<number>): Wo
     id: takeId(value.id, mode, nextId, ids),
     title: str(value.title, mode),
     body: str(value.body, mode),
+    versions: value.versions === undefined ? undefined : mapArray(value.versions, mode, item => str(item, mode)).slice(-10),
   };
 }
 

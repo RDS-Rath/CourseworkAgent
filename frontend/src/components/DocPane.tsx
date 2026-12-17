@@ -49,6 +49,17 @@ export default function DocPane({ projectId, doc, focused, dispatch, saveLabel }
 
   return (
     <section className="doc" aria-label="Document">
+      <details className="guided-run">
+        <summary>Version history</summary>
+        <button className="btn btn-secondary btn-small" type="button"
+          onClick={() => dispatch({type:"saveWorkVersion", projectId, docId})}>Save current version</button>
+        {doc.versions?.map((body, version) => <details key={version}>
+          <summary>Version {version + 1}</summary>
+          <pre style={{whiteSpace:"pre-wrap", overflowWrap:"anywhere", maxHeight:"10rem", overflow:"auto"}}>{body}</pre>
+          <button className="btn btn-secondary btn-small" type="button" disabled={body === doc.body}
+            onClick={() => dispatch({type:"restoreWorkVersion", projectId, docId, version})}>Restore version {version + 1}</button>
+        </details>)}
+      </details>
       <header className="doc-bar">
         <FileText size={15} strokeWidth={1.8} className="doc-bar-icon" aria-hidden="true" />
         <input

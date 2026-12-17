@@ -49,6 +49,8 @@ export type Action =
   | { type: "selectDoc"; projectId: number; docId: number }
   | { type: "closeDoc"; projectId: number }
   | { type: "renameDoc"; projectId: number; docId: number; title: string }
+  | { type: "saveWorkVersion"; projectId: number; docId: number }
+  | { type: "restoreWorkVersion"; projectId: number; docId: number; version: number }
   | { type: "applyProposal"; projectId: number; docId: number; expectedBody: string; body: string }
   | { type: "setDocBody"; projectId: number; docId: number; body: string }
   | { type: "addSources"; projectId: number; files: SourceFile[] }
@@ -396,9 +398,18 @@ export function reducer(state: AppState, action: Action): AppState {
       return mapProject(state, action.projectId, (p) =>
         mapDoc(p, action.docId, (d) => ({ ...d, title: action.title })),
       );
+    case "saveWorkVersion":
+      return mapProject(state, action.projectId, p => mapDoc(p, action.docId, doc =>
+        ({ ...doc, versions: [...(doc.versions ?? []), doc.body].slice(-10) })));
+    case "restoreWorkVersion":
+      return mapProject(state, action.projectId, p => mapDoc(p, action.docId, doc => {
+        const previous = doc.versions?.[action.version];
+        return previous === undefined || previous === doc.body ? doc :
+          { ...doc, body: previous, versions: [...(doc.versions ?? []), doc.body].slice(-10) };
+      }));
     case "applyProposal":
       return mapProject(state, action.projectId, p => mapDoc(p, action.docId, doc =>
-        doc.body === action.expectedBody ? { ...doc, body: action.body } : doc));
+        doc.body === action.expectedBody ? { ...doc, body: action.body, versions: [...(doc.versions ?? []), doc.body].slice(-10) } : doc));
     case "setDocBody":
       return mapProject(state, action.projectId, (p) =>
         mapDoc(p, action.docId, (d) => ({ ...d, body: action.body })),

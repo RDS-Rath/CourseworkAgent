@@ -25,3 +25,10 @@ test("a user edit made after delegation survives proposal application", () => {
   const edited = reducer(fixture(), { type: "setDocBody", projectId: 1, docId: 2, body: "Student edit" });
   assert.equal(apply(edited, "Agent edit").projects[0].docs[0].body, "Student edit");
 });
+
+test("restoring the old Work text preserves the current version", () => {
+  const first = apply(fixture(), "Specialist edit");
+  const restored = reducer(first, { type: "restoreWorkVersion", projectId: 1, docId: 2, version: 0 });
+  assert.equal(restored.projects[0].docs[0].body, "Original");
+  assert.deepEqual(restored.projects[0].docs[0].versions, ["Original", "Specialist edit"]);
+});
