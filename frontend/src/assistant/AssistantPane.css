@@ -435,3 +435,6 @@
 .guided-run summary span { float: right; color: var(--text-muted); font-size: 12px; }
 .guided-run details p { white-space: pre-wrap; overflow-wrap: anywhere; margin: 8px 0; }
 .guided-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+.guided-decision { display: grid; gap: 6px; padding: 10px; margin-bottom: 8px; background: var(--purple-tint); border-radius: 8px; }
+.guided-decision textarea { display: block; width: 100%; box-sizing: border-box; }

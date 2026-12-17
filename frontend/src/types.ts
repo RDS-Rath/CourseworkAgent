@@ -29,7 +29,18 @@ export interface AssistantMessage {
   content: string;
 }
 
+export interface SavedRun {
+  provider: "magnitude" | "ollama";
+  model: string;
+  status: "paused" | "decision" | "cancelled";
+  outputs: string[];
+  decision: string;
+  question: string;
+  revision: string;
+}
+
 export interface AssistantState {
+  run?: SavedRun;
   messages: AssistantMessage[];
   draft: string;
 }

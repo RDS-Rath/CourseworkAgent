@@ -36,7 +36,7 @@ The checks below track the complete student workflow. Individual desktop feature
 | 3 | Read more coursework formats | PDF page text, DOCX paragraphs, XLSX cells, CSV, TSV and submission time supported. OCR and fuller Word section coverage remain open. |
 | 4 | Improve retrieval and source history | Verified. Search full imported text and show skipped sources per reply. Reimporting a changed filename creates a numbered copy. A saved citation still opened its original passage after a same-name reimport in the Windows test. |
 | 5 | Bring your own agent and MCP tools | Pending. Connect a user’s Codex or Claude Code CLI to project-scoped search_sources and read_passage tools and follow its citation in the IDE. |
-| 6 | Coordinate agents | Pending. Test guided and autonomous delegation, visible activity, questions, pause, cancel, resume and concurrent edits. |
+| 6 | Coordinate agents | In progress. Windows and Magnitude restored a saved Planner decision after restarting, accepted a student answer and finished Specialist and Reviewer. Autonomous coordination and concurrent edits remain pending. |
 | 7 | Run software and verify results | Pending. Discover installed capabilities, execute one approved workflow, inspect the output and surface a failed run with its logs. |
 | 8 | Create and revise deliverables | Partial. Work supports editable text documents and saving a plan. Generate the files the brief requires, review changes and restore an earlier version. |
 | 9 | Review against the rubric and export | Pending. Have an independent reviewer check actual files per criterion, explain gaps and any formative grade, invalidate stale reviews and export a verified package. |

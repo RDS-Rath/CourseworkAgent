@@ -73,3 +73,5 @@ Only start when a use case requires shared storage or durable remote execution. 
 Milestone 5 adds project-scoped source tools for CLI agents. Milestone 6 follows with planner delegation, guided and autonomous runs, pause, cancel, resume and conflict checks for concurrent work.
 
 The first guided local run connects the Planner, Specialist and Reviewer and shows their progress in the desktop chat. Remaining milestone 6 work includes durable runs, decisions during a run, concurrent proposals and version checks.
+
+Guided local runs now save project checkpoints and Planner decisions across restart. A submitted answer carries forward to the Specialist and Reviewer. The Windows restart test used Magnitude and a synthetic roof-garden brief.

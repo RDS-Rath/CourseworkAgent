@@ -1,6 +1,6 @@
 import type { AppState } from "./state";
 import { isSupportedSourceName } from "./sources/intake";
-import type { Appearance, AssistantState, Chat, Note, Project, RightPane, Source, TrashItem, View, WorkDoc } from "./types";
+import type { Appearance, SavedRun, AssistantState, Chat, Note, Project, RightPane, Source, TrashItem, View, WorkDoc } from "./types";
 
 export const SNAPSHOT_VERSION = 3;
 
@@ -119,9 +119,23 @@ function source(raw: unknown, mode: Mode, nextId: number, ids: Set<number>): Sou
   };
 }
 
+function savedRun(raw: unknown, mode: Mode): SavedRun | undefined {
+  if (raw === undefined) return undefined;
+  const value = obj(raw, mode);
+  const provider = str(value.provider, mode);
+  const status = str(value.status, mode);
+  if ((provider !== "magnitude" && provider !== "ollama") ||
+      (status !== "paused" && status !== "decision" && status !== "cancelled")) return fail(mode);
+  const outputs = mapArray(value.outputs, mode, item => str(item, mode));
+  if (outputs.length > 3) return fail(mode);
+  return { provider, status, outputs, model: str(value.model, mode), question: str(value.question, mode),
+    decision: str(value.decision, mode), revision: str(value.revision, mode) };
+}
+
 function assistant(raw: unknown, mode: Mode): AssistantState {
   const value = obj(raw, mode);
   return {
+    run: savedRun(value.run, mode),
     messages: mapArray(value.messages, mode, (item) => {
       const message = obj(item, mode);
       const role = str(message.role, mode);
@@ -130,10 +144,10 @@ function assistant(raw: unknown, mode: Mode): AssistantState {
         const ref = obj(rawRef, mode);
         const start = safeInteger(ref.start, mode, 0);
         const end = safeInteger(ref.end, mode, start + 1);
-        if (end > 2_000_000 || end - start > 600) fail(mode);
+        if (end > 2_000_000 || end - start > 9000) fail(mode);
         return { sourceId: safeInteger(ref.sourceId, mode, 1), start, end };
       });
-      if (refs && (role !== "assistant" || refs.length > 4)) fail(mode);
+      if (refs && (role !== "assistant" || refs.length > 50)) fail(mode);
       const skippedIds = message.skippedIds === undefined ? undefined :
         mapArray(message.skippedIds, mode, id => safeInteger(id, mode, 1));
       return { role: role as "user" | "assistant", content: str(message.content, mode), refs, skippedIds };
