@@ -28,6 +28,21 @@ pub fn export_agent_connection(root: tauri::State<'_, ConnectionRoot>, project: 
     Ok(dir.to_string_lossy().into_owned())
 }
 
+#[cfg(windows)]
+fn packaged_codex() -> Option<PathBuf> {
+    use std::os::windows::process::CommandExt;
+    let powershell = PathBuf::from(std::env::var_os("SystemRoot")?)
+        .join("System32/WindowsPowerShell/v1.0/powershell.exe");
+    let output = std::process::Command::new(powershell)
+        .args(["-NoProfile", "-NonInteractive", "-Command", "(Get-AppxPackage -Name OpenAI.Codex | Select-Object -First 1).InstallLocation"])
+        .creation_flags(0x08000000).output().ok()?;
+    if !output.status.success() { return None; }
+    let location = String::from_utf8_lossy(&output.stdout);
+    let root = PathBuf::from(location.trim());
+    let exe = root.join("app/resources/codex.exe");
+    (root.is_absolute() && exe.is_file()).then_some(exe)
+}
+
 fn cli_program(agent: &str) -> Result<std::process::Command, String> {
     let name = match agent {
         "codex" => "codex.exe",
@@ -39,6 +54,11 @@ fn cli_program(agent: &str) -> Result<std::process::Command, String> {
         .filter(|dir| dir.is_absolute())
         .map(|dir| dir.join(name))
         .find(|file| file.is_file())
+        .or_else(|| {
+            #[cfg(windows)]
+            if agent == "codex" { return packaged_codex(); }
+            None
+        })
         .ok_or_else(|| format!("Could not find {name} on PATH. Install the native CLI and restart CourseworkAgent."))?;
     Ok(std::process::Command::new(exe))
 }
