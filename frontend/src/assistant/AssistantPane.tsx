@@ -85,6 +85,7 @@ function WorkingIndicator({ label }: { label: string }) {
 
 export default function AssistantPane({ project, messages, draft, onDraft, onMessages, onSource, onSavePlan, approvedPlans }: AssistantPaneProps) {
   const desktop = isDesktop();
+  const [cli, setCli] = useState<"codex" | "claude" | null>(null);
   const mountedRef = useRef(true);
   const scrollRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -222,68 +223,11 @@ export default function AssistantPane({ project, messages, draft, onDraft, onMes
       <header className="ap-header">
         <div className="ap-heading">
           <h1>Local AI chat</h1>
-          <p>Only connect to a local model you trust. Notes stay private.</p>
+
         </div>
       </header>
 
       {!desktop && <p className="ap-notice">Local AI chat is available in the desktop app.</p>}
-
-      <div className="ap-controls">
-        <div className="ap-provider" role="radiogroup" aria-label="Local AI app">
-          <button
-            type="button"
-            role="radio"
-            aria-checked={provider === "magnitude"}
-            className={provider === "magnitude" ? "ap-provider-option is-active" : "ap-provider-option"}
-            disabled={checking || pending}
-            onClick={() => chooseProvider("magnitude")}
-          >
-            Magnitude
-          </button>
-          <button
-            type="button"
-            role="radio"
-            aria-checked={provider === "ollama"}
-            className={provider === "ollama" ? "ap-provider-option is-active" : "ap-provider-option"}
-            disabled={checking || pending}
-            onClick={() => chooseProvider("ollama")}
-          >
-            Ollama
-          </button>
-        </div>
-        <div className="ap-connect-row">
-          <button
-            type="button"
-            className="btn btn-secondary btn-small ap-check"
-            aria-label={hasChecked ? `Refresh ${providerName} models` : `Connect to ${providerName}`}
-            disabled={!desktop || checking || pending}
-            onClick={() => void checkModels()}
-          >
-            {hasChecked ? "Refresh" : "Connect"}
-          </button>
-          {checking && <WorkingIndicator label="Checking" />}
-          {checkState === "ready" && models.length > 0 && (
-            <label className="ap-model-label">
-              <span>Model</span>
-              <select
-                value={selectedModel}
-                title={selectedModel}
-                disabled={pending}
-                onChange={(event) => {
-                  setSelectedModel(event.target.value);
-                  storeModel(provider, event.target.value);
-                }}
-              >
-                {models.map((model) => (
-                  <option key={model.name} value={model.name} title={model.name}>
-                    {model.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-        </div>
-      </div>
 
       {showSetup && (
         <div className="ap-setup">
@@ -314,7 +258,7 @@ export default function AssistantPane({ project, messages, draft, onDraft, onMes
 
       <div className="ap-thread-scroll" ref={scrollRef} role="log" aria-live="polite" aria-label="Local AI conversation">
         <div className="ap-thread-inner">
-          {desktop && <AgentConnection key={project.id} project={project} onSource={onSource} />}
+
           {!!project.sources?.length && <BriefReview sources={project.sources} onSource={onSource} disabled={pending} onRequest={requestPlan} />}
           {messages.length === 0 && !pending && (
             <div className="ap-empty">
@@ -397,6 +341,7 @@ export default function AssistantPane({ project, messages, draft, onDraft, onMes
         </div>
       </div>
 
+      {cli && <AgentConnection key={project.id} agent={cli} onClose={() => setCli(null)} project={project} onSource={onSource} />}
       <form className="ap-composer" onSubmit={onSubmit}>
         <textarea
           ref={textareaRef}
@@ -409,7 +354,49 @@ export default function AssistantPane({ project, messages, draft, onDraft, onMes
           onKeyDown={onComposerKeyDown}
         />
         <div className="ap-composer-row">
-          {desktop && selectedModel === "" && <span className="ap-hint">Connect to {providerName} to start.</span>}
+          <div className="agent-toolbar">
+            <select aria-label="Choose an agent" className="agent-picker" value={provider} disabled={!desktop || checking || pending}
+              onChange={event => {
+                const value = event.target.value;
+                if (value === "claude" || value === "codex") setCli(value);
+                else if (value === "magnitude" || value === "ollama") chooseProvider(value);
+              }}>
+              <optgroup label="Chat on this device"><option value="magnitude">Magnitude</option><option value="ollama">Ollama</option></optgroup>
+              <optgroup label="External CLI setup"><option value="codex">Codex CLI…</option><option value="claude">Claude Code…</option></optgroup>
+            </select>
+        <div className="ap-connect-row">
+          <button
+            type="button"
+            className="btn btn-secondary btn-small ap-check"
+            aria-label={hasChecked ? `Refresh ${providerName} models` : `Connect to ${providerName}`}
+            disabled={!desktop || checking || pending}
+            onClick={() => void checkModels()}
+          >
+            {hasChecked ? "Refresh" : "Connect"}
+          </button>
+          {checking && <WorkingIndicator label="Checking" />}
+          {checkState === "ready" && models.length > 0 && (
+            <label className="ap-model-label">
+              <span>Model</span>
+              <select
+                value={selectedModel}
+                title={selectedModel}
+                disabled={pending}
+                onChange={(event) => {
+                  setSelectedModel(event.target.value);
+                  storeModel(provider, event.target.value);
+                }}
+              >
+                {models.map((model) => (
+                  <option key={model.name} value={model.name} title={model.name}>
+                    {model.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+        </div>
+          </div>
           <button type="submit" className="btn btn-primary" disabled={!canSend}>
             Send
           </button>
