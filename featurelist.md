@@ -81,3 +81,13 @@ All 15 [native storage tests](https://github.com/RDS-Rath/CourseworkAgent/pull/2
 The [browser prototype](https://github.com/RDS-Rath/CourseworkAgent/tree/079d50ec2f98678a13118a5087791642f736f304) contains a chat workspace, a separate cloud upload flow, original HTML source navigation, brief parsing, retrieval, provider adapters and formative review code. Inspect and test each component before reuse. Browser behaviour does not establish desktop support.
 
 The interactive mockup established the visual direction, including purple actions, resizable panels and sidebar chat selection. Its example assignments, sample replies and simulated actions stay out of production.
+
+## CLI agent connections
+
+The desktop assistant can prepare a read-only snapshot for Codex or Claude Code. Search and passage lookup return versioned citations. Paste a citation into the assistant to reopen its source. The protocol tests use a synthetic brief. End-to-end checks with signed-in clients are pending.
+
+The composer has one agent dropdown. Magnitude and Ollama use local chat. Codex and Claude Code open provider-specific setup on demand. Verified all four choices and Escape dismissal in the Windows desktop build.
+
+The desktop checks the native CLI sign-in status when its menu entry opens. Sign-in uses the provider CLI. Students can launch a project session without copying a command. Verified existing Codex sign-in and the suggested deliverables prompt using a synthetic roof-garden brief and local Magnitude.
+
+Short briefs are included in full within the desktop context budget. Longer inputs combine ranked passages with versioned requirement offsets cached locally. Verified cache reuse and source replacement. Confirmed packaged Codex discovery with a restricted PATH, and the official browser login endpoint and localhost callback startup.
