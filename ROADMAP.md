@@ -71,3 +71,5 @@ Only start when a use case requires shared storage or durable remote execution. 
 - Before any approved cloud trial, document the infrastructure plan, service limits, cleanup and residual-resource check. Keep experimental GPU or cluster work outside the default deployment.
 
 Milestone 5 adds project-scoped source tools for CLI agents. Milestone 6 follows with planner delegation, guided and autonomous runs, pause, cancel, resume and conflict checks for concurrent work.
+
+Next milestone is agent coordination. Start with a local, Magnitude-backed guided run and visible planner, specialist and reviewer states. Then add pause, cancel, resume and concurrent proposals with version checks. Include an AI-use record the student can review and use when their assessment requires disclosure.
