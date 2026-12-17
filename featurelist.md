@@ -81,3 +81,7 @@ All 15 [native storage tests](https://github.com/RDS-Rath/CourseworkAgent/pull/2
 The [browser prototype](https://github.com/RDS-Rath/CourseworkAgent/tree/079d50ec2f98678a13118a5087791642f736f304) contains a chat workspace, a separate cloud upload flow, original HTML source navigation, brief parsing, retrieval, provider adapters and formative review code. Inspect and test each component before reuse. Browser behaviour does not establish desktop support.
 
 The interactive mockup established the visual direction, including purple actions, resizable panels and sidebar chat selection. Its example assignments, sample replies and simulated actions stay out of production.
+
+## CLI agent connections
+
+The desktop assistant can prepare a read-only snapshot for Codex or Claude Code. Search and passage lookup return versioned citations. Paste a citation into the assistant to reopen its source. The protocol tests use a synthetic brief. End-to-end checks with signed-in clients are pending.

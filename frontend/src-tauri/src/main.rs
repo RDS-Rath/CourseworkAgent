@@ -4,6 +4,7 @@
 mod paths;
 mod storage;
 mod assistant;
+mod connection;
 
 use paths::AppPaths;
 use storage::{LoadedWorkspace, Storage};
@@ -42,13 +43,14 @@ fn main() {
     let webview_dir = paths.webview;
 
     let result = tauri::Builder::default()
+        .manage(connection::ConnectionRoot(paths.temp))
         .manage(storage)
         .invoke_handler(tauri::generate_handler![
             load_workspace,
             save_workspace,
             load_backup,
             assistant::list_local_models,
-            assistant::local_chat
+            assistant::local_chat, connection::export_agent_connection
         ])
         .setup(move |app| {
             let window = app.config().app.windows.first().cloned().ok_or("missing main window configuration")?;

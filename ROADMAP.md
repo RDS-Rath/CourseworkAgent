@@ -69,3 +69,5 @@ Only start when a use case requires shared storage or durable remote execution. 
 - Demonstrate remote job recovery after disconnect, duplicate delivery and worker failure. Reject expired leases. Collect content-free traces, queue age, retries and latency.
 - Version synthetic benchmarks with expected evidence, seeded errors and repeatable workload sizes. Compare Recall@5, ranking quality, latency and memory before adopting heavier infrastructure. Publish measured results with environment and revision.
 - Before any approved cloud trial, document the infrastructure plan, service limits, cleanup and residual-resource check. Keep experimental GPU or cluster work outside the default deployment.
+
+Milestone 5 adds project-scoped source tools for CLI agents. Milestone 6 follows with planner delegation, guided and autonomous runs, pause, cancel, resume and conflict checks for concurrent work.

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent, KeyboardEvent } from "react";
 import { topicPrompt, planPrompt, revisionPrompt } from "./briefAnalysis";
+import AgentConnection from './AgentConnection';
 import BriefReview from "./BriefReview";
 import { buildRequest, rankPassages } from "./context";
 import type { ChatMessage } from "./context";
@@ -313,6 +314,7 @@ export default function AssistantPane({ project, messages, draft, onDraft, onMes
 
       <div className="ap-thread-scroll" ref={scrollRef} role="log" aria-live="polite" aria-label="Local AI conversation">
         <div className="ap-thread-inner">
+          {desktop && <AgentConnection key={project.id} project={project} onSource={onSource} />}
           {!!project.sources?.length && <BriefReview sources={project.sources} onSource={onSource} disabled={pending} onRequest={requestPlan} />}
           {messages.length === 0 && !pending && (
             <div className="ap-empty">
