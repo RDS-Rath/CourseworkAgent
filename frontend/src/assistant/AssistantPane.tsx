@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent, KeyboardEvent } from "react";
 import { topicPrompt, planPrompt, revisionPrompt } from "./briefAnalysis";
-import AgentConnection from './AgentConnection';
+import { Settings } from "lucide-react";
+import { invoke } from "@tauri-apps/api/core";
+import Modal from "../components/Modal";
 import BriefReview from "./BriefReview";
 import { buildRequest, assignmentContext } from "./context";
 import type { ChatMessage } from "./context";
@@ -85,7 +87,9 @@ function WorkingIndicator({ label }: { label: string }) {
 
 export default function AssistantPane({ project, messages, draft, onDraft, onMessages, onSource, onSavePlan, approvedPlans }: AssistantPaneProps) {
   const desktop = isDesktop();
-  const [cli, setCli] = useState<"codex" | "claude" | null>(null);
+  const [settings, setSettings] = useState(false);
+  const [webError, setWebError] = useState("");
+  const settingsRef = useRef<HTMLDialogElement>(null);
   const mountedRef = useRef(true);
   const scrollRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -204,6 +208,12 @@ export default function AssistantPane({ project, messages, draft, onDraft, onMes
   function retry(): void {
     if (!canRetry || !lastMessage) return;
     void requestReply(messages, lastMessage.content, selectedModel);
+  }
+
+  async function openWeb(provider: "openai" | "anthropic") {
+    setWebError("");
+    try { await invoke("open_provider_web", { provider }); }
+    catch (error) { setWebError(String(error)); }
   }
 
   function onSubmit(event: FormEvent<HTMLFormElement>): void {
@@ -341,7 +351,24 @@ export default function AssistantPane({ project, messages, draft, onDraft, onMes
         </div>
       </div>
 
-      {cli && <AgentConnection key={project.id} agent={cli} onClose={() => setCli(null)} project={project} onSource={onSource} />}
+      {settings && <Modal dialogRef={settingsRef} titleId="model-settings" title="Model settings" closeLabel="Close model settings" onClose={() => setSettings(false)}>
+        <div className="cli-setup">
+          <h3>Local models</h3>
+          <label>Provider <select value={provider} disabled={checking || pending}
+            onChange={event => chooseProvider(event.target.value === "ollama" ? "ollama" : "magnitude")}>
+            <option value="magnitude">Magnitude</option>
+            <option value="ollama">Ollama</option>
+          </select></label>
+          <button type="button" className="btn btn-secondary btn-small" disabled={!desktop || checking || pending}
+            onClick={() => void checkModels()}>{checking ? "Checking…" : hasChecked ? "Refresh models" : "Connect"}</button>
+          <p role="status">{checkError ?? (models.length ? models.length + " models available" : "")}</p>
+          <h3>Web accounts</h3>
+          <p>Continue in your browser and sign in with the provider there.</p>
+          <button type="button" className="btn btn-secondary btn-small" onClick={() => void openWeb("openai")}>Open ChatGPT</button>
+          <button type="button" className="btn btn-secondary btn-small" onClick={() => void openWeb("anthropic")}>Open Claude</button>
+          {webError && <p role="alert">{webError}</p>}
+        </div>
+      </Modal>}
       <form className="ap-composer" onSubmit={onSubmit}>
         <textarea
           ref={textareaRef}
@@ -355,32 +382,16 @@ export default function AssistantPane({ project, messages, draft, onDraft, onMes
         />
         <div className="ap-composer-row">
           <div className="agent-toolbar">
-            <select aria-label="Choose an agent" className="agent-picker" value={provider} disabled={!desktop || checking || pending}
-              onChange={event => {
-                const value = event.target.value;
-                if (value === "claude" || value === "codex") setCli(value);
-                else if (value === "magnitude" || value === "ollama") chooseProvider(value);
-              }}>
-              <optgroup label="Chat on this device"><option value="magnitude">Magnitude</option><option value="ollama">Ollama</option></optgroup>
-              <optgroup label="External CLI setup"><option value="codex">Codex CLI…</option><option value="claude">Claude Code…</option></optgroup>
-            </select>
-        <div className="ap-connect-row">
-          <button
-            type="button"
-            className="btn btn-secondary btn-small ap-check"
-            aria-label={hasChecked ? `Refresh ${providerName} models` : `Connect to ${providerName}`}
-            disabled={!desktop || checking || pending}
-            onClick={() => void checkModels()}
-          >
-            {hasChecked ? "Refresh" : "Connect"}
-          </button>
-          {checking && <WorkingIndicator label="Checking" />}
+            <button type="button" className="icon-btn" aria-label="Model settings" title="Model settings" onClick={() => setSettings(true)}><Settings size={16} /></button>
+            {models.length === 0 && <button type="button" className="btn btn-secondary btn-small" onClick={() => setSettings(true)}>{providerName} · Choose model</button>}
           {checkState === "ready" && models.length > 0 && (
             <label className="ap-model-label">
-              <span>Model</span>
+
               <select
                 value={selectedModel}
                 title={selectedModel}
+                aria-label="Chat model"
+                className="agent-picker"
                 disabled={pending}
                 onChange={(event) => {
                   setSelectedModel(event.target.value);
@@ -395,7 +406,6 @@ export default function AssistantPane({ project, messages, draft, onDraft, onMes
               </select>
             </label>
           )}
-        </div>
           </div>
           <button type="submit" className="btn btn-primary" disabled={!canSend}>
             Send

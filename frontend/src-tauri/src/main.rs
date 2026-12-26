@@ -4,7 +4,22 @@
 mod paths;
 mod storage;
 mod assistant;
-mod connection;
+#[tauri::command]
+fn open_provider_web(provider: &str) -> Result<(), String> {
+    let url = match provider {
+        "openai" => "https://chatgpt.com/",
+        "anthropic" => "https://claude.ai/",
+        _ => return Err("Unknown web provider.".into()),
+    };
+    #[cfg(windows)]
+    {
+        let system = std::env::var_os("SystemRoot").ok_or("Windows system folder unavailable.")?;
+        std::process::Command::new(std::path::PathBuf::from(system).join("System32/explorer.exe"))
+            .arg(url).spawn().map(|_| ()).map_err(|_| "Could not open the browser.".into())
+    }
+    #[cfg(not(windows))]
+    Err(format!("Open {url} in your browser."))
+}
 
 use paths::AppPaths;
 use storage::{LoadedWorkspace, Storage};
@@ -43,14 +58,14 @@ fn main() {
     let webview_dir = paths.webview;
 
     let result = tauri::Builder::default()
-        .manage(connection::ConnectionRoot(paths.temp))
+
         .manage(storage)
         .invoke_handler(tauri::generate_handler![
             load_workspace,
             save_workspace,
             load_backup,
             assistant::list_local_models,
-            assistant::local_chat, connection::export_agent_connection, connection::cli_signed_in, connection::open_agent_cli
+            assistant::local_chat, open_provider_web
         ])
         .setup(move |app| {
             let window = app.config().app.windows.first().cloned().ok_or("missing main window configuration")?;
