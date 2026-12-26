@@ -91,3 +91,5 @@ The composer has one agent dropdown. Magnitude and Ollama use local chat. Codex 
 The desktop checks the native CLI sign-in status when its menu entry opens. Sign-in uses the provider CLI. Students can launch a project session without copying a command. Verified existing Codex sign-in and the suggested deliverables prompt using a synthetic roof-garden brief and local Magnitude.
 
 Short briefs are included in full within the desktop context budget. Longer inputs combine ranked passages with versioned requirement offsets cached locally. Verified cache reuse and source replacement. Confirmed packaged Codex discovery with a restricted PATH, and the official browser login endpoint and localhost callback startup.
+
+Pantheon full-window settings has model providers and web connection sections. OpenAI and Anthropic keys are held in native memory for the current session. The Windows preview verified key set, clear and missing-key rejection. Live paid model calls and an installed ChatGPT tunnel call are pending.

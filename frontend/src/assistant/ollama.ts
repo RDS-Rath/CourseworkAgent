@@ -8,7 +8,7 @@ function safeMessage(err: unknown): string {
   return typeof err === "string" && SAFE_MESSAGE.test(err) ? err : FALLBACK;
 }
 
-export type Provider = "magnitude" | "ollama";
+export type Provider = "magnitude" | "ollama" | "openai" | "anthropic";
 
 export interface LocalModel {
   name: string;
@@ -17,7 +17,7 @@ export interface LocalModel {
 
 export async function listLocalModels(provider: Provider): Promise<LocalModel[]> {
   try {
-    return await invoke<LocalModel[]>("list_local_models", { provider });
+    return await invoke<LocalModel[]>(provider === "openai" || provider === "anthropic" ? "hosted_models" : "list_local_models", { provider });
   } catch (err) {
     throw new Error(safeMessage(err));
   }
@@ -30,7 +30,7 @@ export async function localChat(
   messages: ChatMessage[],
 ): Promise<string> {
   try {
-    return await invoke<string>("local_chat", { provider, model, system, messages });
+    return await invoke<string>(provider === "openai" || provider === "anthropic" ? "hosted_chat" : "local_chat", { provider, model, system, messages });
   } catch (err) {
     throw new Error(safeMessage(err));
   }

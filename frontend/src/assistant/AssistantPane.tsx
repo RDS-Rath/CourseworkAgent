@@ -104,7 +104,10 @@ export default function AssistantPane({ project, messages, draft, onDraft, onMes
 
   const [choice,setChoice] = useState("");
   const [change,setChange] = useState("");
-  const providerName = provider === "magnitude" ? "Magnitude" : "Ollama";
+  const providerName = { magnitude: "Magnitude", ollama: "Ollama", openai: "OpenAI", anthropic: "Claude" }[provider];
+  const hosted = provider === "openai" || provider === "anthropic";
+  const [section, setSection] = useState<"models" | "web">("models");
+  const [keyDraft, setKeyDraft] = useState("");
 
   useEffect(() => {
     mountedRef.current = true;
@@ -121,7 +124,7 @@ export default function AssistantPane({ project, messages, draft, onDraft, onMes
   const lastMessage = messages.length > 0 ? messages[messages.length - 1] : undefined;
   const checking = checkState === "checking";
   const unreachable = checkState === "error" && errorCode(checkError) === `${provider}-unreachable`;
-  const showSetup = desktop && ((checkState === "ready" && models.length === 0) || unreachable);
+  const showSetup = desktop && !hosted && ((checkState === "ready" && models.length === 0) || unreachable);
   const canSend = desktop && checkState === "ready" && selectedModel !== "" && draft.trim() !== "" && !pending;
   const canRetry = desktop && checkState === "ready" && selectedModel !== "" && !pending && lastMessage?.role === "user";
 
@@ -232,7 +235,7 @@ export default function AssistantPane({ project, messages, draft, onDraft, onMes
     <section className="assistant-pane" aria-label="Local AI chat">
       <header className="ap-header">
         <div className="ap-heading">
-          <h1>Local AI chat</h1>
+          <h1>{hosted ? providerName + " chat" : "Local AI chat"}</h1>
 
         </div>
       </header>
@@ -289,7 +292,7 @@ export default function AssistantPane({ project, messages, draft, onDraft, onMes
                   key={index}
                   className={message.role === "user" ? "ap-message ap-message-user" : "ap-message ap-message-assistant"}
                 >
-                  <span className="ap-role">{message.role === "user" ? "You" : "Local AI"}</span>
+                  <span className="ap-role">{message.role === "user" ? "You" : "Assistant"}</span>
                   <p className="ap-text">
                     {message.role === "user" ? message.content :
                       message.content.split(/(\*\*[^*\n]+\*\*)/g).map((part, n) =>
@@ -331,7 +334,7 @@ export default function AssistantPane({ project, messages, draft, onDraft, onMes
           )}
           {pending && (
             <div className="ap-thinking">
-              <WorkingIndicator label="Local AI is thinking" />
+              <WorkingIndicator label="Preparing reply" />
             </div>
           )}
           {!pending && lastMessage?.role === "user" && (
@@ -351,21 +354,27 @@ export default function AssistantPane({ project, messages, draft, onDraft, onMes
         </div>
       </div>
 
-      {settings && <Modal dialogRef={settingsRef} titleId="model-settings" title="Model settings" closeLabel="Close model settings" onClose={() => setSettings(false)}>
+      {settings && <Modal dialogRef={settingsRef} titleId="model-settings" title="Pantheon settings" closeLabel="Close model settings" onClose={() => { setKeyDraft(""); setSettings(false); }}>
         <div className="cli-setup">
-          <h3>Local models</h3>
+          <nav className="settings-tabs" aria-label="Settings sections"><button type="button" aria-pressed={section === "models"} onClick={() => setSection("models")}>Models and providers</button><button type="button" aria-pressed={section === "web"} onClick={() => setSection("web")}>Web connections</button></nav>
+          {section === "models" && <><h3>Models and providers</h3>
           <label>Provider <select value={provider} disabled={checking || pending}
-            onChange={event => chooseProvider(event.target.value === "ollama" ? "ollama" : "magnitude")}>
+            onChange={event => { setKeyDraft(""); chooseProvider(event.target.value as Provider); }}>
             <option value="magnitude">Magnitude</option>
-            <option value="ollama">Ollama</option>
+            <option value="ollama">Ollama</option><option value="openai">OpenAI API</option><option value="anthropic">Claude API</option>
           </select></label>
           <button type="button" className="btn btn-secondary btn-small" disabled={!desktop || checking || pending}
             onClick={() => void checkModels()}>{checking ? "Checking…" : hasChecked ? "Refresh models" : "Connect"}</button>
+          {hosted && <><label>API key for this session<input type="password" autoComplete="off" value={keyDraft} onChange={event => setKeyDraft(event.target.value)} /></label>
+            <p>Sending a message shares its project context with {providerName} and uses your API billing.</p>
+            <button type="button" disabled={!keyDraft.trim()} onClick={async () => {try { await invoke("set_provider_key",{provider,key:keyDraft}); setKeyDraft(""); await checkModels(); } catch { setWebError("Could not save the session key."); }}}>Use key and load models</button></>}
           <p role="status">{checkError ?? (models.length ? models.length + " models available" : "")}</p>
-          <h3>Web accounts</h3>
+          </>}
+          {section === "web" && <><h3>Web connections</h3>
           <p>Continue in your browser and sign in with the provider there.</p>
           <button type="button" className="btn btn-secondary btn-small" onClick={() => void openWeb("openai")}>Open ChatGPT</button>
           <button type="button" className="btn btn-secondary btn-small" onClick={() => void openWeb("anthropic")}>Open Claude</button>
+          </>}
           {webError && <p role="alert">{webError}</p>}
         </div>
       </Modal>}
@@ -382,7 +391,7 @@ export default function AssistantPane({ project, messages, draft, onDraft, onMes
         />
         <div className="ap-composer-row">
           <div className="agent-toolbar">
-            <button type="button" className="icon-btn" aria-label="Model settings" title="Model settings" onClick={() => setSettings(true)}><Settings size={16} /></button>
+            <button type="button" className="icon-btn" aria-label="Model settings" title="Pantheon settings" onClick={() => setSettings(true)}><Settings size={16} /></button>
             {models.length === 0 && <button type="button" className="btn btn-secondary btn-small" onClick={() => setSettings(true)}>{providerName} · Choose model</button>}
           {checkState === "ready" && models.length > 0 && (
             <label className="ap-model-label">
