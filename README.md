@@ -1,4 +1,4 @@
-# CourseworkAgent
+# Pantheon
 
 A Windows workspace for reading coursework briefs, checking requirements against the source and developing an editable work plan with a local AI model.
 
@@ -21,6 +21,10 @@ The approved document is a plan for completing the assignment. Drawing the floor
 The agent picker starts with Magnitude. Short briefs fit directly in chat context. For longer coursework the app combines matching passages with requirement locations cached on the device. Citations open the original source.
 
 Choose Codex CLI or Claude Code to connect a project to an external agent. On Windows the app checks for the Store installation of Codex when it is missing from PATH. Preview 2 remains the packaged download.
+
+## Interview walkthrough
+
+Open the studio example from the two included sample files. Select the spatial-layout criterion to highlight its source, ask Magnitude for a plan, then approve the plan into Work. Use the screenshots above to show the same path offline. The public Preview 2 installer still uses the original CourseworkAgent name.
 
 ## Try it
 
