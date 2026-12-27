@@ -1,5 +1,7 @@
 # Feature list
 
+Milestone 5 preview: OpenAI and Claude have session-only key fields in Settings. Project source search and passage reading pass local MCP checks. Successful hosted replies and a live ChatGPT connector round trip are still pending. [Build evidence](docs/build-log.md)
+
 [Roadmap](ROADMAP.md) gives the acceptance tests. [Design](DESIGN.md) describes how the parts fit together.
 
 **In progress** means implementation or integration is underway. **Next** means the first change to implement. **Planned** means accepted scope without desktop verification. **Optional** means a capability can be absent without blocking local work. Mark an item **Verified** only with a linked change and a recorded desktop check. Split rows as individual features ship.

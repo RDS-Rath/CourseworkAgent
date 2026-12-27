@@ -1,5 +1,7 @@
 # Desktop delivery roadmap
 
+Milestone 5 is in preview on [PR #55](https://github.com/RDS-Rath/CourseworkAgent/pull/55). The next acceptance check is to connect ChatGPT to the synthetic studio project, search its brief, read the cited passage and open that citation in Pantheon. See the [build log](docs/build-log.md) for outstanding provider checks.
+
 I can now close the app and pick up where I left off. I can also import a brief and ask a local model about it. Next I want to see which requirements the model found and which ones it missed. See the [feature list](featurelist.md) for what works and [handoff](HANDOFF.md) for the active branches.
 
 ## D1 · Launch a local desktop workspace

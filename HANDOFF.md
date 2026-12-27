@@ -1,5 +1,7 @@
 # Desktop handoff
 
+Current work is on `codex/provider-completion` at `64e21fa`, in the desktop-storage worktree. Settings, hosted model adapters and the project MCP export are in [PR #55](https://github.com/RDS-Rath/CourseworkAgent/pull/55). The local tunnel profile is configured. Resume with runtime key entry and the synthetic search and citation check. [Build log](docs/build-log.md)
+
 ## Studio preview
 
 PR #41 added folder linking, drop and Home startup. The Windows walkthrough used a synthetic studio brief and room schedule. The second preview includes an unsigned NSIS installer, the samples and dark screenshots. The folder test used a real persistent handle with a substituted picker. Verify manual folder selection on another Windows installation.
