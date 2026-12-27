@@ -12,6 +12,10 @@ pub struct Source {
 
 #[tauri::command(async)]
 pub fn export_agent_connection(root: tauri::State<'_, ConnectionRoot>, project: u64, sources: Vec<Source>) -> Result<String, String> {
+    export_snapshot(&root, project, sources)
+}
+
+pub fn export_snapshot(root: &ConnectionRoot, project: u64, sources: Vec<Source>) -> Result<String,String> {
     if sources.is_empty() { return Err("Add a readable source first.".into()); }
     let stamp = SystemTime::now().duration_since(UNIX_EPOCH).map_err(|_| "Clock unavailable.")?.as_nanos();
     let dir = root.0.join(format!("agent-{project}-{stamp}"));
