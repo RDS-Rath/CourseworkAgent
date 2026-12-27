@@ -1,8 +1,12 @@
-# CourseworkAgent
+# Pantheon (formerly CourseworkAgent)
 
 A Windows workspace for reading coursework briefs, checking requirements against the source and developing an editable work plan with a local AI model.
 
 **[Download the Windows installer](https://github.com/RDS-Rath/CourseworkAgent/releases/tag/v0.1.0-preview.2)** · [Build from source](DESKTOP.md) · [Feature list](featurelist.md)
+
+## Pantheon preview
+
+Choose a model beside chat and configure OpenAI or Claude in Settings. API keys last for the app session. These changes are available in the [development preview](https://github.com/RDS-Rath/CourseworkAgent/pull/55). The Windows installer above is still CourseworkAgent Preview 2.
 
 ## Example: a community art studio
 
