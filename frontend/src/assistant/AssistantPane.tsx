@@ -3,6 +3,7 @@ import type { FormEvent, KeyboardEvent } from "react";
 import { topicPrompt, planPrompt, revisionPrompt } from "./briefAnalysis";
 import { Settings } from "lucide-react";
 import { invoke } from "@tauri-apps/api/core";
+import WebProject from "./WebProject";
 import Modal from "../components/Modal";
 import BriefReview from "./BriefReview";
 import { buildRequest, assignmentContext } from "./context";
@@ -38,7 +39,7 @@ type CheckState = "idle" | "checking" | "ready" | "error";
 function savedProvider(): Provider {
   try {
     const provider = window.localStorage.getItem(PROVIDER_KEY);
-    return provider === "magnitude" || provider === "ollama" ? provider : "magnitude";
+    return provider === "magnitude" || provider === "ollama" || provider === "openai" || provider === "anthropic" ? provider : "magnitude";
   } catch {
     return "magnitude";
   }
@@ -107,6 +108,13 @@ export default function AssistantPane({ project, messages, draft, onDraft, onMes
   const providerName = { magnitude: "Magnitude", ollama: "Ollama", openai: "OpenAI", anthropic: "Claude" }[provider];
   const hosted = provider === "openai" || provider === "anthropic";
   const [section, setSection] = useState<"models" | "web">("models");
+  const [hasKey, setHasKey] = useState(false);
+  useEffect(() => {
+    let active = true;
+    if (hosted) void invoke<boolean>("provider_key_present", {provider}).then(value => {if (active) setHasKey(value);}).catch(() => {if (active) setHasKey(false);});
+    else setHasKey(false);
+    return () => {active = false;};
+  }, [provider, settings]);
   const [keyDraft, setKeyDraft] = useState("");
 
   useEffect(() => {
@@ -367,11 +375,14 @@ export default function AssistantPane({ project, messages, draft, onDraft, onMes
             onClick={() => void checkModels()}>{checking ? "Checking…" : hasChecked ? "Refresh models" : "Connect"}</button>
           {hosted && <><label>API key for this session<input type="password" autoComplete="off" value={keyDraft} onChange={event => setKeyDraft(event.target.value)} /></label>
             <p>Sending a message shares its project context with {providerName} and uses your API billing.</p>
-            <button type="button" disabled={!keyDraft.trim()} onClick={async () => {try { await invoke("set_provider_key",{provider,key:keyDraft}); setKeyDraft(""); await checkModels(); } catch { setWebError("Could not save the session key."); }}}>Use key and load models</button></>}
+            <button type="button" disabled={!keyDraft.trim()} onClick={async () => {try { await invoke("set_provider_key",{provider,key:keyDraft}); setKeyDraft(""); setHasKey(true); await checkModels(); } catch { setWebError("Could not save the session key."); }}}>Use key and load models</button>
+            <p role="status">{hasKey ? "Key available for this app session." : "No key saved for this session."}</p>
+            {hasKey && <button type="button" onClick={async () => {await invoke("set_provider_key",{provider,key:""});setHasKey(false);setModels([]);setSelectedModel("");setCheckState("idle");}}>Remove API key</button>}</>}
           <p role="status">{checkError ?? (models.length ? models.length + " models available" : "")}</p>
           </>}
           {section === "web" && <><h3>Web connections</h3>
           <p>Continue in your browser and sign in with the provider there.</p>
+          <WebProject key={project.id} project={project} onSource={(id,text)=>{setSettings(false);onSource(id,text);}} />
           <button type="button" className="btn btn-secondary btn-small" onClick={() => void openWeb("openai")}>Open ChatGPT</button>
           <button type="button" className="btn btn-secondary btn-small" onClick={() => void openWeb("anthropic")}>Open Claude</button>
           </>}

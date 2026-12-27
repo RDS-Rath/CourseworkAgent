@@ -5,6 +5,7 @@ mod paths;
 mod storage;
 mod assistant;
 mod hosted;
+mod connection;
 #[tauri::command]
 fn open_provider_web(provider: &str) -> Result<(), String> {
     let url = match provider {
@@ -61,13 +62,14 @@ fn main() {
     let result = tauri::Builder::default()
 
         .manage(hosted::Keys::default())
+        .manage(connection::ConnectionRoot(paths.temp))
         .manage(storage)
         .invoke_handler(tauri::generate_handler![
             load_workspace,
             save_workspace,
             load_backup,
             assistant::list_local_models,
-            assistant::local_chat, open_provider_web, hosted::set_provider_key, hosted::hosted_models, hosted::hosted_chat
+            assistant::local_chat, open_provider_web, connection::export_agent_connection, hosted::provider_key_present, hosted::set_provider_key, hosted::hosted_models, hosted::hosted_chat
         ])
         .setup(move |app| {
             let window = app.config().app.windows.first().cloned().ok_or("missing main window configuration")?;
