@@ -16,9 +16,15 @@ fn open_provider_web(provider: &str) -> Result<(), String> {
     };
     #[cfg(windows)]
     {
-        let system = std::env::var_os("SystemRoot").ok_or("Windows system folder unavailable.")?;
-        std::process::Command::new(std::path::PathBuf::from(system).join("explorer.exe"))
-            .arg(url).spawn().map(|_| ()).map_err(|_| "Could not open the browser.".into())
+        #[link(name = "shell32")]
+        extern "system" {
+            fn ShellExecuteW(hwnd: usize, verb: *const u16, file: *const u16, args: *const u16, dir: *const u16, show: i32) -> isize;
+        }
+        let target: Vec<u16> = url.encode_utf16().chain(Some(0)).collect();
+        let null = std::ptr::null();
+        // A null verb uses the registered default action for this HTTPS URL.
+        let result = unsafe { ShellExecuteW(0, null, target.as_ptr(), null, null, 1) };
+        if result > 32 { Ok(()) } else { Err(format!("Windows could not open the default browser ({result}).")) }
     }
     #[cfg(not(windows))]
     Err(format!("Open {url} in your browser."))
@@ -64,6 +70,7 @@ fn main() {
 
         .manage(hosted::Keys::default())
         .manage(connection::ConnectionRoot(paths.temp))
+        .manage(tunnel::SettingsRoot(paths.root))
         .manage(tunnel::Tunnel::default())
         .manage(storage)
         .invoke_handler(tauri::generate_handler![
@@ -71,7 +78,7 @@ fn main() {
             save_workspace,
             load_backup,
             assistant::list_local_models,
-            assistant::local_chat, open_provider_web, connection::export_agent_connection, tunnel::connect_tunnel, tunnel::disconnect_tunnel, tunnel::tunnel_status, tunnel::saved_tunnel_id, hosted::provider_key_present, hosted::set_provider_key, hosted::hosted_models, hosted::hosted_chat
+            assistant::local_chat, open_provider_web, connection::export_agent_connection, tunnel::connect_tunnel, tunnel::disconnect_tunnel, tunnel::tunnel_status, tunnel::saved_tunnel_id, tunnel::save_project_tunnel, hosted::provider_key_present, hosted::set_provider_key, hosted::hosted_models, hosted::hosted_chat
         ])
         .setup(move |app| {
             let window = app.config().app.windows.first().cloned().ok_or("missing main window configuration")?;

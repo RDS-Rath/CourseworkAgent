@@ -21,9 +21,33 @@ fn valid_id(id: &str) -> bool {
     id.strip_prefix("tunnel_").is_some_and(|s| s.len() == 32 && s.bytes().all(|b| b.is_ascii_hexdigit()))
 }
 
+// Project settings live beside the database. ConnectionRoot is the temp folder.
+pub struct SettingsRoot(pub PathBuf);
+
+fn settings_file(root: &Path, project: u64) -> PathBuf {
+    root.join(format!("project-{project}-tunnel.txt"))
+}
+
+fn read_id(root: &Path, project: u64) -> String {
+    fs::read_to_string(settings_file(root, project)).ok().map(|s| s.trim().to_owned()).filter(|s| valid_id(s)).unwrap_or_default()
+}
+
+fn write_id(root: &Path, project: u64, id: &str) -> Result<(),String> {
+    let id = id.trim();
+    if !valid_id(id) {return Err("Enter a valid OpenAI tunnel ID.".into());}
+    let file = settings_file(root, project);
+    let next = file.with_extension("tmp");
+    fs::write(&next,id).and_then(|()| fs::rename(&next,&file)).map_err(|_|"Could not save this project setting.".into())
+}
+
 #[tauri::command]
-pub fn saved_tunnel_id(root: State<'_, ConnectionRoot>) -> String {
-    fs::read_to_string(root.0.join("tunnel-id.txt")).ok().map(|s| s.trim().to_owned()).filter(|s| valid_id(s)).unwrap_or_default()
+pub fn saved_tunnel_id(root: State<'_, SettingsRoot>, project:u64) -> String {
+    read_id(&root.0,project)
+}
+
+#[tauri::command]
+pub fn save_project_tunnel(root:State<'_,SettingsRoot>, project:u64, id:String) -> Result<(),String> {
+    write_id(&root.0,project,&id)
 }
 
 fn tools_dir() -> Result<PathBuf,String> {
@@ -35,7 +59,7 @@ fn quoted_path(path: &Path) -> String {
 }
 
 #[tauri::command(async)]
-pub fn connect_tunnel(root: State<'_,ConnectionRoot>, tunnel: State<'_,Tunnel>, project:u64, sources: Vec<Source>, id:String, key:String) -> Result<(),String> {
+pub fn connect_tunnel(root: State<'_,ConnectionRoot>, settings: State<'_,SettingsRoot>, tunnel: State<'_,Tunnel>, project:u64, sources: Vec<Source>, id:String, key:String) -> Result<(),String> {
     let id=id.trim();
     if !valid_id(id) {return Err("Enter the tunnel ID from OpenAI.".into());}
     if key.trim().is_empty() {return Err("Enter your tunnel runtime key.".into());}
@@ -49,7 +73,7 @@ pub fn connect_tunnel(root: State<'_,ConnectionRoot>, tunnel: State<'_,Tunnel>, 
     let command=format!("{} {}",quoted_path(&node),quoted_path(&snapshot.join("project-mcp.mjs")));
     let profile=serde_json::json!({"config_version":1,"control_plane":{"base_url":"https://api.openai.com","tunnel_id":id,"api_key":"env:CONTROL_PLANE_API_KEY"},"health":{"listen_addr":"127.0.0.1:0","url_file":snapshot.join("health-url")},"admin_ui":{"open_browser":false},"mcp":{"commands":[{"channel":"main","command":command}]}});
     fs::write(snapshot.join("pantheon.yaml"),profile.to_string()).map_err(|_|"Could not prepare the tunnel profile.")?;
-    fs::write(root.0.join("tunnel-id.txt"),id).map_err(|_|"Could not save the tunnel ID.")?;
+    write_id(&settings.0,project,id)?;
     let mut cmd=Command::new(client);
     cmd.current_dir(&tools).args(["run","--profile","pantheon","--profile-dir"]).arg(&snapshot)
         .env("CONTROL_PLANE_API_KEY",key.trim()).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
@@ -89,6 +113,29 @@ pub async fn tunnel_status(tunnel: State<'_,Tunnel>) -> Result<Status,String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::paths::test_support::TestDir;
+    #[test]
+    fn tunnel_ids_are_saved_per_project(){
+        let dir=TestDir::new("tunnel-settings");
+        let (first,second)=(format!("tunnel_{}","a".repeat(32)),format!("tunnel_{}","b".repeat(32)));
+        write_id(dir.path(),1,&format!(" {first}\n")).unwrap();
+        assert_eq!(read_id(dir.path(),1),first);
+        assert_eq!(read_id(dir.path(),2),"");
+        write_id(dir.path(),2,&second).unwrap();
+        assert_eq!(read_id(dir.path(),1),first);
+        write_id(dir.path(),1,&second).unwrap();
+        assert_eq!(read_id(dir.path(),1),second);
+        assert!(write_id(dir.path(),1,"tunnel_bad").is_err());
+        assert_eq!(read_id(dir.path(),1),second);
+        fs::write(settings_file(dir.path(),1),"damaged").unwrap();
+        assert_eq!(read_id(dir.path(),1),"");
+    }
+    #[test]
+    fn an_old_shared_tunnel_id_is_not_assigned_to_a_project(){
+        let dir=TestDir::new("tunnel-shared");
+        fs::write(dir.path().join("tunnel-id.txt"),format!("tunnel_{}","a".repeat(32))).unwrap();
+        assert_eq!(read_id(dir.path(),1),"");
+    }
     #[test]
     fn accepts_only_complete_tunnel_ids(){
         assert!(valid_id(&format!("tunnel_{}","a".repeat(32))));

@@ -36,3 +36,6 @@ Test a second live runtime, duplicate passages, very large sources, and interrup
 ### Milestone 5 tunnel settings
 
 Branch feature/pantheon-tunnel-settings extends the provider completion preview. Windows release and frontend builds passed, along with 30 native tests. A local MCP search and passage read returned the annotated floor plan, 500-word rationale and all three assessment weights from the synthetic roof garden brief. The desktop build includes the runtime key field and checks the official client readiness endpoint. Live ChatGPT discovery and a web tool call still require private key entry and workspace access.
+
+Uncommitted on top of 054009e: tunnel IDs are saved per project beside the database instead of in the temp folder, and Open ChatGPT uses the default HTTPS handler. The Windows release build and studio walkthrough still need to run on these changes.
+Windows verification: frontend and release builds passed, 32 native tests passed. The studio desktop walkthrough saved distinct IDs in two projects and restored both after restarting the app. The project MCP server searched the exported brief, returned the accessibility passage, and Pantheon opened and highlighted its citation. Open ChatGPT was clicked with Chrome registered as the default HTTPS browser. Live ChatGPT tool invocation remains pending.

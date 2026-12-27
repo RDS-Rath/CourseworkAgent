@@ -75,7 +75,7 @@ Installer bundling is disabled (`bundle.active` is `false`) at this stage.
 
 ### Connect the desktop preview to ChatGPT
 
-In a project, open the gear beside the chat model and select **Web connections**. Enter the OpenAI tunnel ID and its runtime key, then choose **Connect project to ChatGPT**. Only readable sources from this project are shared. The client gets its key through its process environment. The key field clears after startup. The tunnel ID is remembered locally. Disconnect before changing projects or refreshing the snapshot.
+In a project, open the gear beside the chat model and select **Web connections**. Enter the OpenAI tunnel ID and its runtime key, then choose **Connect project to ChatGPT**. Only readable sources from this project are shared. The client gets its key through its process environment. The key field clears after startup. Choose **Save project tunnel ID** to remember the ID for this project before entering a key. A tunnel ID saved by an earlier build was shared by all projects, so enter and save it again in the project that should use it. **Open ChatGPT** uses the Windows default HTTPS browser. Disconnect before changing projects or refreshing the snapshot.
 
 Once the status reads **Tunnel ready**, open ChatGPT Plugins and add a custom MCP server using the same tunnel and the main channel. Try searching a distinctive phrase in the brief and ask ChatGPT to read the passage and return its citation. Paste that citation into **Open cited source** in Pantheon.
 
