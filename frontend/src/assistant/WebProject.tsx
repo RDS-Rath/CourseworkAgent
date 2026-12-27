@@ -1,18 +1,44 @@
-import {useState} from "react";
+import {useEffect,useState} from "react";
 import {invoke} from "@tauri-apps/api/core";
 import {visibleSourceText} from "../sources/SourceReader";
 import type {Project} from "./context";
 
 export default function WebProject({project,onSource}:{project:Project;onSource:(id:number,text:string)=>void}) {
-  const [folder,setFolder]=useState("");
+  const [id,setId]=useState("");
+  const [key,setKey]=useState("");
+  const [busy,setBusy]=useState(false);
+  const [state,setState]=useState("idle");
+  const [activeProject,setActiveProject]=useState<number|null>(null);
   const [error,setError]=useState("");
   const [citation,setCitation]=useState("");
-  async function prepare() {
-    setError("");
+  useEffect(()=>{
+    let mounted=true;
+    void invoke<string>("saved_tunnel_id").then(id=>{if(mounted)setId(current=>current||id);}).catch(()=>{});
+    async function poll(){
+      try {
+        const status=await invoke<{state:string;project:number|null}>("tunnel_status");
+        if(!mounted)return;
+        setState(status.state);setActiveProject(status.project);
+        if(status.state==="failed")setError("The client stopped. Check the key and its Tunnels Read and Use permissions, then reconnect.");
+      } catch {if(mounted)setError("Could not check the tunnel status.");}
+    }
+    void poll();const timer=window.setInterval(()=>void poll(),3000);
+    return ()=>{mounted=false;clearInterval(timer);};
+  },[]);
+  const active=state==="ready"||state==="starting";
+  const sources=(project.sources??[]).map(s=>({id:s.id,filename:s.filename,text:visibleSourceText(s.filename,s.content)})).filter(s=>s.text.trim());
+  async function connect(){
+    setBusy(true);setError("");
     try {
-      const sources=(project.sources??[]).map(s=>({id:s.id,filename:s.filename,text:visibleSourceText(s.filename,s.content)})).filter(s=>s.text.trim());
-      setFolder(await invoke<string>("export_agent_connection",{project:project.id,sources}));
-    } catch {setError("Could not prepare this project. Add readable sources and try again.");}
+      await invoke("connect_tunnel",{project:project.id,sources,id,key});
+      setState("starting");setActiveProject(project.id);setKey("");
+    } catch(e){setError(typeof e==="string"?e:"Could not connect.");}
+    finally{setBusy(false);}
+  }
+  async function disconnect(){
+    setBusy(true);
+    try{await invoke("disconnect_tunnel");setState("idle");setError("");}
+    catch{setError("Could not disconnect.");}finally{setBusy(false);}
   }
   async function open() {
     const m=/^cwa\/(\d+)\/(\d+)\/([a-f0-9]{64})\/(\d+)\/(\d+)$/.exec(citation.trim());
@@ -27,10 +53,14 @@ export default function WebProject({project,onSource}:{project:Project;onSource:
     setError("This citation does not match the current project source.");
   }
   return <section>
-    <h3>Project access through MCP</h3>
-    <p>Prepare a read-only snapshot of this project's sources for your web connector. Connected models can read this snapshot. Prepare it again after changing sources.</p>
-    <button type="button" onClick={()=>void prepare()}>Prepare project connection</button>
-    {folder && <><p>Use this server file with your official tunnel client.</p><code style={{overflowWrap:"anywhere"}}>{folder}\project-mcp.mjs</code></>}
+    <h3>Connect this project to ChatGPT</h3>
+    <p>ChatGPT can search and read a snapshot of the {sources.length} readable sources in this project. Reconnect after changing a source.</p>
+    <label>OpenAI tunnel ID<input value={id} disabled={active||busy} onChange={e=>setId(e.target.value)} placeholder="tunnel_…" spellCheck={false}/></label>
+    <label>Tunnel runtime API key<input type="password" value={key} disabled={active||busy} onChange={e=>setKey(e.target.value)} autoComplete="off" placeholder="Paste your OpenAI tunnel key here" /></label>
+    <small>Requires Tunnels Read and Use. The key lasts for this connection.</small>
+    {active ? <button type="button" disabled={busy} onClick={()=>void disconnect()}>Disconnect tunnel</button> :
+      <button type="button" disabled={busy||!id.trim()||!key.trim()||!sources.length} onClick={()=>void connect()}>Connect project to ChatGPT</button>}
+    <p role="status">{activeProject!==null&&activeProject!==project.id&&active?"Another project is connected.":state==="ready"?"Tunnel ready. Open ChatGPT Plugins and select this tunnel.":state==="starting"?"Waiting for OpenAI. If this persists, check the key permissions and reconnect.":!sources.length?"Add a readable source to connect.":"Disconnected"}</p>
     <label>Source citation<input value={citation} onChange={e=>setCitation(e.target.value)} placeholder="Paste a cwa/ citation" /></label>
     <button type="button" disabled={!citation.trim()} onClick={()=>void open()}>Open cited source</button>
     <p role="status">{error}</p>

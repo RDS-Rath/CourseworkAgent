@@ -32,3 +32,7 @@ Devin reached its weekly limit during integration. I finished the two existing c
 ## Next checks
 
 Test a second live runtime, duplicate passages, very large sources, and interrupted writes. Show the user which parts of a brief the assistant could read. Keep grading and specialist runs separate until there's evidence for each criterion. Review a new release package before replacing the Preview 1 download.
+
+### Milestone 5 tunnel settings
+
+Branch feature/pantheon-tunnel-settings extends the provider completion preview. Windows release and frontend builds passed, along with 30 native tests. A local MCP search and passage read returned the annotated floor plan, 500-word rationale and all three assessment weights from the synthetic roof garden brief. The desktop build includes the runtime key field and checks the official client readiness endpoint. Live ChatGPT discovery and a web tool call still require private key entry and workspace access.

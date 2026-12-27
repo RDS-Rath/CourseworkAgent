@@ -95,3 +95,9 @@ Short briefs are included in full within the desktop context budget. Longer inpu
 Pantheon full-window settings has model providers and web connection sections. OpenAI and Anthropic keys are held in native memory for the current session. The Windows preview verified key set, clear and missing-key rejection. Live paid model calls and an installed ChatGPT tunnel call are pending.
 
 Milestone 5 acceptance remains open until both live providers and a configured official web connector complete a synthetic question and source citation. Added provider error messages, session-key removal, model filtering, request validation and successful response parsing tests. Web connections prepares project snapshots and verifies returned citation versions. Native suite passed 29 tests.
+
+| Milestone 5 preview | Status |
+| --- | --- |
+| Connect and disconnect a project's read-only source snapshot from Web connections using a masked runtime key | Implemented in the local Windows preview |
+| Retrieve the roof garden brief through search_sources and read_passage | Checked locally |
+| Run the same search from ChatGPT through the official tunnel | Awaiting live verification |

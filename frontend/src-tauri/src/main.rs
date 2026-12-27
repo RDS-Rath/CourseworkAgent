@@ -6,10 +6,11 @@ mod storage;
 mod assistant;
 mod hosted;
 mod connection;
+mod tunnel;
 #[tauri::command]
 fn open_provider_web(provider: &str) -> Result<(), String> {
     let url = match provider {
-        "openai" => "https://chatgpt.com/",
+        "openai" => "https://chatgpt.com/#settings/Connectors",
         "anthropic" => "https://claude.ai/",
         _ => return Err("Unknown web provider.".into()),
     };
@@ -63,13 +64,14 @@ fn main() {
 
         .manage(hosted::Keys::default())
         .manage(connection::ConnectionRoot(paths.temp))
+        .manage(tunnel::Tunnel::default())
         .manage(storage)
         .invoke_handler(tauri::generate_handler![
             load_workspace,
             save_workspace,
             load_backup,
             assistant::list_local_models,
-            assistant::local_chat, open_provider_web, connection::export_agent_connection, hosted::provider_key_present, hosted::set_provider_key, hosted::hosted_models, hosted::hosted_chat
+            assistant::local_chat, open_provider_web, connection::export_agent_connection, tunnel::connect_tunnel, tunnel::disconnect_tunnel, tunnel::tunnel_status, tunnel::saved_tunnel_id, hosted::provider_key_present, hosted::set_provider_key, hosted::hosted_models, hosted::hosted_chat
         ])
         .setup(move |app| {
             let window = app.config().app.windows.first().cloned().ok_or("missing main window configuration")?;
@@ -78,7 +80,13 @@ fn main() {
                 .build()?;
             Ok(())
         })
-        .run(tauri::generate_context!());
+        .build(tauri::generate_context!())
+        .map(|app| app.run(|handle, event| {
+            if matches!(event, tauri::RunEvent::Exit) {
+                use tauri::Manager;
+                handle.state::<tunnel::Tunnel>().stop();
+            }
+        }));
     if result.is_err() {
         show_fatal_error("CourseworkAgent could not open its window. Your workspace on drive D: was not changed.");
         std::process::exit(1);
