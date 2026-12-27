@@ -10,14 +10,14 @@ mod tunnel;
 #[tauri::command]
 fn open_provider_web(provider: &str) -> Result<(), String> {
     let url = match provider {
-        "openai" => "https://chatgpt.com/#settings/Connectors",
+        "openai" => "https://chatgpt.com/settings/plugins-settings",
         "anthropic" => "https://claude.ai/",
         _ => return Err("Unknown web provider.".into()),
     };
     #[cfg(windows)]
     {
         let system = std::env::var_os("SystemRoot").ok_or("Windows system folder unavailable.")?;
-        std::process::Command::new(std::path::PathBuf::from(system).join("System32/explorer.exe"))
+        std::process::Command::new(std::path::PathBuf::from(system).join("explorer.exe"))
             .arg(url).spawn().map(|_| ()).map_err(|_| "Could not open the browser.".into())
     }
     #[cfg(not(windows))]
