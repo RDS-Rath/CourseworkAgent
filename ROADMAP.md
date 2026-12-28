@@ -2,6 +2,10 @@
 
 I can now close the app and pick up where I left off. I can also import a brief and ask a local model about it. Next I want to see which requirements the model found and which ones it missed. See the [feature list](featurelist.md) for what works and [handoff](HANDOFF.md) for the active branches.
 
+## Coursework milestone 3
+
+The Windows intake check is complete for the [library booking assignment](examples/milestone-3). Drop all eight files into New project. Check the deadline, read the OCR label on page 2 of the mixed PDF and click the accessibility requirement in the Word rubric. The expected passages are listed with the samples.
+
 ## D1 · Launch a local desktop workspace
 
 Deliver these changes separately so each can be reviewed and reverted.

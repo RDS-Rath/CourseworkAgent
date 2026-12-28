@@ -8,6 +8,7 @@ mod hosted;
 mod connection;
 mod credentials;
 mod tunnel;
+mod ocr;
 #[tauri::command]
 fn open_provider_web(provider: &str) -> Result<(), String> {
     let url = match provider {
@@ -80,7 +81,7 @@ fn main() {
             save_workspace,
             load_backup,
             assistant::list_local_models,
-            assistant::local_chat, open_provider_web, connection::export_agent_connection, tunnel::connect_tunnel, tunnel::disconnect_tunnel, tunnel::tunnel_status, tunnel::saved_tunnel_id, tunnel::save_project_tunnel, tunnel::tunnel_memory, tunnel::set_tunnel_reconnect, tunnel::forget_tunnel_key, tunnel::stop_project_tunnel, tunnel::forget_project_tunnel, tunnel::reconnect_tunnel, hosted::connect_provider, hosted::forget_provider_key, hosted::provider_key_status,hosted::hosted_models, hosted::hosted_chat
+            assistant::local_chat, open_provider_web, connection::export_agent_connection, tunnel::connect_tunnel, tunnel::disconnect_tunnel, tunnel::tunnel_status, tunnel::saved_tunnel_id, tunnel::save_project_tunnel, tunnel::tunnel_memory, tunnel::set_tunnel_reconnect, tunnel::forget_tunnel_key, tunnel::stop_project_tunnel, tunnel::forget_project_tunnel, tunnel::reconnect_tunnel, hosted::connect_provider, hosted::forget_provider_key, hosted::provider_key_status,hosted::hosted_models, hosted::hosted_chat, ocr::ocr_page
         ])
         .setup(move |app| {
             let window = app.config().app.windows.first().cloned().ok_or("missing main window configuration")?;

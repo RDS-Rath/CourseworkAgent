@@ -29,7 +29,7 @@ interface AssistantPaneProps {
   onMessages: (messages: ChatMessage[]) => void;
   approvedPlans: string[];
   onSavePlan: (body: string) => void;
-  onSource: (id: number, query: string) => void;
+  onSource: (id: number, query: string, occurrence?: number) => void;
 }
 
 const MODEL_KEY = "courseworkagent.assistant.model";

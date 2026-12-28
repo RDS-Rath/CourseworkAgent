@@ -164,7 +164,7 @@ export function problemText(problem: SourceProblem): string {
     case "not-text":
       return "Not valid UTF-8 text.";
     case "empty":
-      return "No readable text or cell values found. Scanned PDFs need OCR.";
+      return "No readable text or cell values found. Scanned PDFs need the Windows app and an installed OCR language.";
     case "duplicate":
       return "Already in this project.";
     case "no-space":

@@ -1,5 +1,11 @@
 # Desktop handoff
 
+## Library document intake
+
+Branch `feature/scanned-briefs-word-sections` builds on `feature/remember-connections`. The frontend production build, 37 Rust tests, locked offline release build and synthetic file checks passed. The packaged Windows app saved eight sources together with the deadline 12 March 2027 at 16:00. Only the middle page of the mixed PDF needed OCR. Selecting the accessibility constraint opened the highlighted Word passage under Assessment overview and Criterion A. [Desktop screenshot](docs/images/library-word-citation.png)
+
+OCR uses an installed Windows recognizer and attempts up to 50 pages per file. Review dates and numbers against the original scan. Word body headings and tables are covered. Headers and footnotes are reported as omitted. Existing imports keep their previous extracted text until reimported. The public Preview 2 installer predates this work.
+
 ## Studio preview
 
 PR #41 added folder linking, drop and Home startup. The Windows walkthrough used a synthetic studio brief and room schedule. The second preview includes an unsigned NSIS installer, the samples and dark screenshots. The folder test used a real persistent handle with a substituted picker. Verify manual folder selection on another Windows installation.
