@@ -72,8 +72,9 @@ export default function ProjectScreen({
       institution: project.institution,
       module: project.module,
       sources: project.sources,
+      createdAt: project.createdAt,
     }),
-    [project.id, project.title, project.institution, project.module, project.sources],
+    [project.id, project.title, project.institution, project.module, project.sources, project.createdAt],
   );
 
   useEffect(() => {

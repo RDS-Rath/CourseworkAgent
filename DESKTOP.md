@@ -30,7 +30,7 @@ Home shows the database path. Closing the app waits for pending edits. The deskt
 - For a fresh setup, run the executable from a folder on D: and keep its adjacent `.local` directory with it. A plain `.courseworkagent-root` file in a parent folder selects that folder's `.local` instead. With no marker, an existing Preview 1 database on D: takes priority.
 - The workspace limit is 32 MiB. One prior save can help recover an unreadable snapshot. It shares the same drive. If another window saved first, keep your unsaved text and reopen the latest version.
 - Restore projects, note threads and working documents from Trash. Permanent deletion also clears the recovery copy. Removing an imported source is permanent for that copy. It leaves the original file and existing chat replies intact.
-- Model selection lives in the local WebView profile. Notes and working documents aren't included in chat requests. Local storage isn't encrypted by this app.
+- Model selection lives in the local WebView profile. Notes and working documents aren't included in chat requests. The workspace database isn't encrypted by this app. Remembered API keys are.
 
 ## Prerequisites
 
@@ -76,6 +76,16 @@ Installer bundling is disabled (`bundle.active` is `false`) at this stage.
 ### Connect the desktop preview to ChatGPT
 
 In a project, open the gear beside the chat model and select **Web connections**. Enter the OpenAI tunnel ID and its runtime key, then choose **Connect project to ChatGPT**. Only readable sources from this project are shared. The client gets its key through its process environment. The key field clears after startup. Choose **Save project tunnel ID** to remember the ID for this project before entering a key. A tunnel ID saved by an earlier build was shared by all projects, so enter and save it again in the project that should use it. **Open ChatGPT** uses the Windows default HTTPS browser. Disconnect before changing projects or refreshing the snapshot.
+
+To set this up once, tick **Remember this key for this project and tunnel ID** before connecting. **Reconnect automatically when I open this project** is a separate opt-in. It shares the project's readable sources each time you open it and shows a notice. It never replaces another project's connection. **Disconnect** pauses it, including after a restart, until you connect that project again. **Forget saved tunnel key** removes the key and turns it off. Deleting a project permanently removes both.
+
+### Chat with OpenAI or Claude
+
+No tunnel is needed. Open the gear beside the chat model, stay on **Models and providers**, pick **OpenAI API**, enter an API key and choose **Save and connect**. Pick a model from the list. After a restart the app reconnects with the saved key and your chosen model. **Use for this session only** keeps the key in memory until the app closes. **Forget API key** removes it. Magnitude stays the default until you choose another provider. Claude API works the same way.
+
+### Saved keys
+
+Saved keys are encrypted with Windows DPAPI for your Windows account and stored in `credentials` beside the workspace database. Provider keys and tunnel keys are separate files. They only decrypt in the same workspace folder, so enter them again after moving it. Other software running under your Windows account could decrypt them.
 
 Once the status reads **Tunnel ready**, open ChatGPT Plugins and add a custom MCP server using the same tunnel and the main channel. Try searching a distinctive phrase in the brief and ask ChatGPT to read the passage and return its citation. Paste that citation into **Open cited source** in Pantheon.
 

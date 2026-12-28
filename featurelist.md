@@ -101,3 +101,5 @@ Milestone 5 acceptance remains open until both live providers and a configured o
 | Connect and disconnect a project's read-only source snapshot from Web connections using a masked runtime key | Implemented in the local Windows preview |
 | Retrieve the roof garden brief through search_sources and read_passage | Checked locally |
 | Run the same search from ChatGPT through the official tunnel | Awaiting live verification |
+| Remember and forget a tunnel key per project and tunnel ID, with opt-in reconnect on opening the project | Verified in the Windows studio walkthrough with a local test tunnel |
+| Save an OpenAI or Claude key and connect in one action, then restore the provider and model after restart | Windows build, credential storage and model selection tests passed. Live provider reply pending |

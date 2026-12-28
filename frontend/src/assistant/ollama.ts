@@ -9,7 +9,10 @@ function safeMessage(err: unknown): string {
     "Provider returned HTTP 401": "The provider rejected the API key. Update it in Settings. (code: api-auth)",
     "Provider returned HTTP 403": "This account cannot access that model. (code: api-forbidden)",
     "Provider returned HTTP 429": "The provider reports a usage or rate limit. (code: api-limit)",
-    "Enter an API key in Settings for this session.": "Enter an API key in Settings for this session. (code: api-key-missing)",
+    "Enter an API key in Settings.": "Enter an API key in Settings. (code: api-key-missing)",
+    "The saved key cannot be read here. Forget it and enter it again.": "The saved key cannot be read here. Forget it and enter it again. (code: api-key-unreadable)",
+    "Could not save the key on this computer.": "Could not save the key on this computer. (code: api-key-unsaved)",
+    "Provider returned no supported models": "This key has no supported chat models. (code: api-no-models)",
     "Provider connection failed": "The provider connection failed or timed out. (code: api-connection)",
     "Provider returned no text": "The provider returned no text. (code: api-empty)"
   };
@@ -27,6 +30,15 @@ export interface LocalModel {
 export async function listLocalModels(provider: Provider): Promise<LocalModel[]> {
   try {
     return await invoke<LocalModel[]>(provider === "openai" || provider === "anthropic" ? "hosted_models" : "list_local_models", { provider });
+  } catch (err) {
+    throw new Error(safeMessage(err));
+  }
+}
+
+/** Checks a key with the provider and keeps it only if it works. */
+export async function connectProvider(provider: Provider, key: string, remember: boolean): Promise<LocalModel[]> {
+  try {
+    return await invoke<LocalModel[]>("connect_provider", { provider, key, remember });
   } catch (err) {
     throw new Error(safeMessage(err));
   }

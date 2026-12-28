@@ -22,6 +22,8 @@ The agent picker starts with Magnitude. Short briefs fit directly in chat contex
 
 Choose Codex CLI or Claude Code to connect a project to an external agent. On Windows the app checks for the Store installation of Codex when it is missing from PATH. Preview 2 remains the packaged download.
 
+The source build can also remember an OpenAI or Claude API key and a project's tunnel key on your Windows account, if you ask it to. This is implemented but not yet verified. [Setup and limits](DESKTOP.md#saved-keys)
+
 ## Interview walkthrough
 
 Open the studio example from the two included sample files. Select the spatial-layout criterion to highlight its source, ask Magnitude for a plan, then approve the plan into Work. Use the screenshots above to show the same path offline. The public Preview 2 installer still uses the original CourseworkAgent name.

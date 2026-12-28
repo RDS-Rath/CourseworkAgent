@@ -9,7 +9,8 @@ import BriefReview from "./BriefReview";
 import { buildRequest, assignmentContext } from "./context";
 import type { ChatMessage } from "./context";
 import { visibleSourceText } from "../sources/SourceReader";
-import { errorCode, isDesktop, listLocalModels, localChat } from "./ollama";
+import { connectProvider, errorCode, isDesktop, listLocalModels, localChat } from "./ollama";
+import { pickModel } from "./models";
 import type { LocalModel, Provider } from "./ollama";
 import "./AssistantPane.css";
 
@@ -20,6 +21,7 @@ interface AssistantPaneProps {
     institution: string;
     module: string;
     sources?: { id: number; filename: string; content: string }[];
+    createdAt: Date;
   };
   messages: ChatMessage[];
   draft: string;
@@ -35,6 +37,14 @@ const PROVIDER_KEY = "courseworkagent.assistant.provider";
 const UNKNOWN_ERROR = "Local AI chat failed. (code: unknown)";
 
 type CheckState = "idle" | "checking" | "ready" | "error";
+type KeyStatus = "none" | "session" | "saved" | "unreadable";
+
+const KEY_STATUS_TEXT: Record<KeyStatus, string> = {
+  none: "No key saved.",
+  session: "Key held until the app closes.",
+  saved: "Key saved for your Windows account in this workspace.",
+  unreadable: "The saved key cannot be read here. Forget it or enter it again.",
+};
 
 function savedProvider(): Provider {
   try {
@@ -108,14 +118,24 @@ export default function AssistantPane({ project, messages, draft, onDraft, onMes
   const providerName = { magnitude: "Magnitude", ollama: "Ollama", openai: "OpenAI", anthropic: "Claude" }[provider];
   const hosted = provider === "openai" || provider === "anthropic";
   const [section, setSection] = useState<"models" | "web">("models");
-  const [hasKey, setHasKey] = useState(false);
-  useEffect(() => {
-    let active = true;
-    if (hosted) void invoke<boolean>("provider_key_present", {provider}).then(value => {if (active) setHasKey(value);}).catch(() => {if (active) setHasKey(false);});
-    else setHasKey(false);
-    return () => {active = false;};
-  }, [provider, settings]);
+  const [keyStatus, setKeyStatus] = useState<KeyStatus>("none");
   const [keyDraft, setKeyDraft] = useState("");
+  const [modelNote, setModelNote] = useState("");
+  // Bumped whenever the provider changes so a late model list is ignored.
+  const checkRef = useRef(0);
+  // A remembered or session key reconnects the chosen hosted provider without opening Settings.
+  useEffect(() => {
+    if (!desktop || !hosted) return;
+    let active = true;
+    void invoke<KeyStatus>("provider_key_status", { provider })
+      .then((status) => {
+        if (!active) return;
+        setKeyStatus(status);
+        if (status === "saved" || status === "session") void checkModels();
+      })
+      .catch(() => { if (active) setKeyStatus("none"); });
+    return () => { active = false; };
+  }, [provider]);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -136,32 +156,66 @@ export default function AssistantPane({ project, messages, draft, onDraft, onMes
   const canSend = desktop && checkState === "ready" && selectedModel !== "" && draft.trim() !== "" && !pending;
   const canRetry = desktop && checkState === "ready" && selectedModel !== "" && !pending && lastMessage?.role === "user";
 
-  async function checkModels(): Promise<void> {
-    if (!desktop) return;
+  async function checkModels(load = () => listLocalModels(provider)): Promise<boolean> {
+    if (!desktop) return false;
+    const check = ++checkRef.current;
     setCheckState("checking");
     setCheckError(null);
+    setModelNote("");
     try {
-      const nextModels = await listLocalModels(provider);
-      if (!mountedRef.current) return;
+      const nextModels = await load();
+      if (!mountedRef.current || check !== checkRef.current) return false;
       setModels(nextModels);
       const saved = savedModel(provider);
-      setSelectedModel(saved && nextModels.some((model) => model.name === saved) ? saved : nextModels[0]?.name ?? "");
+      const picked = pickModel(saved, nextModels);
+      setSelectedModel(picked);
+      if (picked && !saved) storeModel(provider, picked);
+      else if (picked && picked !== saved) setModelNote(`${saved} is no longer offered. Using ${picked}.`);
       setHasChecked(true);
       setCheckState("ready");
+      return true;
     } catch (err) {
-      if (!mountedRef.current) return;
+      if (!mountedRef.current || check !== checkRef.current) return false;
       setModels([]);
       setSelectedModel("");
       setCheckError(messageFromError(err));
       setHasChecked(true);
       setCheckState("error");
+      return false;
+    }
+  }
+
+  async function saveAndConnect(remember: boolean): Promise<void> {
+    const connected = await checkModels(() => connectProvider(provider, keyDraft, remember));
+    if (!connected || !mountedRef.current) return;
+    setKeyDraft("");
+    setKeyStatus(remember ? "saved" : "session");
+  }
+
+  async function forgetKey(): Promise<void> {
+    setWebError("");
+    try {
+      await invoke("forget_provider_key", { provider });
+      checkRef.current += 1;
+      setKeyStatus("none");
+      setModels([]);
+      setSelectedModel("");
+      setCheckError(null);
+      setModelNote("");
+      setHasChecked(false);
+      setCheckState("idle");
+    } catch {
+      setWebError("Could not remove the saved key.");
     }
   }
 
   function chooseProvider(nextProvider: Provider): void {
     if (nextProvider === provider) return;
+    checkRef.current += 1;
     setProvider(nextProvider);
     storeProvider(nextProvider);
+    setKeyStatus("none");
+    setModelNote("");
     setCheckState("idle");
     setHasChecked(false);
     setModels([]);
@@ -371,14 +425,20 @@ export default function AssistantPane({ project, messages, draft, onDraft, onMes
             <option value="magnitude">Magnitude</option>
             <option value="ollama">Ollama</option><option value="openai">OpenAI API</option><option value="anthropic">Claude API</option>
           </select></label>
+          {(!hosted || keyStatus === "saved" || keyStatus === "session") &&
           <button type="button" className="btn btn-secondary btn-small" disabled={!desktop || checking || pending}
-            onClick={() => void checkModels()}>{checking ? "Checking…" : hasChecked ? "Refresh models" : "Connect"}</button>
-          {hosted && <><label>API key for this session<input type="password" autoComplete="off" value={keyDraft} onChange={event => setKeyDraft(event.target.value)} /></label>
-            <p>Sending a message shares its project context with {providerName} and uses your API billing.</p>
-            <button type="button" disabled={!keyDraft.trim()} onClick={async () => {try { await invoke("set_provider_key",{provider,key:keyDraft}); setKeyDraft(""); setHasKey(true); await checkModels(); } catch { setWebError("Could not save the session key."); }}}>Use key and load models</button>
-            <p role="status">{hasKey ? "Key available for this app session." : "No key saved for this session."}</p>
-            {hasKey && <button type="button" onClick={async () => {await invoke("set_provider_key",{provider,key:""});setHasKey(false);setModels([]);setSelectedModel("");setCheckState("idle");}}>Remove API key</button>}</>}
-          <p role="status">{checkError ?? (models.length ? models.length + " models available" : "")}</p>
+            onClick={() => void checkModels()}>{checking ? "Checking…" : hasChecked ? "Refresh models" : "Connect"}</button>}
+          {hosted && <><label>{providerName} API key <input type="password" autoComplete="off" value={keyDraft} onChange={event => setKeyDraft(event.target.value)} /></label>
+            <p>Chat connects directly to {providerName}. No tunnel is needed, and this key is separate from any tunnel key. Sending a message shares its project context and uses your API billing.</p>
+            <button type="button" className="btn btn-primary btn-small" disabled={!desktop || !keyDraft.trim() || checking || pending} onClick={() => void saveAndConnect(true)}>{checking ? "Connecting…" : "Save and connect"}</button>
+            <button type="button" className="btn btn-secondary btn-small" disabled={!desktop || !keyDraft.trim() || checking || pending} onClick={() => void saveAndConnect(false)}>Use for this session only</button>
+            <p role="status">{KEY_STATUS_TEXT[keyStatus]}</p>
+            {keyStatus !== "none" && <button type="button" className="btn btn-secondary btn-small" disabled={checking || pending} onClick={() => void forgetKey()}>Forget API key</button>}</>}
+          {models.length > 0 && <label>Model <select value={selectedModel} disabled={pending}
+            onChange={event => { setSelectedModel(event.target.value); storeModel(provider, event.target.value); setModelNote(""); }}>
+            {models.map(model => <option key={model.name} value={model.name}>{model.label}</option>)}
+          </select></label>}
+          <p role="status">{checkError ?? (models.length ? models.length + " models available. " + modelNote : "")}</p>
           </>}
           {section === "web" && <><h3>Web connections</h3>
           <p>Continue in your browser and sign in with the provider there.</p>

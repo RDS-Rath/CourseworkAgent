@@ -39,3 +39,14 @@ Branch feature/pantheon-tunnel-settings extends the provider completion preview.
 
 Uncommitted on top of 054009e: tunnel IDs are saved per project beside the database instead of in the temp folder, and Open ChatGPT uses the default HTTPS handler. The Windows release build and studio walkthrough still need to run on these changes.
 Windows verification: frontend and release builds passed, 32 native tests passed. The studio desktop walkthrough saved distinct IDs in two projects and restored both after restarting the app. The project MCP server searched the exported brief, returned the accessibility passage, and Pantheon opened and highlighted its citation. Open ChatGPT was clicked with Chrome registered as the default HTTPS browser. Live ChatGPT tool invocation remains pending.
+
+### One-time connection setup
+
+Branch feature/remember-connections, uncommitted on top of 72be5bf. Objective: remember keys with Windows DPAPI, explicit forget, opt-in tunnel reconnect per project, and one-action OpenAI setup.
+
+Files: in `frontend/src-tauri/src`, new `credentials.rs` and changes to `tunnel.rs`, `hosted.rs`, `main.rs` and `paths.rs`. In `frontend/src`, new `useAutoReconnect.ts`, `sharedSources.ts`, `models.ts` and `models.test.mjs` under `assistant`, plus changes to `AssistantPane.tsx`, `WebProject.tsx`, `ollama.ts`, `App.tsx`, `ProjectScreen.tsx` and `TrashDialog.tsx`. README, DESKTOP and the feature list are updated.
+
+Checks run: none. Nothing has been compiled, type-checked or tested. No Rust toolchain was on PATH and running Node needed an approval that wasn't available.
+
+Remaining: from `frontend`, run `npm run build` and `node --test src/assistant/models.test.mjs src-tauri/src/project-mcp.test.mjs`. From `frontend/src-tauri`, run `cargo test --locked`. Then check on the Windows build with synthetic projects: save, restart and forget for both key types, reconnect on open, disconnect staying off, two projects, and narrow settings windows. Live provider and ChatGPT calls remain unverified.
+Parent validation: Windows release and frontend builds passed, 37 native tests passed, and the two model selection tests and project MCP test passed. In an isolated studio workspace the Windows app connected to a local test tunnel with a synthetic runtime key, automatically reconnected on the next launch when the project opened, and stayed disconnected on the third launch after forgetting the key. Hosted provider calls and live ChatGPT discovery have not been verified in this build.
