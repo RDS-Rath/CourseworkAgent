@@ -1,5 +1,15 @@
 # Desktop handoff
 
+## Milestone 6 agent coordination
+
+Branch `feature/integrate-agent-coordination` follows the document intake change at `67da063`. Claude Code ported the earlier coordination branch to the current desktop chat, settings and source reader. The Windows test used the local Qwen3.5 2B model through Magnitude and synthetic studio briefs.
+
+* **Guided run.** Closed the app with the garden decision outstanding, reopened the project and reconnected Magnitude. Sent a choice of a quiet reading garden with an accessible shaded bench using Enter in the usual chat box. The two specialist proposals and reviewer completed. [Saved decision](docs/images/studio-run-decision.png)
+* **Autonomous run.** Paused after the planner, closed and reopened the app, then resumed with one stage already complete. Both specialists proposed changes to the same Work file. Applied one, verified that the other could no longer replace it, then saved the other as a copy. [Proposals](docs/images/studio-run-proposals.png)
+* **Cancellation and stalls.** Cancelled during local inference and verified that a late reply did not reopen the run. A deterministic test supplied a model promise that never resolved and checked the timeout and retained checkpoint. The coordinator waits up to 190 seconds per request. Cancelling releases the UI immediately. An already dispatched model call may finish in the background.
+
+The production frontend build, 13 JavaScript tests, 37 native tests and locked Windows release build passed. Projects persist completed stages; an interrupted stage starts again on resume. Existing Work documents up to 2,500 characters can be revision targets. Longer documents can receive a separate proposal. The local D: preview includes this work. The published Preview 2 installer predates it.
+
 ## Library document intake
 
 Branch `feature/scanned-briefs-word-sections` builds on `feature/remember-connections`. The frontend production build, 37 Rust tests, locked offline release build and synthetic file checks passed. The packaged Windows app saved eight sources together with the deadline 12 March 2027 at 16:00. Only the middle page of the mixed PDF needed OCR. Selecting the accessibility constraint opened the highlighted Word passage under Assessment overview and Criterion A. [Desktop screenshot](docs/images/library-word-citation.png)

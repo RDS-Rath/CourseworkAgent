@@ -6,11 +6,14 @@ import { invoke } from "@tauri-apps/api/core";
 import WebProject from "./WebProject";
 import Modal from "../components/Modal";
 import BriefReview from "./BriefReview";
+import GuidedRun, { DECISION_LIMIT } from "./GuidedRun";
+import type { DecisionMode, GuidedRunHandle } from "./GuidedRun";
+import type { SavedRun, WorkDoc } from "../types";
 import { buildRequest, assignmentContext } from "./context";
 import type { ChatMessage } from "./context";
 import { visibleSourceText } from "../sources/SourceReader";
 import { connectProvider, errorCode, isDesktop, listLocalModels, localChat } from "./ollama";
-import { pickModel } from "./models";
+import { pickModel, pickProvider } from "./models";
 import type { LocalModel, Provider } from "./ollama";
 import "./AssistantPane.css";
 
@@ -23,6 +26,10 @@ interface AssistantPaneProps {
     sources?: { id: number; filename: string; content: string }[];
     createdAt: Date;
   };
+  documents: WorkDoc[];
+  onApply: (id: number, expectedBody: string, body: string) => void;
+  run?: SavedRun;
+  onRun: (run: SavedRun) => void;
   messages: ChatMessage[];
   draft: string;
   onDraft: (value: string) => void;
@@ -48,10 +55,9 @@ const KEY_STATUS_TEXT: Record<KeyStatus, string> = {
 
 function savedProvider(): Provider {
   try {
-    const provider = window.localStorage.getItem(PROVIDER_KEY);
-    return provider === "magnitude" || provider === "ollama" || provider === "openai" || provider === "anthropic" ? provider : "magnitude";
+    return pickProvider(window.localStorage.getItem(PROVIDER_KEY));
   } catch {
-    return "magnitude";
+    return pickProvider(null);
   }
 }
 
@@ -96,7 +102,7 @@ function WorkingIndicator({ label }: { label: string }) {
   );
 }
 
-export default function AssistantPane({ project, messages, draft, onDraft, onMessages, onSource, onSavePlan, approvedPlans }: AssistantPaneProps) {
+export default function AssistantPane({ project, run, onRun, documents, onApply, messages, draft, onDraft, onMessages, onSource, onSavePlan, approvedPlans }: AssistantPaneProps) {
   const desktop = isDesktop();
   const [settings, setSettings] = useState(false);
   const [webError, setWebError] = useState("");
@@ -112,6 +118,9 @@ export default function AssistantPane({ project, messages, draft, onDraft, onMes
   const [checkError, setCheckError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
+  // While the planner waits for an answer, the composer sends that answer and not a chat message.
+  const guidedRef = useRef<GuidedRunHandle>(null);
+  const [decisionMode, setDecisionMode] = useState<DecisionMode>("none");
 
   const [choice,setChoice] = useState("");
   const [change,setChange] = useState("");
@@ -153,7 +162,10 @@ export default function AssistantPane({ project, messages, draft, onDraft, onMes
   const checking = checkState === "checking";
   const unreachable = checkState === "error" && errorCode(checkError) === `${provider}-unreachable`;
   const showSetup = desktop && !hosted && ((checkState === "ready" && models.length === 0) || unreachable);
-  const canSend = desktop && checkState === "ready" && selectedModel !== "" && draft.trim() !== "" && !pending;
+  const chatReady = desktop && checkState === "ready" && selectedModel !== "" && draft.trim() !== "" && !pending;
+  const answerReady = desktop && decisionMode === "awaiting" && checkState === "ready" && selectedModel !== ""
+    && draft.trim() !== "" && draft.trim().length <= DECISION_LIMIT && !pending;
+  const canSend = decisionMode === "none" ? chatReady : answerReady;
   const canRetry = desktop && checkState === "ready" && selectedModel !== "" && !pending && lastMessage?.role === "user";
 
   async function checkModels(load = () => listLocalModels(provider)): Promise<boolean> {
@@ -261,8 +273,18 @@ export default function AssistantPane({ project, messages, draft, onDraft, onMes
     void requestReply(next,text,selectedModel);
   }
 
+  // Sends the composer text to the paused run. The draft is cleared only once the answer is recorded.
+  async function answerPlanner(): Promise<void> {
+    const accepted = await guidedRef.current?.answer(draft.trim());
+    if (accepted && mountedRef.current) onDraft("");
+  }
+
   function send(): void {
     if (!canSend) return;
+    if (decisionMode === "awaiting") {
+      void answerPlanner();
+      return;
+    }
     const text = draft.trim();
     const next: ChatMessage[] = [...messages, { role: "user", content: text }];
     onMessages(next);
@@ -334,6 +356,7 @@ export default function AssistantPane({ project, messages, draft, onDraft, onMes
       <div className="ap-thread-scroll" ref={scrollRef} role="log" aria-live="polite" aria-label="Local AI conversation">
         <div className="ap-thread-inner">
 
+          {desktop && !!project.sources?.length && <GuidedRun key={project.id} ref={guidedRef} project={project} saved={run} onSave={onRun} documents={documents} onApply={onApply} onKeep={onSavePlan} provider={provider} model={selectedModel} disabled={!selectedModel || checkState !== "ready" || pending} onSource={onSource} onDecisionMode={setDecisionMode} />}
           {!!project.sources?.length && <BriefReview sources={project.sources} onSource={onSource} disabled={pending} onRequest={requestPlan} />}
           {messages.length === 0 && !pending && (
             <div className="ap-empty">
@@ -454,12 +477,14 @@ export default function AssistantPane({ project, messages, draft, onDraft, onMes
           ref={textareaRef}
           value={draft}
           rows={3}
-          maxLength={3000}
-          placeholder="Ask about this project"
+          maxLength={decisionMode === "none" ? 3000 : DECISION_LIMIT}
+          placeholder={decisionMode === "none" ? "Ask about this project" : "Answer the planner's question"}
           aria-label="Message local AI"
+          disabled={decisionMode === "sending"}
           onChange={(event) => onDraft(event.target.value)}
           onKeyDown={onComposerKeyDown}
         />
+        {decisionMode !== "none" && <p>{draft.trim().length} of {DECISION_LIMIT} characters</p>}
         <div className="ap-composer-row">
           <div className="agent-toolbar">
             <button type="button" className="icon-btn" aria-label="Model settings" title="Pantheon settings" onClick={() => setSettings(true)}><Settings size={16} /></button>

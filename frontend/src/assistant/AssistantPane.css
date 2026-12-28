@@ -426,6 +426,20 @@
 .cli-setup code { overflow-wrap: anywhere; }
 .cli-setup button { justify-self: start; }
 
+.guided-run { border: 1px solid var(--note-border); border-radius: 10px; padding: 12px; margin-block: 8px; }
+.guided-run h2 { font-size: 14px; }
+.guided-run > p { color: var(--text-muted); font-size: 12px; margin-block: 5px; }
+.guided-run > label { display: block; font-size: 12px; margin-block: 5px; }
+.guided-run select { max-width: 100%; }
+.guided-run ol { list-style: none; padding: 0; margin: 8px 0; }
+.guided-run li { border-top: 1px solid var(--note-border); padding-block: 7px; }
+.guided-run summary { cursor: pointer; }
+.guided-run summary span { float: right; color: var(--text-muted); font-size: 12px; }
+.guided-run details p { white-space: pre-wrap; overflow-wrap: anywhere; margin: 8px 0; }
+.guided-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.guided-decision { display: grid; gap: 6px; padding: 10px; margin-bottom: 8px; background: var(--purple-tint); border-radius: 8px; }
+.guided-decision textarea { display: block; width: 100%; box-sizing: border-box; }
+
 dialog:has(#model-settings) { width: min(780px,94vw); max-width:94vw; height:min(650px,86vh); }
 dialog:has(#model-settings) .cli-setup { max-width:620px; margin:0 auto; padding:24px; }
 

@@ -29,7 +29,21 @@ export interface AssistantMessage {
   content: string;
 }
 
+export interface SavedRun {
+  autonomous?: boolean;
+  target?: { id: number; body: string };
+  proposals?: string[];
+  provider: "magnitude" | "ollama" | "openai" | "anthropic";
+  model: string;
+  status: "paused" | "decision" | "cancelled";
+  outputs: string[];
+  decision: string;
+  question: string;
+  revision: string;
+}
+
 export interface AssistantState {
+  run?: SavedRun;
   messages: AssistantMessage[];
   draft: string;
 }

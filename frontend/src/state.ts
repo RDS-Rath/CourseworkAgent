@@ -1,6 +1,6 @@
 import { planSources } from "./sources/intake";
 import type { SourceFile } from "./sources/intake";
-import type { Appearance, AssistantMessage, Chat, GroupKey, Project, ProjectDraft, TrashItem, View, WorkDoc } from "./types";
+import type { Appearance, AssistantMessage, Chat, GroupKey, Project, ProjectDraft, SavedRun, TrashItem, View, WorkDoc } from "./types";
 
 export interface AppState {
   projects: Project[];
@@ -39,7 +39,9 @@ export type Action =
   | { type: "toggleGroup"; projectId: number; group: GroupKey }
   | { type: "openAssistant"; projectId: number }
   | { type: "setAssistantDraft"; projectId: number; draft: string }
+  | { type: "saveGuidedRun"; projectId: number; run: SavedRun }
   | { type: "setAssistantMessages"; projectId: number; messages: AssistantMessage[] }
+  | { type: "applyProposal"; projectId: number; docId: number; expectedBody: string; body: string }
   | { type: "newChat"; projectId: number }
   | { type: "selectChat"; projectId: number; chatId: number }
   | { type: "setDraft"; projectId: number; chatId: number; draft: string }
@@ -280,6 +282,13 @@ export function reducer(state: AppState, action: Action): AppState {
         ...p,
         assistant: { ...p.assistant, draft: action.draft },
       }));
+    case "saveGuidedRun":
+      return mapProject(state, action.projectId, (p) => ({ ...p, assistant: { ...p.assistant, run: action.run } }));
+    case "applyProposal":
+      // Applies only while the document still matches what the agents were given.
+      return mapProject(state, action.projectId, (p) =>
+        mapDoc(p, action.docId, (d) => (d.body === action.expectedBody ? { ...d, body: action.body } : d)),
+      );
     case "setAssistantMessages":
       return mapProject(state, action.projectId, (p) => ({
         ...p,

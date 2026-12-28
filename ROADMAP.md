@@ -6,6 +6,10 @@ I can now close the app and pick up where I left off. I can also import a brief 
 
 The Windows intake check is complete for the [library booking assignment](examples/milestone-3). Drop all eight files into New project. Check the deadline, read the OCR label on page 2 of the mixed PDF and click the accessibility requirement in the Word rubric. The expected passages are listed with the samples.
 
+## Coursework milestone 6
+
+Verified guided and autonomous coordination with local Magnitude on Windows. A pending planner question or finished stage survives restart. A student's answer goes through the normal chat composer. Each proposal is tied to the original Work text so accepting one preserves competing edits as separate proposals. [Checks and limitations](HANDOFF.md#milestone-6-agent-coordination)
+
 ## D1 · Launch a local desktop workspace
 
 Deliver these changes separately so each can be reviewed and reverted.

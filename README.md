@@ -20,9 +20,7 @@ The approved document is a plan for completing the assignment. Drawing the floor
 
 Drop a scanned brief, a Word rubric and supporting spreadsheets into one project. Pantheon reads scanned pages locally on Windows and shows the page or Word section beside a finding. [Try the library assignment](examples/milestone-3) · [See a Word citation](docs/images/library-word-citation.png)
 
-The agent picker starts with Magnitude. Short briefs fit directly in chat context. For longer coursework the app combines matching passages with requirement locations cached on the device. Citations open the original source.
-
-Choose Codex CLI or Claude Code to connect a project to an external agent. On Windows the app checks for the Store installation of Codex when it is missing from PATH. Preview 2 remains the packaged download.
+Start an agent run with Magnitude. The planner reads your brief, two specialists develop proposals and the reviewer checks them. Answer a question in chat or choose autonomous mode. Pause after a step and pick up after restarting. [See the studio run](docs/images/studio-run-decision.png)
 
 The source build can also remember an OpenAI or Claude API key and a project's tunnel key on your Windows account, if you ask it to. This is implemented but not yet verified. [Setup and limits](DESKTOP.md#saved-keys)
 
