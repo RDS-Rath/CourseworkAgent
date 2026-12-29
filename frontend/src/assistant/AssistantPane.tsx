@@ -7,6 +7,8 @@ import WebProject from "./WebProject";
 import Modal from "../components/Modal";
 import BriefReview from "./BriefReview";
 import DatasetCheck from "./DatasetCheck";
+import DeliverablePanel from "./DeliverablePanel";
+import type { Deliverable } from "../deliverable";
 import GuidedRun, { DECISION_LIMIT } from "./GuidedRun";
 import type { DecisionMode, GuidedRunHandle } from "./GuidedRun";
 import type { SavedRun, WorkDoc } from "../types";
@@ -28,6 +30,8 @@ interface AssistantPaneProps {
     createdAt: Date;
   };
   documents: WorkDoc[];
+  activeDocId: number | null;
+  onAccept: (proposal: Deliverable) => void;
   onApply: (id: number, expectedBody: string, body: string) => void;
   run?: SavedRun;
   onRun: (run: SavedRun) => void;
@@ -103,7 +107,7 @@ function WorkingIndicator({ label }: { label: string }) {
   );
 }
 
-export default function AssistantPane({ project, run, onRun, documents, onApply, messages, draft, onDraft, onMessages, onSource, onSavePlan, approvedPlans }: AssistantPaneProps) {
+export default function AssistantPane({ project, run, onRun, documents, activeDocId, onAccept, onApply, messages, draft, onDraft, onMessages, onSource, onSavePlan, approvedPlans }: AssistantPaneProps) {
   const desktop = isDesktop();
   const [settings, setSettings] = useState(false);
   const [webError, setWebError] = useState("");
@@ -419,6 +423,7 @@ export default function AssistantPane({ project, run, onRun, documents, onApply,
               ))}
             </ol>
           )}
+          {desktop && <DeliverablePanel key={project.id} project={project} documents={documents} activeDocId={activeDocId} provider={provider} model={selectedModel} disabled={!selectedModel || checkState !== "ready" || pending} onAccept={onAccept} />}
           {pending && (
             <div className="ap-thinking">
               <WorkingIndicator label="Preparing reply" />

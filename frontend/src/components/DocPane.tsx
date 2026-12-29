@@ -1,6 +1,9 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Dispatch, KeyboardEvent } from "react";
-import { FileText, Maximize2, Minimize2, X } from "lucide-react";
+import { Download, FileText, Maximize2, Minimize2, X } from "lucide-react";
+import { downloadWorkFile } from "../download";
+import DiffView from "./DiffView";
+import "../assistant/AssistantPane.css";
 import { UNTITLED_DOC, wordCount } from "../state";
 import type { Action } from "../state";
 import type { WorkDoc } from "../types";
@@ -18,6 +21,12 @@ export default function DocPane({ projectId, doc, focused, dispatch, saveLabel }
   const bodyRef = useRef<HTMLTextAreaElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const docId = doc.id;
+  const [notice, setNotice] = useState("");
+  const versions = doc.versions ?? [];
+  useEffect(() => setNotice(""), [docId, doc.title, doc.body]);
+  const download = async () => {
+    setNotice(await downloadWorkFile(doc.title, doc.body));
+  };
   const words = wordCount(doc.body);
   const fresh = doc.title === UNTITLED_DOC && doc.body === "";
   const freshRef = useRef(fresh);
@@ -65,6 +74,16 @@ export default function DocPane({ projectId, doc, focused, dispatch, saveLabel }
         <button
           type="button"
           className="icon-btn"
+          aria-label="Download file"
+          title="Download file"
+          data-testid="work-download"
+          onClick={download}
+        >
+          <Download size={15} strokeWidth={1.9} aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          className="icon-btn"
           aria-pressed={focused}
           aria-label={focusLabel}
           title={focusLabel}
@@ -86,6 +105,27 @@ export default function DocPane({ projectId, doc, focused, dispatch, saveLabel }
           <X size={16} strokeWidth={1.9} aria-hidden="true" />
         </button>
       </header>
+
+      {notice && <p className="doc-history" role="status" data-testid="work-download-status">{notice}</p>}
+      <details className="doc-history" key={docId} data-testid="work-history">
+        <summary data-testid="work-history-toggle">Version history ({versions.length})</summary>
+        <button type="button" className="btn btn-secondary btn-small" data-testid="work-save-version"
+          disabled={versions[versions.length - 1] === doc.body}
+          onClick={() => dispatch({ type: "saveWorkVersion", projectId, docId })}>Save current version</button>
+        <p>Restoring keeps the current text as a new version, so you can undo it. Up to 10 versions are kept.</p>
+        {versions.map((body, version) => (
+          <details key={version} data-testid={`work-version-${version + 1}`}>
+            <summary>Version {version + 1}{version === versions.length - 1 ? " (latest saved)" : ""}</summary>
+            <p>Changes from this version to the current text</p>
+            <DiffView testId={`work-version-diff-${version + 1}`} before={body} after={doc.body} />
+            <button type="button" className="btn btn-secondary btn-small" data-testid={`work-restore-${version + 1}`}
+              disabled={body === doc.body}
+              onClick={() => dispatch({ type: "restoreWorkVersion", projectId, docId, version, expectedRevision: doc.revision ?? 0 })}>
+              Restore version {version + 1}
+            </button>
+          </details>
+        )).reverse()}
+      </details>
 
       <div className="doc-scroll" ref={scrollRef}>
         <article className="paper">

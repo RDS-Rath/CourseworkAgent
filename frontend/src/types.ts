@@ -14,6 +14,10 @@ export interface WorkDoc {
   id: number;
   title: string;
   body: string;
+  /** Earlier text, oldest first. */
+  versions?: string[];
+  /** Counts changes to the title or text. */
+  revision?: number;
 }
 
 export interface Source {

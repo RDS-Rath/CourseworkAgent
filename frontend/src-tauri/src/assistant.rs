@@ -13,6 +13,7 @@ const MAX_SYSTEM_CHARS: usize = 16000;
 const MAX_TOTAL_CHARS: usize = 48000;
 const MAX_TAGS_BYTES: usize = 1024 * 1024;
 const MAX_CHAT_BYTES: usize = 2 * 1024 * 1024;
+const ERR_INCOMPLETE: &str = "The model reached its reply limit. Ask for a shorter file or choose a different model. (code: incomplete-file)";
 const MAX_REPLY_CHARS: usize = 32000;
 
 const ERR_UNREACHABLE: &str = "Ollama is not running on this computer. (code: ollama-unreachable)";
@@ -72,6 +73,7 @@ pub struct ChatMessage {
 
 #[derive(Deserialize)]
 struct ChatResponse {
+    done_reason: Option<String>,
     #[serde(default)]
     message: ChatResponseMessage,
 }
@@ -90,6 +92,7 @@ struct MagnitudeChatResponse {
 
 #[derive(Default, Deserialize)]
 struct MagnitudeChatChoice {
+    finish_reason: Option<String>,
     #[serde(default)]
     message: MagnitudeChatMessage,
 }
@@ -296,8 +299,11 @@ fn truncate_chars(text: &str, max: usize) -> String {
     text.chars().take(max).collect()
 }
 
-fn magnitude_reply(body: &[u8]) -> Result<String, &'static str> {
+fn magnitude_reply(body: &[u8], require_complete: bool) -> Result<String, &'static str> {
     let parsed: MagnitudeChatResponse = serde_json::from_slice(body).map_err(|_| ERR_UNEXPECTED)?;
+    if require_complete && parsed.choices.first().and_then(|c| c.finish_reason.as_deref()) == Some("length") {
+        return Err(ERR_INCOMPLETE);
+    }
     let reply = parsed
         .choices
         .first()
@@ -316,6 +322,7 @@ pub async fn local_chat(
     model: String,
     system: String,
     messages: Vec<ChatMessage>,
+    require_complete: Option<bool>,
 ) -> Result<String, String> {
     validate_chat(&model, &system, &messages).map_err(str::to_string)?;
     if provider == Provider::Magnitude && !is_local_magnitude(&model) {
@@ -371,15 +378,19 @@ pub async fn local_chat(
         .await
         .map_err(str::to_string)?;
     let reply = match provider {
-        Provider::Magnitude => magnitude_reply(&body).map_err(str::to_string)?,
+        Provider::Magnitude => magnitude_reply(&body, require_complete.unwrap_or(false)).map_err(str::to_string)?,
         Provider::Ollama => {
             let parsed: ChatResponse = serde_json::from_slice(&body).map_err(|_| ERR_UNEXPECTED.to_string())?;
+            if require_complete == Some(true) && parsed.done_reason.as_deref() == Some("length") {
+                return Err(ERR_INCOMPLETE.into());
+            }
             parsed.message.content.trim().to_string()
         }
     };
     if reply.is_empty() {
         return Err(ERR_EMPTY_REPLY.to_string());
     }
+    if require_complete == Some(true) && reply.chars().count() > MAX_REPLY_CHARS { return Err(ERR_INCOMPLETE.into()); }
     Ok(truncate_chars(&reply, MAX_REPLY_CHARS))
 }
 
@@ -476,7 +487,12 @@ mod tests {
     }
 
     #[test]
+    fn refuses_a_length_limited_file() {
+        assert_eq!(magnitude_reply(br#"{"choices":[{"finish_reason":"length","message":{"content":"unfinished"}}]}"#, true), Err(ERR_INCOMPLETE));
+    }
+
+    #[test]
     fn magnitude_reply_is_trimmed() {
-        assert_eq!(magnitude_reply(br#"{"choices":[{"message":{"content":" hi "}}]}"#).unwrap(), "hi");
+        assert_eq!(magnitude_reply(br#"{"choices":[{"message":{"content":" hi "}}]}"#, false).unwrap(), "hi");
     }
 }

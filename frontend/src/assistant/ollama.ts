@@ -49,9 +49,10 @@ export async function localChat(
   model: string,
   system: string,
   messages: ChatMessage[],
+  requireComplete = false,
 ): Promise<string> {
   try {
-    return await invoke<string>(provider === "openai" || provider === "anthropic" ? "hosted_chat" : "local_chat", { provider, model, system, messages });
+    return await invoke<string>(provider === "openai" || provider === "anthropic" ? "hosted_chat" : "local_chat", { provider, model, system, messages, requireComplete });
   } catch (err) {
     throw new Error(safeMessage(err));
   }

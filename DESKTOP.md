@@ -94,3 +94,11 @@ For a developer build, place the official Windows tunnel-client.exe and node.exe
 ### Run a local table audit
 
 Import a CSV or TSV, open AI Chat, then expand **Local tools · Table audit**. Pantheon looks up Windows PowerShell and shows its version. Choose a dataset and select **Run table audit…** to inspect the executable and input before approval. The fixed script reads the imported text through standard input and returns a report. Results show record and line numbers for malformed data. Inputs are limited to 1 MiB and each audit can run for up to 45 seconds. Results are visible in the open panel for the session.
+
+### Create a deliverable in Work
+
+Open **AI Chat**, connect a model and expand **Generate deliverable**. Name the file and describe what the brief requires. Review the proposed contents and select **Accept into Work**. To revise it, generate another preview using the same filename. Pantheon shows the changes and checks whether the original has been edited since generation.
+
+**Version history** in the Work editor lets you save the current text or restore an earlier version. Restoring also keeps the text you replaced. **Download file** exports the accepted file under the workspace on D: and shows the full path. Every export gets its own folder so the exact filename can be reused.
+
+Word reports support headings and paragraphs. For PowerPoint, each top-level Markdown heading starts a slide. Code and notebook files can be inspected in Work. Generating one does not execute it. Drafts waiting for approval are session-only; accepted files and their version histories are saved.

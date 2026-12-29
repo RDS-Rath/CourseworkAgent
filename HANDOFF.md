@@ -1,8 +1,14 @@
 # Desktop handoff
 
+## Milestone 8 deliverables
+
+Branch `feature/work-deliverable-revisions` follows milestone 7 at `076509e`. In the packaged Windows app I used the installed Qwen 2B model through Magnitude and the synthetic studio handover. Word opened the exported DOCX and PowerPoint opened the two-slide PPTX. I checked both room areas in the exported Python and notebook. I reviewed a proposed report revision, accepted it, restarted the app, restored the original text and checked that the revised text remained available in history.
+
+The frontend release build, 28 JavaScript tests and 61 native tests passed. Coverage includes changed or renamed targets, unchanged proposals, restoring versions, invalid notebooks and export containment. Each export has its own directory under the D: workspace. Up to 10 versions are retained; the history size limit may retain fewer. Existing files over 5,000 characters cannot be revised in a single model request. The model can miss requirements. The student reviews the content before accepting it. Rubric grading is tracked under milestone 9.
+
 ## Milestone 7 software verification
 
-Branch `feature/verified-software-run` builds on `2958fe6`. In a packaged Windows build, I imported two studio room schedules, opened Local tools and cancelled the approval once for each. Neither ran until approved. Windows PowerShell 5.1.26100.10248 returned four data rows and three columns for the valid file. The invalid file returned two rows, three columns and one problem at record 3, line 3. Both reports took 0.4 seconds. [Successful result](docs/images/table-audit-passed.png) · [Failed result](docs/images/table-audit-failed.png)
+Branch `feature/verified-software-run` builds on `2958fe6`. In a packaged Windows build, I imported two studio room schedules, opened Local tools and cancelled the approval once for each. Neither ran until approved. Windows PowerShell 5.1.26100.10248 returned four data rows and three columns for the valid file. The invalid file returned two rows, three columns and one problem at record 3, line 3. Both reports took 0.4 seconds. [Successful result](docs/images/table-audit-passed.png) Â· [Failed result](docs/images/table-audit-failed.png)
 
 The frontend production build, 47 Rust tests and offline release build passed. Native tests include timeouts, non-zero process exits, capped output, quoted and multiline data. The first supported tool runs locally on Windows. Results are session-only.
 

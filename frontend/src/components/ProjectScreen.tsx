@@ -179,6 +179,8 @@ export default function ProjectScreen({
               key={project.id}
               project={assistantProject}
               documents={project.docs}
+              activeDocId={project.activeDocId}
+              onAccept={(proposal) => dispatch({ type: "acceptDeliverable", projectId, proposal })}
               onApply={(docId, expectedBody, body) => dispatch({ type: "applyProposal", projectId, docId, expectedBody, body })}
               run={project.assistant.run}
               onRun={(run) => dispatch({ type: "saveGuidedRun", projectId, run })}

@@ -1,3 +1,5 @@
+import { deliverableConflict, reviseDoc, saveVersion } from "./deliverable";
+import type { Deliverable } from "./deliverable";
 import { planSources } from "./sources/intake";
 import type { SourceFile } from "./sources/intake";
 import type { Appearance, AssistantMessage, Chat, GroupKey, Project, ProjectDraft, SavedRun, TrashItem, View, WorkDoc } from "./types";
@@ -42,6 +44,9 @@ export type Action =
   | { type: "saveGuidedRun"; projectId: number; run: SavedRun }
   | { type: "setAssistantMessages"; projectId: number; messages: AssistantMessage[] }
   | { type: "applyProposal"; projectId: number; docId: number; expectedBody: string; body: string }
+  | { type: "acceptDeliverable"; projectId: number; proposal: Deliverable }
+  | { type: "saveWorkVersion"; projectId: number; docId: number }
+  | { type: "restoreWorkVersion"; projectId: number; docId: number; version: number; expectedRevision: number }
   | { type: "newChat"; projectId: number }
   | { type: "selectChat"; projectId: number; chatId: number }
   | { type: "setDraft"; projectId: number; chatId: number; draft: string }
@@ -287,7 +292,34 @@ export function reducer(state: AppState, action: Action): AppState {
     case "applyProposal":
       // Applies only while the document still matches what the agents were given.
       return mapProject(state, action.projectId, (p) =>
-        mapDoc(p, action.docId, (d) => (d.body === action.expectedBody ? { ...d, body: action.body } : d)),
+        mapDoc(p, action.docId, (d) => (d.body === action.expectedBody ? reviseDoc(d, action.body) : d)),
+      );
+    case "acceptDeliverable": {
+      const project = state.projects.find((p) => p.id === action.projectId);
+      const { proposal } = action;
+      if (!project || deliverableConflict(project.docs, proposal)) return state;
+      const docId = proposal.base?.docId ?? state.nextId;
+      return {
+        ...mapProject(state, project.id, (p) => ({
+          ...(proposal.base
+            ? mapDoc(p, docId, (d) => reviseDoc(d, proposal.body))
+            : { ...p, docs: [...p.docs, { id: docId, title: proposal.filename, body: proposal.body }] }),
+          activeDocId: docId,
+          activeSourceId: null,
+          groups: { ...p.groups, work: true },
+        })),
+        nextId: proposal.base ? state.nextId : docId + 1,
+      };
+    }
+    case "saveWorkVersion":
+      return mapProject(state, action.projectId, (p) => mapDoc(p, action.docId, saveVersion));
+    case "restoreWorkVersion":
+      return mapProject(state, action.projectId, (p) =>
+        mapDoc(p, action.docId, (d) => {
+          const previous = d.versions?.[action.version];
+          // The list shown must still describe this document.
+          return previous === undefined || (d.revision ?? 0) !== action.expectedRevision ? d : reviseDoc(d, previous);
+        }),
       );
     case "setAssistantMessages":
       return mapProject(state, action.projectId, (p) => ({
@@ -399,11 +431,13 @@ export function reducer(state: AppState, action: Action): AppState {
     }
     case "renameDoc":
       return mapProject(state, action.projectId, (p) =>
-        mapDoc(p, action.docId, (d) => ({ ...d, title: action.title })),
+        mapDoc(p, action.docId, (d) =>
+          d.title === action.title ? d : { ...d, title: action.title, revision: (d.revision ?? 0) + 1 }),
       );
     case "setDocBody":
       return mapProject(state, action.projectId, (p) =>
-        mapDoc(p, action.docId, (d) => ({ ...d, body: action.body })),
+        mapDoc(p, action.docId, (d) =>
+          d.body === action.body ? d : { ...d, body: action.body, revision: (d.revision ?? 0) + 1 }),
       );
   }
 }

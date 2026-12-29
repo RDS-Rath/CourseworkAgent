@@ -1,4 +1,5 @@
 import type { AppState } from "./state";
+import { MAX_VERSIONS } from "./deliverable";
 import { isSupportedSourceName } from "./sources/intake";
 import type { Appearance, AssistantState, Chat, Note, Project, RightPane, SavedRun, Source, TrashItem, View, WorkDoc } from "./types";
 
@@ -101,11 +102,14 @@ function chat(raw: unknown, mode: Mode, nextId: number, ids: Set<number>): Chat 
 
 function workDoc(raw: unknown, mode: Mode, nextId: number, ids: Set<number>): WorkDoc {
   const value = obj(raw, mode);
-  return {
+  const result: WorkDoc = {
     id: takeId(value.id, mode, nextId, ids),
     title: str(value.title, mode),
     body: str(value.body, mode),
   };
+  if (value.versions !== undefined) result.versions = mapArray(value.versions, mode, item => str(item, mode)).slice(-MAX_VERSIONS);
+  if (value.revision !== undefined) result.revision = safeInteger(value.revision, mode, 0);
+  return result;
 }
 
 function source(raw: unknown, mode: Mode, nextId: number, ids: Set<number>): Source {
