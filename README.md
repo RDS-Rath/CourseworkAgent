@@ -24,6 +24,8 @@ Start an agent run with Magnitude. The planner reads your brief, two specialists
 
 The source build can also remember an OpenAI or Claude API key and a project's tunnel key on your Windows account, if you ask it to. This is implemented but not yet verified. [Setup and limits](DESKTOP.md#saved-keys)
 
+Run a local quality check on an imported spreadsheet saved as CSV or TSV. Pantheon shows the runtime and asks for approval, then flags malformed records by line. [Try the studio audit](examples/table-audit)
+
 ## Interview walkthrough
 
 Open the studio example from the two included sample files. Select the spatial-layout criterion to highlight its source, ask Magnitude for a plan, then approve the plan into Work. Use the screenshots above to show the same path offline. The public Preview 2 installer still uses the original CourseworkAgent name.

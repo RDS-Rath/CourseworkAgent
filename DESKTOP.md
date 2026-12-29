@@ -90,3 +90,7 @@ Saved keys are encrypted with Windows DPAPI for your Windows account and stored 
 Once the status reads **Tunnel ready**, open ChatGPT Plugins and add a custom MCP server using the same tunnel and the main channel. Try searching a distinctive phrase in the brief and ask ChatGPT to read the passage and return its citation. Paste that citation into **Open cited source** in Pantheon.
 
 For a developer build, place the official Windows tunnel-client.exe and node.exe in a tunnel-tools folder beside Pantheon.exe. The local studio preview includes both. See the [OpenAI setup guide](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels) for workspace access and key permissions.
+
+### Run a local table audit
+
+Import a CSV or TSV, open AI Chat, then expand **Local tools · Table audit**. Pantheon looks up Windows PowerShell and shows its version. Choose a dataset and select **Run table audit…** to inspect the executable and input before approval. The fixed script reads the imported text through standard input and returns a report. Results show record and line numbers for malformed data. Inputs are limited to 1 MiB and each audit can run for up to 45 seconds. Results are visible in the open panel for the session.

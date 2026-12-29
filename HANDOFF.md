@@ -1,5 +1,11 @@
 # Desktop handoff
 
+## Milestone 7 software verification
+
+Branch `feature/verified-software-run` builds on `2958fe6`. In a packaged Windows build, I imported two studio room schedules, opened Local tools and cancelled the approval once for each. Neither ran until approved. Windows PowerShell 5.1.26100.10248 returned four data rows and three columns for the valid file. The invalid file returned two rows, three columns and one problem at record 3, line 3. Both reports took 0.4 seconds. [Successful result](docs/images/table-audit-passed.png) · [Failed result](docs/images/table-audit-failed.png)
+
+The frontend production build, 47 Rust tests and offline release build passed. Native tests include timeouts, non-zero process exits, capped output, quoted and multiline data. The first supported tool runs locally on Windows. Results are session-only.
+
 ## Milestone 6 agent coordination
 
 Branch `feature/integrate-agent-coordination` follows the document intake change at `67da063`. Claude Code ported the earlier coordination branch to the current desktop chat, settings and source reader. The Windows test used the local Qwen3.5 2B model through Magnitude and synthetic studio briefs.

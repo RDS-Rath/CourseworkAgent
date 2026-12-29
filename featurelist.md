@@ -37,7 +37,7 @@ The checks below track the complete student workflow. Individual desktop feature
 | 4 | Improve retrieval and source history | Verified. Search full imported text and show skipped sources per reply. Reimporting a changed filename creates a numbered copy. A saved citation still opened its original passage after a same-name reimport in the Windows test. |
 | 5 | Bring your own agent and MCP tools | Pending. Connect a user’s Codex or Claude Code CLI to project-scoped search_sources and read_passage tools and follow its citation in the IDE. |
 | 6 | Coordinate agents | Verified in the packaged Windows app with local Magnitude. The planner asks in chat, two specialists draft concurrently and the reviewer checks their work. Restart restored a pending question and a paused stage. Applying one proposal blocked the other from overwriting it. [Run walkthrough](HANDOFF.md#milestone-6-agent-coordination) |
-| 7 | Run software and verify results | Pending. Discover installed capabilities, execute one approved workflow, inspect the output and surface a failed run with its logs. |
+| 7 | Run software and verify results | Verified in the Windows app. Discovered PowerShell, approved a real CSV audit, inspected counts and checked a malformed row against the error record and line. [Try both inputs](examples/table-audit) |
 | 8 | Create and revise deliverables | Partial. Work supports editable text documents and saving a plan. Generate the files the brief requires, review changes and restore an earlier version. |
 | 9 | Review against the rubric and export | Pending. Have an independent reviewer check actual files per criterion, explain gaps and any formative grade, invalidate stale reviews and export a verified package. |
 

@@ -10,6 +10,10 @@ The Windows intake check is complete for the [library booking assignment](exampl
 
 Verified guided and autonomous coordination with local Magnitude on Windows. A pending planner question or finished stage survives restart. A student's answer goes through the normal chat composer. Each proposal is tied to the original Work text so accepting one preserves competing edits as separate proposals. [Checks and limitations](HANDOFF.md#milestone-6-agent-coordination)
 
+## Coursework milestone 7
+
+Verified the first approved external tool workflow with Windows PowerShell. [Success and failure evidence](HANDOFF.md#milestone-7-software-verification)
+
 ## D1 · Launch a local desktop workspace
 
 Deliver these changes separately so each can be reviewed and reverted.
