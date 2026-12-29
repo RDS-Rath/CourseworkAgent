@@ -60,7 +60,7 @@ test("a report keeps headings, lists, bold and Unicode text", () => {
   ].join("\r\n")));
   assertPackage(files);
   const document = files["word/document.xml"];
-  assert.match(document, /w:val="Heading1".*Roof garden rationale.*w:val="Heading2".*Access/);
+  assert.match(document, /w:val="Title".*Roof garden rationale.*w:val="Heading2".*Access/);
   assert.ok(document.includes("Café seating — 屋上庭園 🌿 for &lt;everyone&gt; &amp; &quot;visitors&quot;."));
   assert.ok(document.includes("<w:br/>"));
   assert.ok(document.includes('<w:numId w:val="1"/>'));
@@ -102,6 +102,58 @@ test("a deck has one linked slide per top-level heading", () => {
   assert.ok(second.includes('startAt="3"'));
   assert.ok(second.includes("# not a slide"));
   assert.ok(!files["ppt/slides/slide3.xml"].includes('name="Content"'));
+});
+
+test("a report has a type hierarchy, numbered pages and current Word compatibility", () => {
+  const files = open(officeBytes("report.docx", "# Report\n## Section\n### Detail\nBody text."));
+  assertPackage(files);
+  const styles = files["word/styles.xml"];
+  const size = id => Number(new RegExp(`w:styleId="${id}">.*?<w:sz w:val="(\\d+)"`).exec(styles)[1]);
+  assert.ok(size("Title") > size("Heading1"));
+  assert.ok(size("Heading1") > size("Heading2"));
+  assert.ok(size("Heading2") > size("Heading3"));
+  assert.match(styles, /<w:spacing w:after="160" w:line="276"/);
+  assert.match(files["word/document.xml"], /<w:footerReference w:type="default" r:id="rId4"\/>/);
+  assert.match(files["word/_rels/document.xml.rels"], /Id="rId4" Type="[^"]+\/footer" Target="footer1\.xml"/);
+  assert.match(files["word/footer1.xml"], /w:instr=" PAGE "/);
+  assert.match(files["word/settings.xml"], /w:name="compatibilityMode"[^>]*w:val="15"/);
+});
+
+test("several top-level headings stay peer sections", () => {
+  const document = open(officeBytes("report.docx", "# First\nText\n# Second"))["word/document.xml"];
+  assert.ok(!document.includes('w:val="Title"'));
+  assert.equal(document.match(/w:val="Heading1"/g).length, 2);
+});
+
+test("a short opening slide is a cover and later slides are numbered", () => {
+  const files = open(officeBytes("deck.pptx", "# Project\nA short subtitle\n# Findings\n- One"));
+  assertPackage(files);
+  assert.ok(files["ppt/slides/_rels/slide1.xml.rels"].includes("slideLayout2.xml"));
+  assert.ok(files["ppt/slides/slide1.xml"].includes('type="ctrTitle"'));
+  assert.ok(!files["ppt/slides/slide1.xml"].includes('type="slidenum"'));
+  assert.ok(files["ppt/slides/_rels/slide2.xml.rels"].includes("slideLayout1.xml"));
+  assert.match(files["ppt/slides/slide2.xml"], /type="slidenum"><a:rPr\/><a:t>2</);
+  for (const layout of [1, 2]) {
+    assert.match(files[`ppt/slideLayouts/slideLayout${layout}.xml`], /name="Title panel".*name="Accent"/);
+  }
+});
+
+test("an opening slide with a list uses the content layout and keeps every line", () => {
+  const lines = ["First point", "Second point", "Third point"];
+  const files = open(officeBytes("deck.pptx", "# Agenda\n" + lines.map(line => "- " + line).join("\n")));
+  const slide = files["ppt/slides/slide1.xml"];
+  assert.ok(files["ppt/slides/_rels/slide1.xml.rels"].includes("slideLayout1.xml"));
+  for (const line of lines) assert.ok(slide.includes(`>${line}<`));
+});
+
+test("shapes stay on the slide", () => {
+  const files = open(officeBytes("deck.pptx", "# Cover\n# Content\nText"));
+  for (const [path, xml] of Object.entries(files)) {
+    for (const match of xml.matchAll(/<a:off x="(\d+)" y="(\d+)"\/><a:ext cx="(\d+)" cy="(\d+)"/g)) {
+      const [x, y, width, height] = match.slice(1).map(Number);
+      assert.ok(x + width <= 12_192_000 && y + height <= 6_858_000, `${path} has a shape off the slide`);
+    }
+  }
 });
 
 test("characters XML cannot hold are removed", () => {

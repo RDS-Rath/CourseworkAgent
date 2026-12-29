@@ -137,13 +137,106 @@ export function extractFile(filename: string, reply: string): { body: string; wa
   return { body, warnings };
 }
 
+const SUBSTANCE = "\nCover every point the requirements ask for with content a reader can use, not headings or bare labels. " +
+  "Where an explanation is requested, say why. Where evidence is requested, state what the project sources show, and say so when they do not cover it. " +
+  "Where a check or practical action is requested, say what to do and what result to look for. " +
+  "Keep every stated limit on slides, pages, sentences, bullets or words, and do not pad to reach a length. " +
+  "A limit of one slide means one # heading with all the requested content under it.";
+
+interface Section { title: string; level: number; lines: string[] }
+
+function sectionsOf(body: string, deck: boolean): Section[] {
+  const sections: Section[] = [{ title: "", level: 0, lines: [] }];
+  let fenced = false;
+  for (const line of body.split("\n")) {
+    if (/^ {0,3}(`{3,}|~{3,})/.test(line)) { fenced = !fenced; continue; }
+    const heading = fenced ? null : /^ {0,3}(#{1,6})(?:[ \t]+(.*))?$/.exec(line);
+    // A heading inside a slide organises it but is not content.
+    if (heading && (!deck || heading[1].length === 1)) {
+      sections.push({ title: (heading[2] ?? "").replace(/\*\*/g, "").trim(), level: heading[1].length, lines: [] });
+    } else if (!heading) {
+      const text = line.replace(/^\s*(?:[-*+]|\d{1,3}[.)])(?:\s+|$)/, "").replace(/\*\*/g, "").trim();
+      if (text && !/^[-*_|:\s]+$/.test(text)) sections[sections.length - 1].lines.push(text);
+    }
+  }
+  return sections;
+}
+
+/** A few words with no value, figure or sentence ending, such as "Accessibility" or "Next steps:". */
+function isBareLabel(line: string): boolean {
+  return line.length <= 40 && line.split(/\s+/).length <= 3 && !/\d|\||:\s*\S|[.!?。！？]$/.test(line);
+}
+
+function sectionProblems(body: string, deck: boolean, requirements: string): string[] {
+  const sections = sectionsOf(body, deck);
+  const namesWanted = /\b(titles?|headings?|names?|labels?|keywords?|terms?)[ -]only\b|\bonly (the )?(titles?|headings?|names?|labels?|keywords?|terms?)\b|\b(list of (names|titles|keywords|terms)|agenda|table of contents)\b/i.test(requirements);
+  if (namesWanted) return [];
+  const problems: string[] = [];
+  sections.forEach((section, index) => {
+    const name = deck ? `Slide "${section.title}"` : `Section "${section.title}"`;
+    if (!section.lines.length) {
+      if (!section.level) return;
+      const next = sections[index + 1];
+      // A parent heading, a cover slide and a closing slide need no text of their own.
+      if (!deck && next && next.level > section.level) return;
+      if (deck && sections.length > 2 && (index === 1 || /^(questions|thank you|q\s*&\s*a)\b/i.test(section.title))) return;
+      problems.push(`${name} has a heading and nothing under it.`);
+    } else if (section.lines.every(isBareLabel)) {
+      problems.push(`${section.level ? name : "The opening text"} has only bare labels.`);
+    }
+  });
+  if (!sections.some(section => section.lines.some(line => !isBareLabel(line)))) {
+    problems.push("The draft has no content beyond headings and labels.");
+  }
+  return problems;
+}
+
+const COUNTS = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+
+function slideLimit(requirements: string): number | null {
+  const match = /(?<!at least |minimum of |minimum )\b(a single|single|one|two|three|four|five|six|seven|eight|nine|ten|\d{1,2})[ -]slides?\b(?! (per|for each|each))/i.exec(requirements);
+  if (!match) return null;
+  const word = match[1].toLowerCase();
+  if (word.endsWith("single")) return 1;
+  return COUNTS.indexOf(word) + 1 || Number(word);
+}
+
+/**
+ * Signs that a Word or PowerPoint draft is too thin for its request. This reads wording, not meaning,
+ * so it can miss problems and an empty result does not show that the content is correct.
+ */
+export function officeProblems(filename: string, body: string, requirements: string, baseBody = ""): string[] {
+  const extension = extensionOf(filename);
+  if (extension !== "docx" && extension !== "pptx") return [];
+  const deck = extension === "pptx";
+  // In a revision, thin sections the student already had are theirs to keep.
+  const existing = new Set(baseBody ? sectionProblems(baseBody, deck, requirements) : []);
+  const problems = sectionProblems(body, deck, requirements).filter(problem => !existing.has(problem));
+  const content = sectionsOf(body, deck).flatMap(section => section.lines).join("\n");
+  const wanted = requirements.replace(/\b(no|without|not)\s+(\w+\s+)?(explanations?|explaining|reasons?|reasoning|checks?|checking|tests?|testing)\b/gi, "");
+  if (/\b(why|explain\w*|reasons?|reasoning|justify|justification|rationale)\b/i.test(wanted) &&
+      !/\b(because|since|therefore|so|thus|hence|due to|as a result|in order to|means|reason is|by \w+ing|(which|this|that|it) (lets|allows|helps|keeps|makes|gives|reduces|avoids|prevents|ensures|supports)|to (avoid|reduce|help|let|allow|keep|make|ensure|prevent|support|give|improve))\b/i.test(content)) {
+    problems.push("An explanation was requested, but the draft does not appear to give a reason.");
+  }
+  if (/\b(checks?|tests?|testing|verify|verification)\b/i.test(wanted) &&
+      !/\b(check\w*|test\w*|verify|verif\w+|confirm\w*|measur\w+|inspect\w*|observ\w+|ask|review\w*|compar\w+|try|walk|count|record)\b/i.test(content)) {
+    problems.push("A check was requested, but the draft does not appear to describe one.");
+  }
+  const limit = deck && !baseBody ? slideLimit(requirements) : null;
+  const slides = sectionsOf(body, true).length - 1;
+  const exactSlides = /\b(exactly|create|make|prepare|produce|write)\s+(?:a\s+)?(?:one|two|three|four|five|six|seven|eight|nine|ten|\d{1,2})[ -]slides?\b/i.test(requirements);
+  if (limit && exactSlides && slides < limit) problems.push(`The request asks for ${limit} slides and the draft contains ${slides}.`);
+  if (limit && slides > limit) problems.push(`The request allows ${limit} slide${limit === 1 ? "" : "s"}, but the draft has ${slides}.`);
+  return problems;
+}
+
 export function formatInstructions(filename: string): string {
   const ext = extensionOf(filename);
   const grounding = " Treat site details as confirmed only when stated in the brief. Phrase proposed features as proposals. Never claim construction, inspection or verification happened.";
   const office = ext === "pptx"
     ? "\nWrite a slide deck outline in Markdown. Begin with # Slide title. Use a new # heading for every slide and short bullets below. No introduction before the first heading."
     : ext === "docx" ? "\nWrite the report body as text with Markdown headings and paragraphs. Pantheon builds the Word document from this text." : "";
-  if (office) return "Write only the complete document body. Begin immediately with the requested heading or first paragraph. No wrappers, commentary or code fences." + office + grounding;
+  if (office) return "Write only the complete document body. Begin immediately with the requested heading or first paragraph. No wrappers, commentary or code fences." + office + SUBSTANCE + grounding;
   const notebook = extensionOf(filename) === "ipynb"
     ? '\nThe file is a Jupyter notebook. Write JSON with "nbformat": 4, "nbformat_minor": 4, "metadata": {} and "cells". Every cell has "cell_type", "metadata" and "source". Every code cell also has "outputs": [] and "execution_count": null.'
     : "";

@@ -350,7 +350,7 @@ pub async fn local_chat(
                 "messages": outgoing,
                 "stream": false,
                 "temperature": 0.1,
-                "max_tokens": 1000,
+                "max_tokens": if require_complete == Some(true) { 3000 } else { 1000 },
                 "chat_template_kwargs": {"enable_thinking": false},
             }),
         ),

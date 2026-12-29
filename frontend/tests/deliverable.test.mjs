@@ -71,6 +71,68 @@ test("grounds a request in the project and sends the current file in full", asyn
   assert.equal(called, false);
 });
 
+const draft = (filename, requirements, replies, options) => {
+  const calls = [];
+  const project = fixture().projects[0];
+  const result = generateDeliverable(
+    { project, documents: [], activeDocId: null, filename, requirements },
+    async (system, messages) => {
+      calls.push({ system, messages });
+      const reply = replies[calls.length - 1];
+      if (reply instanceof Error) throw reply;
+      return reply;
+    },
+    options,
+  );
+  return result.then(value => ({ ...value, calls }));
+};
+
+const thin = "# Watering\n- Timing\n- Soil";
+const full = "# Watering\n- Water early because less is lost to evaporation.\n- Check soil moisture by hand before watering.";
+const ask = "One slide that explains when to water and gives a check.";
+
+test("flags headings, bare labels and missing reasons or checks in Office drafts", () => {
+  assert.equal(rules.officeProblems("a.pptx", thin, ask).length, 4);
+  assert.deepEqual(rules.officeProblems("a.pptx", full, ask), []);
+  assert.match(rules.officeProblems("a.docx", "# Report\n\n## Method\n", "A report").join(" "), /"Method" has a heading and nothing/);
+  assert.deepEqual(rules.officeProblems("a.docx", "# Report\n\n## Method\nWe compared two beds.", "A report"), []);
+  assert.match(rules.officeProblems("a.pptx", `${full}\n# Extra\n- More detail is given here.`, ask).join(" "), /allows 1 slide/);
+  assert.deepEqual(rules.officeProblems("a.pptx", "# Terms\n- Mulch\n- Loam", "Keywords only"), []);
+  assert.deepEqual(rules.officeProblems("a.md", thin, ask), []);
+  // A revision does not report thin sections that were already in the file.
+  assert.deepEqual(rules.officeProblems("a.docx", "# Notes\n", "Add a date", "# Notes\n"), []);
+});
+
+test("sends at most one permitted follow-up for a thin draft", async () => {
+  const fixed = await draft("talk.pptx", ask, [thin, full], { followUp: true });
+  assert.equal(fixed.calls.length, 2);
+  assert.match(fixed.calls[0].system, /one slide means one # heading/);
+  assert.equal(fixed.calls[1].messages[1].content, thin);
+  assert.match(fixed.calls[1].messages[2].content, /bare labels/);
+  assert.equal(fixed.body, full);
+  assert.deepEqual(fixed.review, []);
+
+  const still = await draft("talk.pptx", ask, [thin, thin], { followUp: true });
+  assert.equal(still.calls.length, 2);
+  assert.ok(still.review.length);
+  assert.match(still.followUp, /did not improve/);
+});
+
+test("keeps the first draft and its feedback when the follow-up fails or is not permitted", async () => {
+  for (const second of [new Error("Model stopped."), "<<<FILE>>>\ncut"]) {
+    const result = await draft("talk.pptx", ask, [thin, second], { followUp: true });
+    assert.equal(result.body, thin);
+    assert.ok(result.review.length);
+    assert.match(result.followUp, /follow-up failed/);
+  }
+  const billed = await draft("talk.pptx", ask, [thin]);
+  assert.equal(billed.calls.length, 1);
+  assert.match(billed.followUp, /No second request/);
+  const code = await draft("a.py", ask, ["x = 1"], { followUp: true });
+  assert.equal(code.calls.length, 1);
+  assert.deepEqual(code.review, []);
+});
+
 test("accepting a revision keeps manual edits as a version", () => {
   const edited = edit(created(), "my edit");
   const next = accept(edited, { filename: "plan.md", body: "generated", base: target(edited) });
@@ -122,4 +184,10 @@ test("diff marks added and removed lines", () => {
 test("removes a local model's shortened envelope around Office content", () => {
   const result = rules.extractFile("slides.pptx", "<<<FILE>>\n# Workshop\n- 48 mÃ‚Â²\n<<<END>>");
   assert.equal(result.body, "# Workshop\n- 48 mÃ‚Â²");
+});
+
+test("checks an explicit slide count without padding a maximum", () => {
+  const draft = "# Findings\n- The observations suggest a second site visit.";
+  assert.ok(rules.officeProblems("brief.pptx", draft, "Prepare a four-slide briefing").some(issue => issue.includes("4 slides")));
+  assert.equal(rules.officeProblems("brief.pptx", draft, "Up to four slides").length, 0);
 });

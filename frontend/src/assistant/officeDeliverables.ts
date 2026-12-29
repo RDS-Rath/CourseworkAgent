@@ -1,7 +1,9 @@
 // Builds Word reports and PowerPoint decks from editable text, entirely on this device.
 //
 // .docx: plain text. "#" to "######" headings, "-" bullets, **bold** and fenced code are styled.
+//        A single "# Title" on the first line becomes the report title. Pages are numbered.
 // .pptx: every top-level "# Title" starts a slide; the text under it is the slide body.
+//        A first slide with only a short paragraph (or nothing) is laid out as a cover.
 //
 // Errors are written for the person editing the text, so callers can show the message as it is.
 
@@ -164,35 +166,68 @@ function wordParagraph(block: Block): string {
   }
 }
 
+// The Pantheon palette: deep indigo for titles, purple for accents, a pale tint behind panels.
+const INK = "2B1F66";
+const ACCENT = "6548D0";
+const TINT = "F2F0FA";
+
 function wordStyles(): string {
   const style = (id: string, name: string, paragraph: string, run: string) =>
     `<w:style w:type="paragraph" w:styleId="${id}"><w:name w:val="${name}"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr>${paragraph}</w:pPr><w:rPr>${run}</w:rPr></w:style>`;
-  const headings = [32, 28, 24, 22, 22, 22].map((size, index) =>
+  const size = (halfPoints: number) => `<w:sz w:val="${halfPoints}"/><w:szCs w:val="${halfPoints}"/>`;
+  // Size, colour, space before and space after for each heading level.
+  const levels: [number, string, number, number][] = [
+    [34, INK, 480, 160], [27, ACCENT, 320, 120], [24, INK, 240, 80],
+    [22, INK, 200, 80], [22, ACCENT, 200, 80], [22, "595668", 200, 80],
+  ];
+  const headings = levels.map(([halfPoints, colour, before, after], index) =>
     style(
       "Heading" + (index + 1),
       "heading " + (index + 1),
-      `<w:keepNext/><w:spacing w:before="240" w:after="120"/><w:outlineLvl w:val="${index}"/>`,
-      `<w:b/><w:bCs/><w:color w:val="3B2A8C"/><w:sz w:val="${size}"/><w:szCs w:val="${size}"/>`,
+      `<w:keepNext/><w:keepLines/><w:spacing w:before="${before}" w:after="${after}"/><w:outlineLvl w:val="${index}"/>`,
+      `<w:b/><w:bCs/>${index > 3 ? "<w:i/><w:iCs/>" : ""}<w:color w:val="${colour}"/>${size(halfPoints)}`,
     ));
-  return `<w:styles xmlns:w="${NS_W}"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Arial"/><w:sz w:val="22"/><w:szCs w:val="22"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="160" w:line="264" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>${headings.join("")}${style("ListParagraph", "List Paragraph", '<w:spacing w:after="60"/>', "")}${style("Code", "Code", '<w:spacing w:after="0"/>', '<w:rFonts w:ascii="Consolas" w:hAnsi="Consolas"/><w:sz w:val="19"/><w:szCs w:val="19"/>')}</w:styles>`;
+  const others = [
+    style("Title", "Title",
+      `<w:keepNext/><w:keepLines/><w:pBdr><w:bottom w:val="single" w:sz="18" w:space="10" w:color="${ACCENT}"/></w:pBdr><w:spacing w:after="360" w:line="240" w:lineRule="auto"/>`,
+      `<w:rFonts w:ascii="Calibri Light" w:hAnsi="Calibri Light"/><w:color w:val="${INK}"/>${size(56)}`),
+    style("ListParagraph", "List Paragraph", '<w:spacing w:after="80"/>', ""),
+    style("Code", "Code",
+      `<w:shd w:val="clear" w:color="auto" w:fill="${TINT}"/><w:spacing w:after="0" w:line="240" w:lineRule="auto"/><w:ind w:left="240" w:right="240"/>`,
+      `<w:rFonts w:ascii="Consolas" w:hAnsi="Consolas"/>${size(19)}`),
+    style("Footer", "footer", '<w:spacing w:after="0"/><w:jc w:val="right"/>', `<w:color w:val="595668"/>${size(18)}`),
+  ];
+  return `<w:styles xmlns:w="${NS_W}"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Arial"/><w:color w:val="262433"/>${size(22)}</w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:widowControl/><w:spacing w:after="160" w:line="276" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>${headings.join("")}${others.join("")}</w:styles>`;
 }
 
 function wordNumbering(): string {
   const levels = ["•", "◦", "▪"].map((bullet, index) =>
-    `<w:lvl w:ilvl="${index}"><w:start w:val="1"/><w:numFmt w:val="bullet"/><w:lvlText w:val="${bullet}"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="${720 * (index + 1)}" w:hanging="360"/></w:pPr></w:lvl>`);
+    `<w:lvl w:ilvl="${index}"><w:start w:val="1"/><w:numFmt w:val="bullet"/><w:lvlText w:val="${bullet}"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="${720 * (index + 1)}" w:hanging="360"/></w:pPr><w:rPr><w:color w:val="${ACCENT}"/></w:rPr></w:lvl>`);
   return `<w:numbering xmlns:w="${NS_W}"><w:abstractNum w:abstractNumId="0">${levels.join("")}</w:abstractNum><w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num></w:numbering>`;
 }
 
 function wordBytes(title: string, blocks: Block[]): Uint8Array {
   const word = OFFICE_TYPE + "wordprocessingml.";
-  const page = '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr>';
+  // rId4 is the footer. A4 with 2.5 cm margins keeps lines at a readable length.
+  const page = '<w:sectPr><w:footerReference w:type="default" r:id="rId4"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1418" w:right="1418" w:bottom="1418" w:left="1418" w:header="708" w:footer="567" w:gutter="0"/></w:sectPr>';
+  // A lone top-level heading that opens the report is its title; several are peer sections.
+  const titled = blocks[0]?.kind === "heading" && blocks[0].level === 1
+    && blocks.filter(block => block.kind === "heading" && block.level === 1).length === 1;
+  const paragraphs = blocks.map((block, index) => titled && index === 0 && block.kind === "heading"
+    ? `<w:p><w:pPr><w:pStyle w:val="Title"/></w:pPr>${wordInline(block.text)}</w:p>`
+    : wordParagraph(block));
   return pack(title, "word/document.xml", [
-    ["word/document.xml", word + "document.main+xml", `<w:document xmlns:w="${NS_W}"><w:body>${blocks.map(wordParagraph).join("")}${page}</w:body></w:document>`],
+    ["word/document.xml", word + "document.main+xml", `<w:document xmlns:w="${NS_W}" xmlns:r="${NS_REL}"><w:body>${paragraphs.join("")}${page}</w:body></w:document>`],
     ["word/styles.xml", word + "styles+xml", wordStyles()],
     ["word/numbering.xml", word + "numbering+xml", wordNumbering()],
+    // Without this Word opens the file in Compatibility Mode.
+    ["word/settings.xml", word + "settings+xml", `<w:settings xmlns:w="${NS_W}"><w:compat><w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="15"/></w:compat></w:settings>`],
+    ["word/footer1.xml", word + "footer+xml", `<w:ftr xmlns:w="${NS_W}"><w:p><w:pPr><w:pStyle w:val="Footer"/></w:pPr><w:r><w:t xml:space="preserve">Page </w:t></w:r><w:fldSimple w:instr=" PAGE "><w:r><w:t>1</w:t></w:r></w:fldSimple></w:p></w:ftr>`],
     ["word/_rels/document.xml.rels", "application/vnd.openxmlformats-package.relationships+xml", relationships([
       [NS_REL + "/styles", "styles.xml"],
       [NS_REL + "/numbering", "numbering.xml"],
+      [NS_REL + "/settings", "settings.xml"],
+      [NS_REL + "/footer", "footer1.xml"],
     ])],
   ]);
 }
@@ -231,29 +266,35 @@ function bodyHeight(blocks: Block[], size: number): number {
     const perLine = Math.floor((810 - indent) / (size * 0.55));
     const lines = block.kind === "text" ? block.lines : [block.text];
     for (const line of lines) height += Math.max(1, Math.ceil(textWidth(line) / perLine)) * size * 1.2;
-    height += size * 0.3;
+    height += size * 0.36;
   }
   return height;
 }
 
+// A cover takes a short plain subtitle. Lists, code and long text need the content layout.
+function coverSize(slide: Slide): number | undefined {
+  if (slide.blocks.some(block => block.kind !== "text")) return undefined;
+  return [22, 20, 18].find(candidate => bodyHeight(slide.blocks, candidate) <= 130);
+}
+
 function fontSize(slide: Slide, index: number): number {
-  const size = [24, 20, 18, 16, 14].find(candidate => bodyHeight(slide.blocks, candidate) <= 365);
+  const size = [24, 20, 18, 16, 14].find(candidate => bodyHeight(slide.blocks, candidate) <= 360);
   if (size) return size;
   throw Error(`Slide ${index + 1} ("${slide.title.slice(0, 60)}") has too much text to fit. Move some of it under another "# " heading.`);
 }
 
 function slideParagraph(block: Block, size: number): string {
-  const run = (text: string, bold: boolean, mono = false) =>
-    `<a:r><a:rPr sz="${size * 100}"${bold ? ' b="1"' : ""}>${mono ? '<a:latin typeface="Consolas"/>' : ""}</a:rPr><a:t>${escapeXml(text.replace(/\t/g, "    "))}</a:t></a:r>`;
-  const inline = (text: string, bold = false) => runs(text).map(part => run(part.text, bold || part.bold)).join("");
+  const run = (text: string, bold: boolean, extra = "") =>
+    `<a:r><a:rPr sz="${size * 100}"${bold ? ' b="1"' : ""}>${extra}</a:rPr><a:t>${escapeXml(text.replace(/\t/g, "    "))}</a:t></a:r>`;
+  const inline = (text: string, bold = false, extra = "") => runs(text).map(part => run(part.text, bold || part.bold, extra)).join("");
   const plain = (content: string) => `<a:p><a:pPr marL="0" indent="0"><a:buNone/></a:pPr>${content}</a:p>`;
   const listed = (level: number, bullet: string, text: string) =>
     `<a:p><a:pPr marL="${342900 * (level + 1)}" lvl="${level}" indent="-342900">${bullet}</a:pPr>${inline(text)}</a:p>`;
   switch (block.kind) {
-    case "heading": return plain(inline(block.text, true));
+    case "heading": return plain(inline(block.text, true, '<a:solidFill><a:schemeClr val="accent1"/></a:solidFill>'));
     case "bullet": return listed(block.level, '<a:buChar char="•"/>', block.text);
     case "number": return listed(block.level, `<a:buAutoNum type="arabicPeriod" startAt="${Math.max(1, block.number)}"/>`, block.text);
-    case "code": return plain(block.text ? run(block.text, false, true) : "");
+    case "code": return plain(block.text ? run(block.text, false, '<a:latin typeface="Consolas"/>') : "");
     case "text": return plain(block.lines.map(line => inline(line)).join("<a:br/>"));
   }
 }
@@ -261,29 +302,65 @@ function slideParagraph(block: Block, size: number): string {
 const GROUP = '<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>';
 const PRESENTATION_NS = `xmlns:a="${NS_A}" xmlns:r="${NS_REL}" xmlns:p="${NS_P}"`;
 
-function shape(id: number, name: string, placeholder: string, paragraphs: string, box?: [number, number, number, number]): string {
-  const position = box
-    ? `<a:xfrm><a:off x="${box[0]}" y="${box[1]}"/><a:ext cx="${box[2]}" cy="${box[3]}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom>`
-    : "";
-  return `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="${name}"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr><p:ph ${placeholder}/></p:nvPr></p:nvSpPr><p:spPr>${position}</p:spPr><p:txBody><a:bodyPr/><a:lstStyle/>${paragraphs}</p:txBody></p:sp>`;
+type Box = [x: number, y: number, width: number, height: number];
+
+function transform([x, y, width, height]: Box): string {
+  return `<a:xfrm><a:off x="${x}" y="${y}"/><a:ext cx="${width}" cy="${height}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom>`;
 }
 
-function slideXml(slide: Slide, index: number): string {
+function shape(id: number, name: string, placeholder: string, paragraphs: string, box?: Box, bodyPr = "<a:bodyPr/>", listStyle = "<a:lstStyle/>"): string {
+  return `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="${name}"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr><p:ph ${placeholder}/></p:nvPr></p:nvSpPr><p:spPr>${box ? transform(box) : ""}</p:spPr><p:txBody>${bodyPr}${listStyle}${paragraphs}</p:txBody></p:sp>`;
+}
+
+// A plain coloured rectangle, drawn by a layout so that slides hold only the student's text.
+function panel(id: number, name: string, colour: string, box: Box): string {
+  return `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="${name}"/><p:cNvSpPr/><p:nvPr userDrawn="1"/></p:nvSpPr><p:spPr>${transform(box)}<a:solidFill><a:schemeClr val="${colour}"/></a:solidFill><a:ln><a:noFill/></a:ln></p:spPr></p:sp>`;
+}
+
+const SLIDE_NUMBER = 'type="sldNum" sz="quarter" idx="12"';
+
+function numberField(value: number | string): string {
+  return `<a:p><a:fld id="{B6F15528-21DE-4FAA-801E-634DDDAF4B2B}" type="slidenum"><a:rPr/><a:t>${value}</a:t></a:fld></a:p>`;
+}
+
+function slideXml(slide: Slide, index: number, cover: number | undefined): string {
   const width = textWidth(slide.title);
   if (width > 150) throw Error(`The title of slide ${index + 1} is too long. Keep it under about 150 characters.`);
-  const titleSize = width > 85 ? 2400 : 3200;
-  const title = shape(2, "Title", 'type="title"', `<a:p><a:r><a:rPr sz="${titleSize}"/><a:t>${escapeXml(slide.title.replace(/\t/g, " "))}</a:t></a:r></a:p>`);
+  const titleSize = cover
+    ? (width > 80 ? 3200 : 4400)
+    : (width > 130 ? 2000 : width > 85 ? 2400 : 3200);
+  const title = shape(2, "Title", cover ? 'type="ctrTitle"' : 'type="title"', `<a:p><a:r><a:rPr sz="${titleSize}"/><a:t>${escapeXml(slide.title.replace(/\t/g, " "))}</a:t></a:r></a:p>`);
   let body = "";
   if (slide.blocks.length) {
-    const size = fontSize(slide, index);
-    body = shape(3, "Content", 'idx="1"', slide.blocks.map(block => slideParagraph(block, size)).join(""));
+    const size = cover ?? fontSize(slide, index);
+    body = shape(3, "Content", cover ? 'type="subTitle" idx="1"' : 'idx="1"', slide.blocks.map(block => slideParagraph(block, size)).join(""));
   }
-  return `<p:sld ${PRESENTATION_NS}><p:cSld><p:spTree>${GROUP}${title}${body}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>`;
+  const number = cover ? "" : shape(4, "Slide Number", SLIDE_NUMBER, numberField(index + 1));
+  return `<p:sld ${PRESENTATION_NS}><p:cSld><p:spTree>${GROUP}${title}${body}${number}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>`;
+}
+
+// The light title panel and purple edge shared by the master and the content layout.
+function contentDesign(): string {
+  return panel(5, "Title panel", "bg2", [0, 0, 12192000, 1219200])
+    + panel(6, "Accent", "accent1", [0, 0, 137160, 1219200]);
 }
 
 function placeholders(positioned: boolean): string {
-  return shape(2, "Title", 'type="title"', "<a:p/>", positioned ? [838200, 365125, 10515600, 1143000] : undefined)
-    + shape(3, "Content", 'type="body" idx="1"', "<a:p/>", positioned ? [838200, 1676400, 10515600, 4800600] : undefined);
+  const at = (box: Box) => positioned ? box : undefined;
+  const numberStyle = `<a:lstStyle><a:lvl1pPr algn="r"><a:defRPr sz="1200"><a:solidFill><a:schemeClr val="dk2"/></a:solidFill></a:defRPr></a:lvl1pPr></a:lstStyle>`;
+  return shape(2, "Title", 'type="title"', "<a:p/>", at([685800, 114300, 10820400, 990600]), positioned ? '<a:bodyPr anchor="ctr"/>' : undefined)
+    + shape(3, "Content", 'type="body" idx="1"', "<a:p/>", at([685800, 1447800, 10820400, 4754880]))
+    + shape(4, "Slide Number", SLIDE_NUMBER, numberField("‹#›"), at([10363200, 6356350, 1143000, 365125]), undefined, positioned ? numberStyle : undefined);
+}
+
+function coverLayout(): string {
+  const titleStyle = '<a:lstStyle><a:lvl1pPr><a:defRPr sz="4400"><a:solidFill><a:schemeClr val="lt1"/></a:solidFill></a:defRPr></a:lvl1pPr></a:lstStyle>';
+  const subtitleStyle = '<a:lstStyle><a:lvl1pPr marL="0" indent="0"><a:buNone/><a:defRPr sz="2200"><a:solidFill><a:schemeClr val="dk2"/></a:solidFill></a:defRPr></a:lvl1pPr></a:lstStyle>';
+  const shapes = panel(4, "Title panel", "dk2", [0, 0, 12192000, 3977640])
+    + panel(5, "Accent", "accent1", [0, 3977640, 12192000, 91440])
+    + shape(2, "Title", 'type="ctrTitle"', "<a:p/>", [838200, 685800, 10515600, 2971800], '<a:bodyPr anchor="b"/>', titleStyle)
+    + shape(3, "Subtitle", 'type="subTitle" idx="1"', "<a:p/>", [838200, 4297680, 10515600, 1828800], undefined, subtitleStyle);
+  return `<p:sldLayout ${PRESENTATION_NS} type="title" preserve="1"><p:cSld name="Title Slide"><p:spTree>${GROUP}${shapes}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sldLayout>`;
 }
 
 function slideMaster(): string {
@@ -292,13 +369,13 @@ function slideMaster(): string {
   const title = `<p:titleStyle><a:lvl1pPr algn="l"><a:lnSpc><a:spcPct val="90000"/></a:lnSpc><a:buNone/>${level(3200, "mj", "dk2")}</a:lvl1pPr></p:titleStyle>`;
   const body = [1, 2, 3].map(depth =>
     `<a:lvl${depth}pPr marL="${342900 * depth}" indent="-342900" algn="l"><a:spcBef><a:spcPct val="30000"/></a:spcBef><a:buFont typeface="Arial"/><a:buChar char="•"/>${level(2400, "mn", "tx1")}</a:lvl${depth}pPr>`);
-  return `<p:sldMaster ${PRESENTATION_NS}><p:cSld><p:bg><p:bgPr><a:solidFill><a:schemeClr val="bg1"/></a:solidFill><a:effectLst/></p:bgPr></p:bg><p:spTree>${GROUP}${placeholders(true)}</p:spTree></p:cSld><p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"/><p:sldLayoutIdLst><p:sldLayoutId id="2147483649" r:id="rId1"/></p:sldLayoutIdLst><p:txStyles>${title}<p:bodyStyle>${body.join("")}</p:bodyStyle><p:otherStyle><a:lvl1pPr>${level(1800, "mn", "tx1")}</a:lvl1pPr></p:otherStyle></p:txStyles></p:sldMaster>`;
+  return `<p:sldMaster ${PRESENTATION_NS}><p:cSld><p:bg><p:bgPr><a:solidFill><a:schemeClr val="bg1"/></a:solidFill><a:effectLst/></p:bgPr></p:bg><p:spTree>${GROUP}${contentDesign()}${placeholders(true)}</p:spTree></p:cSld><p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"/><p:sldLayoutIdLst><p:sldLayoutId id="2147483649" r:id="rId1"/><p:sldLayoutId id="2147483650" r:id="rId2"/></p:sldLayoutIdLst><p:txStyles>${title}<p:bodyStyle>${body.join("")}</p:bodyStyle><p:otherStyle><a:lvl1pPr>${level(1800, "mn", "tx1")}</a:lvl1pPr></p:otherStyle></p:txStyles></p:sldMaster>`;
 }
 
 function theme(): string {
   const colours = Object.entries({
-    dk1: "000000", lt1: "FFFFFF", dk2: "2B1F66", lt2: "F2F0FA",
-    accent1: "6548D0", accent2: "2F7E9E", accent3: "3C8D5A", accent4: "C27C1A", accent5: "B4477A", accent6: "6B7280",
+    dk1: "262433", lt1: "FFFFFF", dk2: INK, lt2: TINT,
+    accent1: ACCENT, accent2: "2F7E9E", accent3: "3C8D5A", accent4: "C27C1A", accent5: "B4477A", accent6: "6B7280",
     hlink: "1D5FBF", folHlink: "6D3FA0",
   }).map(([name, value]) => `<a:${name}><a:srgbClr val="${value}"/></a:${name}>`);
   const font = (face: string) => `<a:latin typeface="${face}"/><a:ea typeface=""/><a:cs typeface=""/>`;
@@ -334,14 +411,20 @@ function deckBytes(title: string, blocks: Block[]): Uint8Array {
     ["ppt/slideMasters/slideMaster1.xml", type + "slideMaster+xml", slideMaster()],
     ["ppt/slideMasters/_rels/slideMaster1.xml.rels", rels, relationships([
       [NS_REL + "/slideLayout", "../slideLayouts/slideLayout1.xml"],
+      [NS_REL + "/slideLayout", "../slideLayouts/slideLayout2.xml"],
       [NS_REL + "/theme", "../theme/theme1.xml"],
     ])],
-    ["ppt/slideLayouts/slideLayout1.xml", type + "slideLayout+xml", `<p:sldLayout ${PRESENTATION_NS} type="obj" preserve="1"><p:cSld name="Title and Content"><p:spTree>${GROUP}${placeholders(false)}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sldLayout>`],
+    ["ppt/slideLayouts/slideLayout1.xml", type + "slideLayout+xml", `<p:sldLayout ${PRESENTATION_NS} type="obj" preserve="1"><p:cSld name="Title and Content"><p:spTree>${GROUP}${contentDesign()}${placeholders(false)}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sldLayout>`],
     ["ppt/slideLayouts/_rels/slideLayout1.xml.rels", rels, relationships([[NS_REL + "/slideMaster", "../slideMasters/slideMaster1.xml"]])],
-    ...slides.flatMap((slide, index): [string, string, string][] => [
-      [`ppt/slides/slide${index + 1}.xml`, type + "slide+xml", slideXml(slide, index)],
-      [`ppt/slides/_rels/slide${index + 1}.xml.rels`, rels, relationships([[NS_REL + "/slideLayout", "../slideLayouts/slideLayout1.xml"]])],
-    ]),
+    ["ppt/slideLayouts/slideLayout2.xml", type + "slideLayout+xml", coverLayout()],
+    ["ppt/slideLayouts/_rels/slideLayout2.xml.rels", rels, relationships([[NS_REL + "/slideMaster", "../slideMasters/slideMaster1.xml"]])],
+    ...slides.flatMap((slide, index): [string, string, string][] => {
+      const cover = index === 0 ? coverSize(slide) : undefined;
+      return [
+        [`ppt/slides/slide${index + 1}.xml`, type + "slide+xml", slideXml(slide, index, cover)],
+        [`ppt/slides/_rels/slide${index + 1}.xml.rels`, rels, relationships([[NS_REL + "/slideLayout", `../slideLayouts/slideLayout${cover ? 2 : 1}.xml`]])],
+      ];
+    }),
   ]);
 }
 

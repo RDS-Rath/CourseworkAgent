@@ -51,8 +51,17 @@ export default function DeliverablePanel({ project, documents, activeDocId, prov
       const next = await bounded(generateDeliverable(
         { project, documents, activeDocId, filename: filename.trim(), requirements },
         (system, messages) => localChat(provider, model, system, messages, true),
-      ), STEP_TIMEOUT_MS, abort.signal);
-      if (!abort.signal.aborted) setProposal(next);
+        {
+          followUp: !hosted,
+          signal: abort.signal,
+          onFollowUp: () => setStatus("The first draft is thin. Asking the local model once more."),
+        },
+        // Room for both local requests, so a slow follow-up cannot discard the first draft.
+      ), hosted ? STEP_TIMEOUT_MS : STEP_TIMEOUT_MS * 2 + 10_000, abort.signal);
+      if (!abort.signal.aborted) {
+        setStatus("");
+        setProposal(next);
+      }
     } catch (err) {
       if (!abort.signal.aborted) setError(err instanceof Error ? err.message : "The file could not be generated.");
     } finally {
@@ -102,7 +111,12 @@ export default function DeliverablePanel({ project, documents, activeDocId, prov
     {proposal && <div ref={previewRef} data-testid="deliverable-preview">
       <h2>{proposal.base ? "Revision of" : "New file"} {proposal.filename}</h2>
       {proposal.warnings.map(warning => <p key={warning} className="ap-error" data-testid="deliverable-warning">{warning}</p>)}
-      <p>Sources sent: {[...new Set(proposal.passages.map(passage => passage.filename))].join(", ") || "none"}</p>
+      {proposal.review.length > 0 && <div role="alert" data-testid="deliverable-review">
+        <p className="ap-error"><strong>Needs review.</strong> This draft looks incomplete:</p>
+        <ul>{proposal.review.map((item, index) => <li key={index}>{item}</li>)}</ul>
+      </div>}
+      {proposal.followUp && <p data-testid="deliverable-followup">{proposal.followUp}</p>}
+      <p>Sources sent:{[...new Set(proposal.passages.map(passage => passage.filename))].join(", ") || "none"}</p>
       <p>Proposed file contents</p>
       <pre className="file-view" tabIndex={0} data-testid="deliverable-content">{proposal.body}</pre>
       {proposal.base && <>
