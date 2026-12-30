@@ -59,6 +59,44 @@ pub fn export_work_file(root: State<'_, ExportRoot>, filename: String, bytes: Ve
     export_into(&root.0, &filename, &bytes)
 }
 
+/// Largest submission package accepted, in bytes (64 MiB).
+const MAX_PACKAGE_BYTES: usize = 64 * 1024 * 1024;
+const PACKAGE_REQUEST: &str = "The submission package request was not understood, so it was not saved.";
+const PACKAGE_SIZE: &str = "The submission package is larger than 64 MiB, so it was not saved.";
+
+/// Saves a submission ZIP. The caller supplies only the bytes and whether it is a draft;
+/// the file name and folder are chosen here.
+#[tauri::command(async)]
+pub fn export_submission(root: State<'_, ExportRoot>, request: tauri::ipc::Request<'_>) -> Result<String, String> {
+    let draft = match request.headers().get("x-pantheon-package").and_then(|value| value.to_str().ok()) {
+        Some("draft") => true,
+        Some("complete") => false,
+        _ => return Err(PACKAGE_REQUEST.into()),
+    };
+    match request.body() {
+        tauri::ipc::InvokeBody::Raw(bytes) => export_package_into(&root.0, draft, bytes),
+        // Tauri sends a number array instead when its raw IPC transport is unavailable.
+        tauri::ipc::InvokeBody::Json(value) => {
+            let bytes: Vec<u8> = serde::Deserialize::deserialize(value).map_err(|_| PACKAGE_REQUEST.to_string())?;
+            export_package_into(&root.0, draft, &bytes)
+        }
+    }
+}
+
+fn export_package_into(root: &Path, draft: bool, bytes: &[u8]) -> Result<String, String> {
+    if bytes.len() > MAX_PACKAGE_BYTES {
+        return Err(PACKAGE_SIZE.into());
+    }
+    if !bytes.starts_with(ZIP_SIGNATURE) {
+        return Err(CONTENT.into());
+    }
+    let filename = if draft { "pantheon-draft-submission.zip" } else { "pantheon-submission.zip" };
+    let exports = prepare_exports(root)?;
+    let folder = create_fresh_folder(&exports)?;
+    let path = write_new_file(&folder, filename, bytes)?;
+    absolute_path(&path)
+}
+
 /// Validates the name and contents, then writes them to a new folder under `root/exports`.
 /// Returns the absolute path of the saved file.
 pub fn export_into(root: &Path, filename: &str, bytes: &[u8]) -> Result<String, String> {
@@ -327,6 +365,29 @@ mod tests {
         fs::write(folder.join("keep.txt"), b"old").unwrap();
         assert!(write_new_file(&folder, "keep.txt", b"new").is_err());
         assert_eq!(fs::read(folder.join("keep.txt")).unwrap(), b"old");
+    }
+
+    #[test]
+    fn packages_get_fixed_names_in_fresh_folders() {
+        let dir = TestDir::new("export-package");
+        let draft = export_package_into(dir.path(), true, &office_bytes()).unwrap();
+        let again = export_package_into(dir.path(), true, &office_bytes()).unwrap();
+        let complete = export_package_into(dir.path(), false, &office_bytes()).unwrap();
+        assert_ne!(draft, again);
+        assert!(draft.ends_with("pantheon-draft-submission.zip"));
+        assert!(complete.ends_with("pantheon-submission.zip"));
+        assert_eq!(fs::read(&draft).unwrap(), office_bytes());
+    }
+
+    #[test]
+    fn packages_must_be_bounded_zip_files() {
+        let dir = TestDir::new("export-package-bad");
+        assert!(export_package_into(dir.path(), true, b"").is_err());
+        assert!(export_package_into(dir.path(), true, b"MZ program").is_err());
+        let mut large = ZIP_SIGNATURE.to_vec();
+        large.resize(MAX_PACKAGE_BYTES + 1, 0);
+        assert!(export_package_into(dir.path(), true, &large).is_err());
+        assert!(!dir.path().join(EXPORTS_DIR).exists());
     }
 
     #[test]

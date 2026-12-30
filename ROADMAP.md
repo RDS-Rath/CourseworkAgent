@@ -83,3 +83,5 @@ Only start when a use case requires shared storage or durable remote execution. 
 - Before any approved cloud trial, document the infrastructure plan, service limits, cleanup and residual-resource check. Keep experimental GPU or cluster work outside the default deployment.
 
 Milestone 5 adds project-scoped source tools for CLI agents. Milestone 6 follows with planner delegation, guided and autonomous runs, pause, cancel, resume and conflict checks for concurrent work.
+
+Milestone 9 starts with evidence from actual submission files and a ZIP that records outstanding requirements. Check the two studio deck revisions separately. Later checks cover visual evidence, rubric-supported scores and the clean submission path.

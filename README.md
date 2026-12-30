@@ -28,6 +28,8 @@ Run a local quality check on an imported spreadsheet saved as CSV or TSV. Panthe
 
 Generate a Word handover report or a PowerPoint deck from the project brief. Review the proposed contents, compare revisions and restore earlier drafts in Work. [Try the studio handover](examples/studio-handover)
 
+Open **Rubric review and submission** to compare a finished deck with the brief. Expand a slide reference to read its supporting quote. You can export a draft ZIP with the original files and a record of any gaps. [Compare the two studio decks](examples/studio-review)
+
 ## Interview walkthrough
 
 Open the studio example from the two included sample files. Select the spatial-layout criterion to highlight its source, ask Magnitude for a plan, then approve the plan into Work. Use the screenshots above to show the same path offline. The public Preview 2 installer still uses the original CourseworkAgent name.

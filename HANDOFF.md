@@ -1,5 +1,13 @@
 # Desktop handoff
 
+## Milestone 9 studio review
+
+The branch `feature/rubric-submission-review` follows the substantive Office drafts at `1d854db`. The desktop review takes a rubric and selected submission files. It reads actual slides in display order, checks the original wording behind a citation and records outstanding deliverables separately.
+
+The packaged app test uses the thin and revised studio decks with the original floor plan brief and local Magnitude. It checks the weighted criteria, missing floor plan and rationale, consent before draft export and stale-selection lockout. Each ZIP contains one original PowerPoint and the JSON review manifest. The fixture and walkthrough are in [the studio comparison](examples/studio-review). The tests use synthetic work only.
+
+This is a formative text review. Next steps include visual evidence inspection, rubric-supported grading and a complete studio submission through the desktop export path. Review selections and results live in the current app session. Exported packages retain the evidence after closing the app.
+
 ## Milestone 8 deliverables
 
 Branch `feature/work-deliverable-revisions` follows milestone 7 at `076509e`. In the packaged Windows app I used the installed Qwen 2B model through Magnitude and the synthetic studio handover. Word opened the exported DOCX and PowerPoint opened the two-slide PPTX. I checked both room areas in the exported Python and notebook. I reviewed a proposed report revision, accepted it, restarted the app, restored the original text and checked that the revised text remained available in history.

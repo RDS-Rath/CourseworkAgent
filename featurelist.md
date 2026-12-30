@@ -39,7 +39,7 @@ The checks below track the complete student workflow. Individual desktop feature
 | 6 | Coordinate agents | Verified in the packaged Windows app with local Magnitude. The planner asks in chat, two specialists draft concurrently and the reviewer checks their work. Restart restored a pending question and a paused stage. Applying one proposal blocked the other from overwriting it. [Run walkthrough](HANDOFF.md#milestone-6-agent-coordination) |
 | 7 | Run software and verify results | Verified in the Windows app. Discovered PowerShell, approved a real CSV audit, inspected counts and checked a malformed row against the error record and line. [Try both inputs](examples/table-audit) |
 | 8 | Create and revise deliverables | Verified for Word, PowerPoint, Python and Jupyter exports in the Windows app. Preview a new file or compare a revision, accept it into Work, then restore a saved version after reopening the project. [Try the studio handover](examples/studio-handover) |
-| 9 | Review against the rubric and export | Pending. Have an independent reviewer check actual files per criterion, explain gaps and any formative grade, invalidate stale reviews and export a verified package. |
+| 9 | Review against the rubric and export | In progress. Select the rubric and actual submission files, check cited passages and export the original files with a review manifest. Changes to the selection invalidate the review. Visual inspection and rubric-supported grades remain open. |
 
 ## Current checklist
 

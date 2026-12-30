@@ -7,6 +7,7 @@ import WebProject from "./WebProject";
 import Modal from "../components/Modal";
 import BriefReview from "./BriefReview";
 import DatasetCheck from "./DatasetCheck";
+import ReviewPanel from "../review/ReviewPanel";
 import DeliverablePanel from "./DeliverablePanel";
 import type { Deliverable } from "../deliverable";
 import GuidedRun, { DECISION_LIMIT } from "./GuidedRun";
@@ -423,6 +424,7 @@ export default function AssistantPane({ project, run, onRun, documents, activeDo
               ))}
             </ol>
           )}
+          {desktop && <ReviewPanel key={"review-"+project.id} project={project} documents={documents} provider={provider} model={selectedModel} ready={checkState === "ready" && !pending} />}
           {desktop && <DeliverablePanel key={project.id} project={project} documents={documents} activeDocId={activeDocId} provider={provider} model={selectedModel} disabled={!selectedModel || checkState !== "ready" || pending} onAccept={onAccept} />}
           {pending && (
             <div className="ap-thinking">
