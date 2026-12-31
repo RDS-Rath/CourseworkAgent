@@ -30,6 +30,8 @@ Generate a Word handover report or a PowerPoint deck from the project brief. Rev
 
 Open **Rubric review and submission** to compare a finished deck with the brief. Expand a slide reference to read its supporting quote. You can export a draft ZIP with the original files and a record of any gaps. [Compare the two studio decks](examples/studio-review)
 
+Inspect the actual floor plan, check the rationale against a six-rule marking key and export the complete package. [Try the graded studio submission](examples/studio-review/complete)
+
 ## Interview walkthrough
 
 Open the studio example from the two included sample files. Select the spatial-layout criterion to highlight its source, ask Magnitude for a plan, then approve the plan into Work. Use the screenshots above to show the same path offline. The public Preview 2 installer still uses the original CourseworkAgent name.

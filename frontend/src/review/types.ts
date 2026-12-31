@@ -6,6 +6,7 @@ export interface ReviewFile {
 
 export type ReviewStatus = "met" | "partial" | "missing" | "unverified";
 export interface ReviewResult {
+  grade?: import("./grading").Grade;
   criteria: {
     name: string;
     weight: number | null;

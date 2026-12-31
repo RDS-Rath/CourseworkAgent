@@ -1,0 +1,11 @@
+Spatial layout (40 points)
+20 points: The drawing shows a rectangle measuring 240 mm by 160 mm.
+20 points: The drawing labels Workshop, Gallery, Storage and Services.
+
+Circulation and access (35 points)
+20 points: The drawing labels South entrance and Internal door.
+15 points: The rationale mentions visitor route.
+
+Drawing clarity (25 points)
+15 points: The drawing shows a line measuring 20 mm.
+10 points: The rationale contains 300 words.

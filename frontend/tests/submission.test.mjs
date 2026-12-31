@@ -102,3 +102,11 @@ test("saves only through the desktop command", async () => {
   assert.deepEqual(calls.map(call => call.options.headers["x-pantheon-package"]), ["complete", "draft"]);
   assert.ok(unzipSync(calls[0].payload)["plan.pdf"]);
 });
+
+test("a grading key without submission requirements produces only a draft",async () => {
+  const review = complete();
+  review.deliverables = [];
+  const result = await buildSubmission([file("plan.pdf")], review);
+  assert.equal(result.draft,true);
+  assert.equal(manifestOf(result.bytes).gaps[0].name,"Required deliverables");
+});

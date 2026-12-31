@@ -1,5 +1,15 @@
 # Desktop handoff
 
+## Milestone 9 completion
+
+On `feature/complete-rubric-grading`, based on `cb103e5`, the desktop reviewer inspects static SVG geometry, displays drawings and grades explicit checklist rules or qualitative score bands. The studio example uses a separate synthetic marking key. Original source weights alone give no grade.
+
+In the packaged Windows app, the rationale alone scored 25, a plan with the wrong shell width scored 80, and the complete submission scored 100. Editing the rationale in Work from 300 to 301 words changed 100 to 90 automatically. Restoring the text restored the score. The no-gap ZIP contains the original two files and a manifest recording the checks, points and hashes. Local edits can regrade automatically. For hosted model calls, use the review button to authorize a fresh call.
+
+Verification included 91 frontend tests, 63 native tests, a production build, a qualitative report through Magnitude and independent ZIP inspection. The QA projects are preserved. The public installer predates this change.
+
+The accepted scope is documented in [the complete studio walkthrough](examples/studio-review/complete). Pixel-level visual assessment and arbitrary file formats remain outside this version.
+
 ## Milestone 9 studio review
 
 The branch `feature/rubric-submission-review` follows the substantive Office drafts at `1d854db`. The desktop review takes a rubric and selected submission files. It reads actual slides in display order, checks the original wording behind a citation and records outstanding deliverables separately.

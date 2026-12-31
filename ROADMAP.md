@@ -84,4 +84,4 @@ Only start when a use case requires shared storage or durable remote execution. 
 
 Milestone 5 adds project-scoped source tools for CLI agents. Milestone 6 follows with planner delegation, guided and autonomous runs, pause, cancel, resume and conflict checks for concurrent work.
 
-Milestone 9 starts with evidence from actual submission files and a ZIP that records outstanding requirements. Check the two studio deck revisions separately. Later checks cover visual evidence, rubric-supported scores and the clean submission path.
+Milestone 9 starts with evidence from actual submission files and a ZIP that records outstanding requirements. Check the two studio deck revisions separately. The desktop studio demo now inspects SVG geometry and labels, scores explicit rules and exports a verified complete package. Unreadable or unsupported criteria can withhold a grade. [Run the demo](examples/studio-review/complete)

@@ -1,3 +1,5 @@
+import { assessBands } from "./bands";
+import { gradeSubmission } from "./grading";
 import type { ReviewFile, ReviewResult } from "./types";
 
 type Ask = (system: string, user: string) => Promise<string>;
@@ -250,7 +252,7 @@ function inventory(wanted: Wanted[], files: ReviewFile[]): Deliverable[] {
     const free = usable.filter(file => !used.has(file));
     const typed = free.filter(file => kind.ext.includes(extension(file.name)));
     // "floor plan drawing" is satisfied by floor-plan.png.
-    const wantedWords = tokens(item.name).filter((word, i, words) => i === 0 || i < words.length - 1 || !/^(drawing|diagram)$/.test(word));
+    const wantedWords = tokens(item.name.replace(/\b\d+(?:[- ]words?|[- ]pages?)\b/gi, "")).filter((word, i, words) => i === 0 || i < words.length - 1 || !/^(drawing|diagram)$/.test(word));
     // A name such as floor-plan.pdf belongs to the drawing, whatever the file type.
     const claimedElsewhere = (file: ReviewFile) => KINDS.some(other => other !== kind && other.named && other.noun.test(stem(file).join(" ")));
     const generic = wantedWords.length === 1;
@@ -511,7 +513,28 @@ async function extractWithModel(brief: string, tag: "CRITERION" | "DELIVERABLE",
  * Makes at most 2 * MAX_CRITERIA + 2 model requests, one at a time.
  */
 export async function assess(brief: string, files: ReviewFile[], ask: Ask): Promise<ReviewResult> {
-  const { criteria, wanted } = readBrief(brief);
+  const grade = await assessBands(brief, files, ask) ?? gradeSubmission(brief, files);
+  const instructions = grade ? brief.split(/\r?\n/).filter(line =>
+    !/^\s*\d+(?:\.\d+)?\s+points?\s*:/i.test(line) && !/\(\s*\d+(?:\.\d+)?\s+points?\s*\)\s*$/i.test(line)).join("\n") : brief;
+  const { criteria, wanted } = readBrief(instructions);
+  if (grade) {
+    const key = (s: string) => s.trim().toLowerCase();
+    const conflicts = criteria.some(c => {
+      const scored = grade!.criteria.find(g => key(g.name) === key(c.name));
+      return !scored || c.conflict || (c.weight !== null && c.weight !== scored.possible);
+    }) || (criteria.length > 0 && grade.criteria.length !== criteria.length);
+    if (conflicts) {
+      return { criteria:criteria.map(c => ({name:c.name, weight:c.weight, status:"unverified", explanation:"The marking key conflicts with the selected brief. Check the criteria and weights.", evidence:[]})), deliverables:inventory(wanted,files) };
+    }
+    return {
+      grade, deliverables:inventory(wanted, files),
+      criteria:grade.criteria.map(c => ({
+        name:c.name, weight:c.possible, status:c.earned === null ? "unverified" : c.earned === c.possible ? "met" : c.earned === 0 ? "missing" : "partial",
+        explanation:c.checks.map(check => check.reason).join(" "),
+        evidence:c.checks.flatMap(check => check.evidence)
+      }))
+    };
+  }
 
   if (!criteria.length && brief.trim()) {
     for (const item of await extractWithModel(brief, "CRITERION", ask)) {

@@ -7,6 +7,7 @@ import { officeBytes } from "../assistant/officeDeliverables";
 import { contentProblem, extensionOf, filenameProblem } from "../deliverable";
 import { extractWord } from "../sources/docx";
 import type { ReviewFile } from "./types";
+import { inspectSvg } from "./visual";
 
 type Passage = ReviewFile["passages"][number];
 
@@ -253,7 +254,7 @@ function notebookPassages(text: string): Passage[] {
 function supported(name: string): string {
   const extension = extensionOf(name);
   if (!extension || filenameProblem("file." + extension)) {
-    throw Error(`${name} cannot be reviewed. Use PPTX, DOCX, a text or code file, or a Jupyter notebook.`);
+    throw Error(`${name} cannot be reviewed. Use PPTX, DOCX, an SVG drawing, a text or code file, or a Jupyter notebook.`);
   }
   return extension;
 }
@@ -264,6 +265,8 @@ function read(name: string, bytes: Uint8Array): ReviewFile {
   const passages = extension === "pptx" ? slidePassages(bytes)
     : extension === "docx" ? wordPassages(bytes)
     : extension === "ipynb" ? notebookPassages(decode(bytes))
+    // Drawings are read as geometry and labels, not as source markup.
+    : extension === "svg" ? inspectSvg(bytes)
     : linePassages(decode(bytes));
   if (!passages.length) throw Error(`${name} has no readable text.`);
   if (passages.reduce((total, passage) => total + passage.text.length, 0) > MAX_TEXT_CHARS) {

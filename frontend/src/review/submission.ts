@@ -56,6 +56,8 @@ function checkFiles(files: ReviewFile[]): void {
 
 export function findGaps(names: Set<string>, review: ReviewResult): SubmissionGap[] {
   const gaps: SubmissionGap[] = [];
+  if (!review.deliverables.length) gaps.push({kind:"review", name:"Required deliverables", status:"unverified", reason:"No required submission files were identified in the selected instructions."});
+  if (review.grade && review.grade.earned === null) gaps.push({kind:"review",name:"Formative grade",status:"unverified",reason:review.grade.explanation});
   if (review.criteria.length === 0) {
     gaps.push({ kind: "review", name: "Criteria", status: "unverified", reason: "No criteria were reviewed." });
   }
@@ -103,11 +105,12 @@ export async function buildSubmission(files: ReviewFile[], review: ReviewResult)
   const manifest = strToU8(JSON.stringify({
     format: "pantheon-review",
     version: 1,
+    ...(review.grade ? { formativeGrade: review.grade } : {}),
     createdAt: new Date().toISOString(),
     draft,
     notice: draft
       ? "DRAFT PACKAGE. The review found gaps, listed under \"gaps\". Resolve or check them before you submit."
-      : "The review recorded no gaps. This is not a grade. Check the files against the brief before you submit.",
+      : "The review recorded no gaps. Check the files against the brief before you submit.",
     files: listed,
     gaps,
     criteria,
