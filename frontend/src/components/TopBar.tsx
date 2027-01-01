@@ -37,11 +37,11 @@ export default function TopBar({
   return (
     <header className="topbar">
       <div className="topbar-left">
-        <button type="button" className="brand" onClick={onHome} aria-label="CourseworkAgent home">
+        <button type="button" className="brand" onClick={onHome} aria-label="Pantheon home">
           <span className="brand-mark" aria-hidden="true">
             <Layers size={16} strokeWidth={2.25} />
           </span>
-          <span className="brand-name">CourseworkAgent</span>
+          <span className="brand-name">Pantheon</span>
         </button>
         {project && (
           <>

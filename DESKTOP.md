@@ -7,7 +7,7 @@ The app opens on Home. Drop files onto the upload button or into an open project
 I'm using the source build here. The downloadable Preview 1 still labels private notes as Chats and has no source picker or AI connection.
 
 1. Open **New project**. Choose **Upload coursework files** to start with your brief, instructions or rubric. Review the suggested details. Review the suggested date and submission time against the source. Missing years and conflicting dates need confirmation. You can also choose **Enter details manually**. University and module are optional. They give the local model context when you send a question. Entering a name does not sign you in or fetch a syllabus.
-2. For more files, choose **Add sources** on the project page or use **+** under **Sources**. Select PDF, DOCX, XLSX, CSV, TSV, HTML, Markdown or text files. The app stores extracted text, PDF page labels and Excel sheet names and cell references. Document inputs support up to 16 MiB with a 1 MiB extracted text limit. Scanned documents need OCR. Word headers, footnotes, embedded images and spreadsheet formatting are outside the reader’s current coverage.
+2. For more files, choose **Add sources** on the project page or use **+** under **Sources**. Select PDF, DOCX, XLSX, CSV, TSV, HTML, Markdown or text files. The app stores extracted text, PDF page labels and Excel sheet names and cell references. Document inputs support up to 16 MiB with a 1 MiB extracted text limit. PDF pages with little or no text are read offline with Windows OCR, using an installed recognizer language, for up to 50 pages per file. Check OCR text against the original. Word headers, footnotes, embedded images and spreadsheet formatting are outside the reader’s current coverage.
 3. Open the filename in **Sources**. HTML keeps headings, lists and tables. Scripts, external resources and embedded media are stripped from the view. Text and Markdown open as text. Ctrl+F searches the open file.
 4. Choose **AI Chat**. Start a trusted local model service, select Magnitude or Ollama and click **Connect**. Choose an available model. With a brief attached, the suggested question fills the composer. Edit it or write your own and press **Send**.
 5. Click a filename under a reply to open the passage sent with the question. The yellow highlight clears after three seconds. These links show what the model received. Check the answer against the original instructions.
@@ -30,7 +30,7 @@ Home shows the database path. Closing the app waits for pending edits. The deskt
 - For a fresh setup, run the executable from a folder on D: and keep its adjacent `.local` directory with it. A plain `.courseworkagent-root` file in a parent folder selects that folder's `.local` instead. With no marker, an existing Preview 1 database on D: takes priority.
 - The workspace limit is 32 MiB. One prior save can help recover an unreadable snapshot. It shares the same drive. If another window saved first, keep your unsaved text and reopen the latest version.
 - Restore projects, note threads and working documents from Trash. Permanent deletion also clears the recovery copy. Removing an imported source is permanent for that copy. It leaves the original file and existing chat replies intact.
-- Model selection lives in the local WebView profile. Notes and working documents aren't included in chat requests. Local storage isn't encrypted by this app.
+- Model selection lives in the local WebView profile. Notes and working documents aren't included in chat requests. The workspace database isn't encrypted by this app. Remembered API keys are.
 
 ## Prerequisites
 
@@ -72,3 +72,33 @@ This starts Vite on `http://127.0.0.1:1420` (loopback only) and opens the app wi
 against it with hot reload.
 
 Installer bundling is disabled (`bundle.active` is `false`) at this stage.
+
+### Connect the desktop preview to ChatGPT
+
+In a project, open the gear beside the chat model and select **Web connections**. Enter the OpenAI tunnel ID and its runtime key, then choose **Connect project to ChatGPT**. Only readable sources from this project are shared. The client gets its key through its process environment. The key field clears after startup. Choose **Save project tunnel ID** to remember the ID for this project before entering a key. A tunnel ID saved by an earlier build was shared by all projects, so enter and save it again in the project that should use it. **Open ChatGPT** uses the Windows default HTTPS browser. Disconnect before changing projects or refreshing the snapshot.
+
+To set this up once, tick **Remember this key for this project and tunnel ID** before connecting. **Reconnect automatically when I open this project** is a separate opt-in. It shares the project's readable sources each time you open it and shows a notice. It never replaces another project's connection. **Disconnect** pauses it, including after a restart, until you connect that project again. **Forget saved tunnel key** removes the key and turns it off. Deleting a project permanently removes both.
+
+### Chat with OpenAI or Claude
+
+No tunnel is needed. Open the gear beside the chat model, stay on **Models and providers**, pick **OpenAI API**, enter an API key and choose **Save and connect**. Pick a model from the list. After a restart the app reconnects with the saved key and your chosen model. **Use for this session only** keeps the key in memory until the app closes. **Forget API key** removes it. Magnitude stays the default until you choose another provider. Claude API works the same way.
+
+### Saved keys
+
+Saved keys are encrypted with Windows DPAPI for your Windows account and stored in `credentials` beside the workspace database. Provider keys and tunnel keys are separate files. They only decrypt in the same workspace folder, so enter them again after moving it. Other software running under your Windows account could decrypt them.
+
+Once the status reads **Tunnel ready**, open ChatGPT Plugins and add a custom MCP server using the same tunnel and the main channel. Try searching a distinctive phrase in the brief and ask ChatGPT to read the passage and return its citation. Paste that citation into **Open cited source** in Pantheon.
+
+For a developer build, place the official Windows tunnel-client.exe and node.exe in a tunnel-tools folder beside Pantheon.exe. The local studio preview includes both. See the [OpenAI setup guide](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels) for workspace access and key permissions.
+
+### Run a local table audit
+
+Import a CSV or TSV, open AI Chat, then expand **Local tools · Table audit**. Pantheon looks up Windows PowerShell and shows its version. Choose a dataset and select **Run table audit…** to inspect the executable and input before approval. The fixed script reads the imported text through standard input and returns a report. Results show record and line numbers for malformed data. Inputs are limited to 1 MiB and each audit can run for up to 45 seconds. Results are visible in the open panel for the session.
+
+### Create a deliverable in Work
+
+Open **AI Chat**, connect a model and expand **Generate deliverable**. Name the file and describe what the brief requires. Review the proposed contents and select **Accept into Work**. To revise it, generate another preview using the same filename. Pantheon shows the changes and checks whether the original has been edited since generation.
+
+**Version history** in the Work editor lets you save the current text or restore an earlier version. Restoring also keeps the text you replaced. **Download file** exports the accepted file under the workspace on D: and shows the full path. Every export gets its own folder so the exact filename can be reused.
+
+Word reports support headings and paragraphs. For PowerPoint, each top-level Markdown heading starts a slide. Code and notebook files can be inspected in Work. Generating one does not execute it. Drafts waiting for approval are session-only; accepted files and their version histories are saved.

@@ -27,8 +27,8 @@ export function suggestDetails(files: SourceFile[]) {
     const lines = sourceLines(file.filename, file.content)
       .split(/\r?\n/).map(s => s.replace(/[*#_]/g, "").replace(/\s+/g, " ").trim()).filter(Boolean);
     for (let i = 0; i < lines.length; i++) {
-      const line = lines[i];
-      if (/^Page \d+$|^Sheet: /i.test(line)) continue;
+      const line = /\.docx$/i.test(file.filename) ? lines[i].replace(/^Section: /, "") : lines[i];
+      if (/^Page \d+$|^Sheet: |^\[(?:OCR|Unreadable page)\b/i.test(line)) continue;
       const next = lines[i+1] ?? "";
       const label = line.match(/^(?:(?:coursework|assignment|assessment|project) )?(title|institution|university|module(?: name| title| code)?)\s*(?:[:–-]\s*(.*)|$)/i);
       if (label) {

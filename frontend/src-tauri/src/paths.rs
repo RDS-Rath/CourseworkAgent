@@ -166,7 +166,7 @@ pub fn prepare_under(drive_root: &Path, username: &str, test_mode: bool) -> Resu
     Ok(paths)
 }
 
-fn ensure_plain(path: &Path, directory: bool) -> Result<(), String> {
+pub(crate) fn ensure_plain(path: &Path, directory: bool) -> Result<(), String> {
     let meta = fs::symlink_metadata(path).map_err(|_| FOLDER_UNAVAILABLE.to_string())?;
     let expected_kind = if directory { meta.is_dir() } else { meta.is_file() };
     if is_redirected(&meta) || !expected_kind {

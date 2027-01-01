@@ -1,12 +1,23 @@
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent, KeyboardEvent } from "react";
 import { topicPrompt, planPrompt, revisionPrompt } from "./briefAnalysis";
-import AgentConnection from './AgentConnection';
+import { Settings } from "lucide-react";
+import { invoke } from "@tauri-apps/api/core";
+import WebProject from "./WebProject";
+import Modal from "../components/Modal";
 import BriefReview from "./BriefReview";
+import DatasetCheck from "./DatasetCheck";
+import ReviewPanel from "../review/ReviewPanel";
+import DeliverablePanel from "./DeliverablePanel";
+import type { Deliverable } from "../deliverable";
+import GuidedRun, { DECISION_LIMIT } from "./GuidedRun";
+import type { DecisionMode, GuidedRunHandle } from "./GuidedRun";
+import type { SavedRun, WorkDoc } from "../types";
 import { buildRequest, assignmentContext } from "./context";
 import type { ChatMessage } from "./context";
 import { visibleSourceText } from "../sources/SourceReader";
-import { errorCode, isDesktop, listLocalModels, localChat } from "./ollama";
+import { connectProvider, errorCode, isDesktop, listLocalModels, localChat } from "./ollama";
+import { pickModel, pickProvider } from "./models";
 import type { LocalModel, Provider } from "./ollama";
 import "./AssistantPane.css";
 
@@ -17,14 +28,21 @@ interface AssistantPaneProps {
     institution: string;
     module: string;
     sources?: { id: number; filename: string; content: string }[];
+    createdAt: Date;
   };
+  documents: WorkDoc[];
+  activeDocId: number | null;
+  onAccept: (proposal: Deliverable) => void;
+  onApply: (id: number, expectedBody: string, body: string) => void;
+  run?: SavedRun;
+  onRun: (run: SavedRun) => void;
   messages: ChatMessage[];
   draft: string;
   onDraft: (value: string) => void;
   onMessages: (messages: ChatMessage[]) => void;
   approvedPlans: string[];
   onSavePlan: (body: string) => void;
-  onSource: (id: number, query: string) => void;
+  onSource: (id: number, query: string, occurrence?: number) => void;
 }
 
 const MODEL_KEY = "courseworkagent.assistant.model";
@@ -32,13 +50,20 @@ const PROVIDER_KEY = "courseworkagent.assistant.provider";
 const UNKNOWN_ERROR = "Local AI chat failed. (code: unknown)";
 
 type CheckState = "idle" | "checking" | "ready" | "error";
+type KeyStatus = "none" | "session" | "saved" | "unreadable";
+
+const KEY_STATUS_TEXT: Record<KeyStatus, string> = {
+  none: "No key saved.",
+  session: "Key held until the app closes.",
+  saved: "Key saved for your Windows account in this workspace.",
+  unreadable: "The saved key cannot be read here. Forget it or enter it again.",
+};
 
 function savedProvider(): Provider {
   try {
-    const provider = window.localStorage.getItem(PROVIDER_KEY);
-    return provider === "magnitude" || provider === "ollama" ? provider : "magnitude";
+    return pickProvider(window.localStorage.getItem(PROVIDER_KEY));
   } catch {
-    return "magnitude";
+    return pickProvider(null);
   }
 }
 
@@ -83,9 +108,11 @@ function WorkingIndicator({ label }: { label: string }) {
   );
 }
 
-export default function AssistantPane({ project, messages, draft, onDraft, onMessages, onSource, onSavePlan, approvedPlans }: AssistantPaneProps) {
+export default function AssistantPane({ project, run, onRun, documents, activeDocId, onAccept, onApply, messages, draft, onDraft, onMessages, onSource, onSavePlan, approvedPlans }: AssistantPaneProps) {
   const desktop = isDesktop();
-  const [cli, setCli] = useState<"codex" | "claude" | null>(null);
+  const [settings, setSettings] = useState(false);
+  const [webError, setWebError] = useState("");
+  const settingsRef = useRef<HTMLDialogElement>(null);
   const mountedRef = useRef(true);
   const scrollRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -97,10 +124,33 @@ export default function AssistantPane({ project, messages, draft, onDraft, onMes
   const [checkError, setCheckError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
+  // While the planner waits for an answer, the composer sends that answer and not a chat message.
+  const guidedRef = useRef<GuidedRunHandle>(null);
+  const [decisionMode, setDecisionMode] = useState<DecisionMode>("none");
 
   const [choice,setChoice] = useState("");
   const [change,setChange] = useState("");
-  const providerName = provider === "magnitude" ? "Magnitude" : "Ollama";
+  const providerName = { magnitude: "Magnitude", ollama: "Ollama", openai: "OpenAI", anthropic: "Claude" }[provider];
+  const hosted = provider === "openai" || provider === "anthropic";
+  const [section, setSection] = useState<"models" | "web">("models");
+  const [keyStatus, setKeyStatus] = useState<KeyStatus>("none");
+  const [keyDraft, setKeyDraft] = useState("");
+  const [modelNote, setModelNote] = useState("");
+  // Bumped whenever the provider changes so a late model list is ignored.
+  const checkRef = useRef(0);
+  // A remembered or session key reconnects the chosen hosted provider without opening Settings.
+  useEffect(() => {
+    if (!desktop || !hosted) return;
+    let active = true;
+    void invoke<KeyStatus>("provider_key_status", { provider })
+      .then((status) => {
+        if (!active) return;
+        setKeyStatus(status);
+        if (status === "saved" || status === "session") void checkModels();
+      })
+      .catch(() => { if (active) setKeyStatus("none"); });
+    return () => { active = false; };
+  }, [provider]);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -117,36 +167,73 @@ export default function AssistantPane({ project, messages, draft, onDraft, onMes
   const lastMessage = messages.length > 0 ? messages[messages.length - 1] : undefined;
   const checking = checkState === "checking";
   const unreachable = checkState === "error" && errorCode(checkError) === `${provider}-unreachable`;
-  const showSetup = desktop && ((checkState === "ready" && models.length === 0) || unreachable);
-  const canSend = desktop && checkState === "ready" && selectedModel !== "" && draft.trim() !== "" && !pending;
+  const showSetup = desktop && !hosted && ((checkState === "ready" && models.length === 0) || unreachable);
+  const chatReady = desktop && checkState === "ready" && selectedModel !== "" && draft.trim() !== "" && !pending;
+  const answerReady = desktop && decisionMode === "awaiting" && checkState === "ready" && selectedModel !== ""
+    && draft.trim() !== "" && draft.trim().length <= DECISION_LIMIT && !pending;
+  const canSend = decisionMode === "none" ? chatReady : answerReady;
   const canRetry = desktop && checkState === "ready" && selectedModel !== "" && !pending && lastMessage?.role === "user";
 
-  async function checkModels(): Promise<void> {
-    if (!desktop) return;
+  async function checkModels(load = () => listLocalModels(provider)): Promise<boolean> {
+    if (!desktop) return false;
+    const check = ++checkRef.current;
     setCheckState("checking");
     setCheckError(null);
+    setModelNote("");
     try {
-      const nextModels = await listLocalModels(provider);
-      if (!mountedRef.current) return;
+      const nextModels = await load();
+      if (!mountedRef.current || check !== checkRef.current) return false;
       setModels(nextModels);
       const saved = savedModel(provider);
-      setSelectedModel(saved && nextModels.some((model) => model.name === saved) ? saved : nextModels[0]?.name ?? "");
+      const picked = pickModel(saved, nextModels);
+      setSelectedModel(picked);
+      if (picked && !saved) storeModel(provider, picked);
+      else if (picked && picked !== saved) setModelNote(`${saved} is no longer offered. Using ${picked}.`);
       setHasChecked(true);
       setCheckState("ready");
+      return true;
     } catch (err) {
-      if (!mountedRef.current) return;
+      if (!mountedRef.current || check !== checkRef.current) return false;
       setModels([]);
       setSelectedModel("");
       setCheckError(messageFromError(err));
       setHasChecked(true);
       setCheckState("error");
+      return false;
+    }
+  }
+
+  async function saveAndConnect(remember: boolean): Promise<void> {
+    const connected = await checkModels(() => connectProvider(provider, keyDraft, remember));
+    if (!connected || !mountedRef.current) return;
+    setKeyDraft("");
+    setKeyStatus(remember ? "saved" : "session");
+  }
+
+  async function forgetKey(): Promise<void> {
+    setWebError("");
+    try {
+      await invoke("forget_provider_key", { provider });
+      checkRef.current += 1;
+      setKeyStatus("none");
+      setModels([]);
+      setSelectedModel("");
+      setCheckError(null);
+      setModelNote("");
+      setHasChecked(false);
+      setCheckState("idle");
+    } catch {
+      setWebError("Could not remove the saved key.");
     }
   }
 
   function chooseProvider(nextProvider: Provider): void {
     if (nextProvider === provider) return;
+    checkRef.current += 1;
     setProvider(nextProvider);
     storeProvider(nextProvider);
+    setKeyStatus("none");
+    setModelNote("");
     setCheckState("idle");
     setHasChecked(false);
     setModels([]);
@@ -192,8 +279,18 @@ export default function AssistantPane({ project, messages, draft, onDraft, onMes
     void requestReply(next,text,selectedModel);
   }
 
+  // Sends the composer text to the paused run. The draft is cleared only once the answer is recorded.
+  async function answerPlanner(): Promise<void> {
+    const accepted = await guidedRef.current?.answer(draft.trim());
+    if (accepted && mountedRef.current) onDraft("");
+  }
+
   function send(): void {
     if (!canSend) return;
+    if (decisionMode === "awaiting") {
+      void answerPlanner();
+      return;
+    }
     const text = draft.trim();
     const next: ChatMessage[] = [...messages, { role: "user", content: text }];
     onMessages(next);
@@ -204,6 +301,12 @@ export default function AssistantPane({ project, messages, draft, onDraft, onMes
   function retry(): void {
     if (!canRetry || !lastMessage) return;
     void requestReply(messages, lastMessage.content, selectedModel);
+  }
+
+  async function openWeb(provider: "openai" | "anthropic") {
+    setWebError("");
+    try { await invoke("open_provider_web", { provider }); }
+    catch (error) { setWebError(String(error)); }
   }
 
   function onSubmit(event: FormEvent<HTMLFormElement>): void {
@@ -222,7 +325,7 @@ export default function AssistantPane({ project, messages, draft, onDraft, onMes
     <section className="assistant-pane" aria-label="Local AI chat">
       <header className="ap-header">
         <div className="ap-heading">
-          <h1>Local AI chat</h1>
+          <h1>{hosted ? providerName + " chat" : "Local AI chat"}</h1>
 
         </div>
       </header>
@@ -259,6 +362,8 @@ export default function AssistantPane({ project, messages, draft, onDraft, onMes
       <div className="ap-thread-scroll" ref={scrollRef} role="log" aria-live="polite" aria-label="Local AI conversation">
         <div className="ap-thread-inner">
 
+          {desktop && !!project.sources?.length && <GuidedRun key={project.id} ref={guidedRef} project={project} saved={run} onSave={onRun} documents={documents} onApply={onApply} onKeep={onSavePlan} provider={provider} model={selectedModel} disabled={!selectedModel || checkState !== "ready" || pending} onSource={onSource} onDecisionMode={setDecisionMode} />}
+          {desktop && <DatasetCheck key={project.id} sources={project.sources ?? []} />}
           {!!project.sources?.length && <BriefReview sources={project.sources} onSource={onSource} disabled={pending} onRequest={requestPlan} />}
           {messages.length === 0 && !pending && (
             <div className="ap-empty">
@@ -279,7 +384,7 @@ export default function AssistantPane({ project, messages, draft, onDraft, onMes
                   key={index}
                   className={message.role === "user" ? "ap-message ap-message-user" : "ap-message ap-message-assistant"}
                 >
-                  <span className="ap-role">{message.role === "user" ? "You" : "Local AI"}</span>
+                  <span className="ap-role">{message.role === "user" ? "You" : "Assistant"}</span>
                   <p className="ap-text">
                     {message.role === "user" ? message.content :
                       message.content.split(/(\*\*[^*\n]+\*\*)/g).map((part, n) =>
@@ -319,9 +424,11 @@ export default function AssistantPane({ project, messages, draft, onDraft, onMes
               ))}
             </ol>
           )}
+          {desktop && <ReviewPanel key={"review-"+project.id} project={project} documents={documents} provider={provider} model={selectedModel} ready={checkState === "ready" && !pending} />}
+          {desktop && <DeliverablePanel key={project.id} project={project} documents={documents} activeDocId={activeDocId} provider={provider} model={selectedModel} disabled={!selectedModel || checkState !== "ready" || pending} onAccept={onAccept} />}
           {pending && (
             <div className="ap-thinking">
-              <WorkingIndicator label="Local AI is thinking" />
+              <WorkingIndicator label="Preparing reply" />
             </div>
           )}
           {!pending && lastMessage?.role === "user" && (
@@ -341,46 +448,64 @@ export default function AssistantPane({ project, messages, draft, onDraft, onMes
         </div>
       </div>
 
-      {cli && <AgentConnection key={project.id} agent={cli} onClose={() => setCli(null)} project={project} onSource={onSource} />}
+      {settings && <Modal dialogRef={settingsRef} titleId="model-settings" title="Pantheon settings" closeLabel="Close model settings" onClose={() => { setKeyDraft(""); setSettings(false); }}>
+        <div className="cli-setup">
+          <nav className="settings-tabs" aria-label="Settings sections"><button type="button" aria-pressed={section === "models"} onClick={() => setSection("models")}>Models and providers</button><button type="button" aria-pressed={section === "web"} onClick={() => setSection("web")}>Web connections</button></nav>
+          {section === "models" && <><h3>Models and providers</h3>
+          <label>Provider <select value={provider} disabled={checking || pending}
+            onChange={event => { setKeyDraft(""); chooseProvider(event.target.value as Provider); }}>
+            <option value="magnitude">Magnitude</option>
+            <option value="ollama">Ollama</option><option value="openai">OpenAI API</option><option value="anthropic">Claude API</option>
+          </select></label>
+          {(!hosted || keyStatus === "saved" || keyStatus === "session") &&
+          <button type="button" className="btn btn-secondary btn-small" disabled={!desktop || checking || pending}
+            onClick={() => void checkModels()}>{checking ? "Checking…" : hasChecked ? "Refresh models" : "Connect"}</button>}
+          {hosted && <><label>{providerName} API key <input type="password" autoComplete="off" value={keyDraft} onChange={event => setKeyDraft(event.target.value)} /></label>
+            <p>Chat connects directly to {providerName}. No tunnel is needed, and this key is separate from any tunnel key. Sending a message shares its project context and uses your API billing.</p>
+            <button type="button" className="btn btn-primary btn-small" disabled={!desktop || !keyDraft.trim() || checking || pending} onClick={() => void saveAndConnect(true)}>{checking ? "Connecting…" : "Save and connect"}</button>
+            <button type="button" className="btn btn-secondary btn-small" disabled={!desktop || !keyDraft.trim() || checking || pending} onClick={() => void saveAndConnect(false)}>Use for this session only</button>
+            <p role="status">{KEY_STATUS_TEXT[keyStatus]}</p>
+            {keyStatus !== "none" && <button type="button" className="btn btn-secondary btn-small" disabled={checking || pending} onClick={() => void forgetKey()}>Forget API key</button>}</>}
+          {models.length > 0 && <label>Model <select value={selectedModel} disabled={pending}
+            onChange={event => { setSelectedModel(event.target.value); storeModel(provider, event.target.value); setModelNote(""); }}>
+            {models.map(model => <option key={model.name} value={model.name}>{model.label}</option>)}
+          </select></label>}
+          <p role="status">{checkError ?? (models.length ? models.length + " models available. " + modelNote : "")}</p>
+          </>}
+          {section === "web" && <><h3>Web connections</h3>
+          <p>Continue in your browser and sign in with the provider there.</p>
+          <WebProject key={project.id} project={project} onSource={(id,text)=>{setSettings(false);onSource(id,text);}} />
+          <button type="button" className="btn btn-secondary btn-small" onClick={() => void openWeb("openai")}>Open ChatGPT</button>
+          <button type="button" className="btn btn-secondary btn-small" onClick={() => void openWeb("anthropic")}>Open Claude</button>
+          </>}
+          {webError && <p role="alert">{webError}</p>}
+        </div>
+      </Modal>}
       <form className="ap-composer" onSubmit={onSubmit}>
         <textarea
           ref={textareaRef}
           value={draft}
           rows={3}
-          maxLength={3000}
-          placeholder="Ask about this project"
+          maxLength={decisionMode === "none" ? 3000 : DECISION_LIMIT}
+          placeholder={decisionMode === "none" ? "Ask about this project" : "Answer the planner's question"}
           aria-label="Message local AI"
+          disabled={decisionMode === "sending"}
           onChange={(event) => onDraft(event.target.value)}
           onKeyDown={onComposerKeyDown}
         />
+        {decisionMode !== "none" && <p>{draft.trim().length} of {DECISION_LIMIT} characters</p>}
         <div className="ap-composer-row">
           <div className="agent-toolbar">
-            <select aria-label="Choose an agent" className="agent-picker" value={provider} disabled={!desktop || checking || pending}
-              onChange={event => {
-                const value = event.target.value;
-                if (value === "claude" || value === "codex") setCli(value);
-                else if (value === "magnitude" || value === "ollama") chooseProvider(value);
-              }}>
-              <optgroup label="Chat on this device"><option value="magnitude">Magnitude</option><option value="ollama">Ollama</option></optgroup>
-              <optgroup label="External CLI setup"><option value="codex">Codex CLI…</option><option value="claude">Claude Code…</option></optgroup>
-            </select>
-        <div className="ap-connect-row">
-          <button
-            type="button"
-            className="btn btn-secondary btn-small ap-check"
-            aria-label={hasChecked ? `Refresh ${providerName} models` : `Connect to ${providerName}`}
-            disabled={!desktop || checking || pending}
-            onClick={() => void checkModels()}
-          >
-            {hasChecked ? "Refresh" : "Connect"}
-          </button>
-          {checking && <WorkingIndicator label="Checking" />}
+            <button type="button" className="icon-btn" aria-label="Model settings" title="Pantheon settings" onClick={() => setSettings(true)}><Settings size={16} /></button>
+            {models.length === 0 && <button type="button" className="btn btn-secondary btn-small" onClick={() => setSettings(true)}>{providerName} · Choose model</button>}
           {checkState === "ready" && models.length > 0 && (
             <label className="ap-model-label">
-              <span>Model</span>
+
               <select
                 value={selectedModel}
                 title={selectedModel}
+                aria-label="Chat model"
+                className="agent-picker"
                 disabled={pending}
                 onChange={(event) => {
                   setSelectedModel(event.target.value);
@@ -395,7 +520,6 @@ export default function AssistantPane({ project, messages, draft, onDraft, onMes
               </select>
             </label>
           )}
-        </div>
           </div>
           <button type="submit" className="btn btn-primary" disabled={!canSend}>
             Send

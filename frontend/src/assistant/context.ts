@@ -300,7 +300,7 @@ export function buildRequest(
   }));
   while (recent.length > 0 && recent[0].role !== "user") recent.shift();
 
-  const lines = ["You are a study assistant running locally on the student's computer."];
+  const lines = ["You are a study assistant helping the student with their project."];
   const title = cleanField(project.title);
   const institution = cleanField(project.institution);
   const moduleName = cleanField(project.module);
