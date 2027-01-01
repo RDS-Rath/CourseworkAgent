@@ -1,33 +1,31 @@
-# Pantheon (formerly CourseworkAgent)
+# Pantheon
 
-A Windows workspace for reading coursework briefs, checking requirements against the source and developing an editable work plan with a local AI model.
+Pantheon is a Windows coursework workspace. Start with a brief, follow each requirement back to its source, work with local AI agents and check the finished files against the rubric.
 
-**[Download the Windows installer](https://github.com/RDS-Rath/CourseworkAgent/releases/tag/v0.1.0-preview.2)** · [Build from source](DESKTOP.md) · [Feature list](featurelist.md)
+**[Download Pantheon Preview 3 for Windows x64](https://github.com/RDS-Rath/CourseworkAgent/releases/download/v0.1.0-preview.3/Pantheon-0.1.0-preview.3-windows-x64-setup.exe)** · [Release notes and checksum](https://github.com/RDS-Rath/CourseworkAgent/releases/tag/v0.1.0-preview.3)
 
-## Pantheon preview
+The unsigned installer requires WebView2 and a writable D: drive. Open **CourseworkAgent.exe** in the install folder to launch Pantheon. For AI chat, connect Magnitude, Ollama or your own provider in Settings. The included studio scoring demo runs locally without a model account.
 
-Choose a model beside chat and configure OpenAI or Claude in Settings. API keys last for the app session. These changes are available in the [development preview](https://github.com/RDS-Rath/CourseworkAgent/pull/55). The Windows installer above is still CourseworkAgent Preview 2.
+## Try the studio demo
 
-## Example: a community art studio
+A design brief asks for a 1:50 floor plan and a 300-word rationale. The installer includes the brief, a supplementary demo marking key and two finished files under **Examples → Community art studio**.
 
-A spatial design student has a 12 m × 8 m shell to turn into an art studio. The fictional brief asks for a dimensioned floor plan and a 300-word rationale. The room schedule allocates 48 m² to a workshop, 24 m² to a gallery and the rest to storage, circulation and services. [Try the two sample files](examples/studio-floor-plan)
+1. Create a project with **Studio brief.html** and **Assessment rubric.txt**.
+2. Open **Rubric review and submission** and select both sources. Add **Design rationale.txt** on its own. The drawing is missing and the rationale earns 25/100.
+3. Add **Dimensioned floor plan.svg** and review again. Expand a rule to see its evidence or inspect the drawing itself. The complete pair earns 100/100 against the six demo checks.
+4. Export the ZIP. It contains the two original files and a manifest with their hashes, the marks and the supporting evidence.
 
-![Dark desktop workspace showing the original studio brief beside three marking criteria, with spatial layout highlighted](docs/images/studio-brief-dark.png)
+![Pantheon showing the floor plan beside the original studio brief](docs/images/studio-inspection.png)
 
-Clicking **Spatial layout: 40%** highlights the sentence in the brief. The student can then ask for a work plan, request changes and approve a copy under **Work**.
+![Six studio grading checks with their marks in the desktop app](docs/images/studio-grade.png)
 
-![Dark desktop workspace with the approved studio work plan in the editor and the model conversation beside it](docs/images/studio-plan-dark.png)
+## What else can I try?
 
-The approved document is a plan for completing the assignment. Drawing the floor plan is the student's next task.
+- Import an assignment folder, scanned PDF, Word rubric or spreadsheet. Follow citations back to their pages or sections. [Library assignment](examples/milestone-3)
+- Approve a work plan, answer an agent in chat and resume a paused run. [Studio agent run](docs/images/studio-run-decision.png)
+- Run an approved local table audit and inspect the row behind a failure. [Audit examples](examples/table-audit)
+- Generate and revise Word, PowerPoint, Python and notebook files. [Studio handover](examples/studio-handover)
 
-## In the current source build
-
-The agent picker starts with Magnitude. Short briefs fit directly in chat context. For longer coursework the app combines matching passages with requirement locations cached on the device. Citations open the original source.
-
-Choose Codex CLI or Claude Code to connect a project to an external agent. On Windows the app checks for the Store installation of Codex when it is missing from PATH. Preview 2 remains the packaged download.
-
-## Try it
-
-Install the unsigned preview on a writable D: drive with WebView2. Open **New project** and drop the two files from the installer's **Examples** folder onto the upload button. **Link a local folder** at the bottom lets you browse a folder and import individual files later. Local AI chat works with Magnitude or Ollama.
+[Windows guide](DESKTOP.md) · [Milestones and remaining work](featurelist.md) · [Architecture](DESIGN.md) · [Build log](docs/build-log.md)
 
 Copyright © 2026 Rishidevrath Shetty. All rights reserved. [Personal preview licence](LICENSE).

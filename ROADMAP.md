@@ -1,8 +1,18 @@
 # Desktop delivery roadmap
 
-Milestone 5 is in preview on [PR #55](https://github.com/RDS-Rath/CourseworkAgent/pull/55). The next acceptance check is to connect ChatGPT to the synthetic studio project, search its brief, read the cited passage and open that citation in Pantheon. See the [build log](docs/build-log.md) for outstanding provider checks.
+Preview 3 includes milestones 1 to 4 and 6 to 9 within the tested desktop scope. Milestone 5 is partial. Next, verify live OpenAI and Anthropic replies and a ChatGPT tunnel search through to the cited passage. Additional execution environments and file formats are future extensions. [Milestone status](featurelist.md)
 
-I can now close the app and pick up where I left off. I can also import a brief and ask a local model about it. Next I want to see which requirements the model found and which ones it missed. See the [feature list](featurelist.md) for what works and [handoff](HANDOFF.md) for the active branches.
+## Coursework milestone 3
+
+The Windows intake check is complete for the [library booking assignment](examples/milestone-3). Drop all eight files into New project. Check the deadline, read the OCR label on page 2 of the mixed PDF and click the accessibility requirement in the Word rubric. The expected passages are listed with the samples.
+
+## Coursework milestone 6
+
+Verified guided and autonomous coordination with local Magnitude on Windows. A pending planner question or finished stage survives restart. A student's answer goes through the normal chat composer. Each proposal is tied to the original Work text so accepting one preserves competing edits as separate proposals. [Checks and limitations](HANDOFF.md#milestone-6-agent-coordination)
+
+## Coursework milestone 7
+
+Verified the first approved external tool workflow with Windows PowerShell. [Success and failure evidence](HANDOFF.md#milestone-7-software-verification)
 
 ## D1 · Launch a local desktop workspace
 
@@ -73,3 +83,5 @@ Only start when a use case requires shared storage or durable remote execution. 
 - Before any approved cloud trial, document the infrastructure plan, service limits, cleanup and residual-resource check. Keep experimental GPU or cluster work outside the default deployment.
 
 Milestone 5 adds project-scoped source tools for CLI agents. Milestone 6 follows with planner delegation, guided and autonomous runs, pause, cancel, resume and conflict checks for concurrent work.
+
+Milestone 9 starts with evidence from actual submission files and a ZIP that records outstanding requirements. Check the two studio deck revisions separately. The desktop studio demo now inspects SVG geometry and labels, scores explicit rules and exports a verified complete package. Unreadable or unsupported criteria can withhold a grade. [Run the demo](examples/studio-review/complete)

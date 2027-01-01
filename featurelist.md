@@ -1,6 +1,6 @@
 # Feature list
 
-Milestone 5 preview: OpenAI and Claude have session-only key fields in Settings. Project source search and passage reading pass local MCP checks. Successful hosted replies and a live ChatGPT connector round trip are still pending. [Build evidence](docs/build-log.md)
+Preview 3 ships the tested local coursework workflow. Milestone 5 remains partial. The integration notes below the milestone table record earlier checkpoints.
 
 [Roadmap](ROADMAP.md) gives the acceptance tests. [Design](DESIGN.md) describes how the parts fit together.
 
@@ -35,13 +35,13 @@ The checks below track the complete student workflow. Individual desktop feature
 | --- | --- | --- |
 | 1 | Understand the brief and rubric | Verified on a guide-only research project and a weighted coding brief. Open passages for deliverables, marking criteria, constraints and deadlines. Needs checking flags absent categories, missing percentage weights, multiple submission dates and differing weights for the same label. |
 | 2 | Guide the first decision and build a plan | Verified for fixed and open topics. Request a draft directly, or explore three suggested topics and supply a custom choice. Revise in chat and approve a copy in Work. |
-| 3 | Read more coursework formats | PDF page text, DOCX paragraphs, XLSX cells, CSV, TSV and submission time supported. OCR and fuller Word section coverage remain open. |
+| 3 | Read more coursework formats | Verified on Windows with [eight sample files](examples/milestone-3). Imported a native PDF, a scan, a mixed PDF, two Word documents, XLSX, CSV and TSV together. Checked page numbers, nested Word citations, tables and the saved submission time. |
 | 4 | Improve retrieval and source history | Verified. Search full imported text and show skipped sources per reply. Reimporting a changed filename creates a numbered copy. A saved citation still opened its original passage after a same-name reimport in the Windows test. |
-| 5 | Bring your own agent and MCP tools | Pending. Connect a user’s Codex or Claude Code CLI to project-scoped search_sources and read_passage tools and follow its citation in the IDE. |
-| 6 | Coordinate agents | Pending. Test guided and autonomous delegation, visible activity, questions, pause, cancel, resume and concurrent edits. |
-| 7 | Run software and verify results | Pending. Discover installed capabilities, execute one approved workflow, inspect the output and surface a failed run with its logs. |
-| 8 | Create and revise deliverables | Partial. Work supports editable text documents and saving a plan. Generate the files the brief requires, review changes and restore an earlier version. |
-| 9 | Review against the rubric and export | Pending. Have an independent reviewer check actual files per criterion, explain gaps and any formative grade, invalidate stale reviews and export a verified package. |
+| 5 | Provider connections and project MCP tools | Partial. Local source search, passage lookup, citation reopening and per-project tunnel settings are implemented. Remaining acceptance checks are live OpenAI and Anthropic replies and a complete ChatGPT web connector search, read and citation round trip. |
+| 6 | Coordinate agents | Verified in the packaged Windows app with local Magnitude. The planner asks in chat, two specialists draft concurrently and the reviewer checks their work. Restart restored a pending question and a paused stage. Applying one proposal blocked the other from overwriting it. [Run walkthrough](HANDOFF.md#milestone-6-agent-coordination) |
+| 7 | Run software and verify results | Verified in the Windows app. Discovered PowerShell, approved a real CSV audit, inspected counts and checked a malformed row against the error record and line. [Try both inputs](examples/table-audit) |
+| 8 | Create and revise deliverables | Verified for Word, PowerPoint, Python and Jupyter exports in the Windows app. Preview a new file or compare a revision, accept it into Work, then restore a saved version after reopening the project. [Try the studio handover](examples/studio-handover) |
+| 9 | Review against the rubric and export | Complete for supported SVG drawings, text, Office evidence and explicit scoring rules or text bands. Verified a missing plan, a wrong shell dimension, automatic local regrading after edits and a complete ZIP with original files and cited marks. |
 
 ## Current checklist
 
@@ -93,3 +93,15 @@ The composer has one agent dropdown. Magnitude and Ollama use local chat. Codex 
 The desktop checks the native CLI sign-in status when its menu entry opens. Sign-in uses the provider CLI. Students can launch a project session without copying a command. Verified existing Codex sign-in and the suggested deliverables prompt using a synthetic roof-garden brief and local Magnitude.
 
 Short briefs are included in full within the desktop context budget. Longer inputs combine ranked passages with versioned requirement offsets cached locally. Verified cache reuse and source replacement. Confirmed packaged Codex discovery with a restricted PATH, and the official browser login endpoint and localhost callback startup.
+
+Pantheon full-window settings has model providers and web connection sections. OpenAI and Anthropic keys are held in native memory for the current session. The Windows preview verified key set, clear and missing-key rejection. Live paid model calls and an installed ChatGPT tunnel call are pending.
+
+Milestone 5 acceptance remains open until both live providers and a configured official web connector complete a synthetic question and source citation. Added provider error messages, session-key removal, model filtering, request validation and successful response parsing tests. Web connections prepares project snapshots and verifies returned citation versions. Native suite passed 29 tests.
+
+| Milestone 5 preview | Status |
+| --- | --- |
+| Connect and disconnect a project's read-only source snapshot from Web connections using a masked runtime key | Implemented in the local Windows preview |
+| Retrieve the roof garden brief through search_sources and read_passage | Checked locally |
+| Run the same search from ChatGPT through the official tunnel | Awaiting live verification |
+| Remember and forget a tunnel key per project and tunnel ID, with opt-in reconnect on opening the project | Verified in the Windows studio walkthrough with a local test tunnel |
+| Save an OpenAI or Claude key and connect in one action, then restore the provider and model after restart | Windows build, credential storage and model selection tests passed. Live provider reply pending |

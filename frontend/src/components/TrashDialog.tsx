@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { Dispatch } from "react";
+import { invoke, isTauri } from "@tauri-apps/api/core";
 import { File, Folder, MessageSquare, Trash2, Undo2 } from "lucide-react";
 import Modal from "./Modal";
 import { countLabel } from "../projectMeta";
@@ -109,6 +110,9 @@ export default function TrashDialog({ trash, projects, dispatch, onClose }: Tras
               className="btn btn-danger"
               onClick={() => {
                 dispatch({ type: "purgeTrash", id: confirmItem.item.id });
+                if (confirmProject && isTauri()) {
+                  void invoke("forget_project_tunnel", { project: confirmProject.id }).catch(() => {});
+                }
                 setConfirmId(null);
               }}
             >

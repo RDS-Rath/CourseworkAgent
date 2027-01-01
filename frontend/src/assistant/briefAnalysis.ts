@@ -3,7 +3,7 @@ import type { Source } from "./context";
 
 export const categories = ["Deliverables", "Marking criteria", "Constraints", "Deadline", "Topic choice"] as const;
 type Category = typeof categories[number];
-export interface Finding { source: Source; quote: string; category: Category }
+export interface Finding { source: Source; quote: string; category: Category; location: string; row: number }
 
 export function analyseBrief(sources: Source[]) {
   const findings: Finding[] = [];
@@ -12,14 +12,21 @@ export function analyseBrief(sources: Source[]) {
   let hasWeight = false, fixed = false, choice = false;
   for (const source of sources) {
     const lines = sourceLines(source.filename, source.content).split(/\n+/).map(s => s.replace(/\s+/g, " ").trim()).filter(Boolean);
+    let location = "";
+    let row = 0;
     const seen = new Set<string>();
     function add(category: Category, quote: string) {
-      const key = category + quote;
-      if (!seen.has(key)) findings.push({ source, category, quote });
+      const key = JSON.stringify([category, location, quote]);
+      if (!seen.has(key)) findings.push({ source, category, quote, location, row });
       seen.add(key);
     }
     for (let i = 0; i < lines.length; i++) {
+      row = i;
       const line = lines[i];
+      if ((/\.docx$/i.test(source.filename) && line.startsWith("Section: ")) || (/\.pdf$/i.test(source.filename) && /^Page \d+$/.test(line))) {
+        location = line;
+        continue;
+      }
       const before = lines[i - 1] ?? "";
       const weighted = line.match(/\b(\d+(?:\.\d+)?)\s*%/);
       if (weighted && !/\b(?:confidence interval|test split|training split|accuracy target)\b/i.test(line)) {

@@ -1,4 +1,6 @@
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { invoke, isTauri } from "@tauri-apps/api/core";
+import { useAutoReconnect } from "./assistant/useAutoReconnect";
 import TopBar from "./components/TopBar";
 import AppearanceDialog from "./components/AppearanceDialog";
 import HomeScreen from "./components/HomeScreen";
@@ -60,6 +62,7 @@ export default function App() {
     dialog?.name === "removeSource"
       ? removeSourceProject?.sources.find((source) => source.id === dialog.sourceId)
       : undefined;
+  const reconnect = useAutoReconnect(activeProject);
   const onHome = view.name !== "create" && !activeProject;
   const docOpen = activeProject !== undefined && hasCentrePane(activeProject);
 
@@ -95,6 +98,14 @@ export default function App() {
       />
       <SaveAlert workspace={workspace} />
       {intake.notice && <IntakeNotice notice={intake.notice} onDismiss={intake.dismiss} />}
+      {reconnect.notice && (
+        <div className={reconnect.notice.failed ? "intake-notice is-error" : "intake-notice"} role="status">
+          <div className="intake-text"><p>{reconnect.notice.text}</p></div>
+          <button type="button" className="btn btn-secondary btn-small" onClick={reconnect.dismiss}>
+            Dismiss
+          </button>
+        </div>
+      )}
       {activeProject?.folderKey && <FolderBrowser key={activeProject.id} folderKey={activeProject.folderKey} onFiles={files=>intake.importFiles(activeProject.id,files)} />}
       <main onDragOver={e=>{if(activeProject)e.preventDefault();}} onDrop={e=>{if(activeProject){e.preventDefault();intake.importFiles(activeProject.id,Array.from(e.dataTransfer.files));}}} className={activeProject ? "content content-fixed" : "content"}>
         {view.name === "create" ? (
@@ -140,6 +151,7 @@ export default function App() {
           onSave={(draft) => dispatch({ type: "updateProject", projectId: settingsProject.id, draft })}
           onTrash={() => {
             dispatch({ type: "trashProject", projectId: settingsProject.id, now: new Date() });
+            if (isTauri()) void invoke("stop_project_tunnel", { project: settingsProject.id }).catch(() => {});
             closeDialog();
           }}
           onClose={closeDialog}

@@ -60,7 +60,7 @@ export default function ProjectScreen({
   }, []);
 
   const projectId = project.id;
-  const [cite, setCite] = useState<{ projectId: number; sourceId: number; query: string; seq: number } | null>(null);
+  const [cite, setCite] = useState<{ projectId: number; sourceId: number; query: string; occurrence?: number; seq: number } | null>(null);
   const seqRef = useRef(0);
   const currentIdRef = useRef(project.id);
   currentIdRef.current = project.id;
@@ -72,8 +72,9 @@ export default function ProjectScreen({
       institution: project.institution,
       module: project.module,
       sources: project.sources,
+      createdAt: project.createdAt,
     }),
-    [project.id, project.title, project.institution, project.module, project.sources],
+    [project.id, project.title, project.institution, project.module, project.sources, project.createdAt],
   );
 
   useEffect(() => {
@@ -126,7 +127,7 @@ export default function ProjectScreen({
           key={`${source.id}:${activeCite?.seq ?? 0}`}
           filename={source.filename}
           content={source.content}
-          query={activeCite?.query}
+          query={activeCite?.query} occurrence={activeCite?.occurrence}
           onClose={() => dispatch({ type: "closeSource", projectId: project.id })}
         />
       ) : doc ? (
@@ -177,14 +178,20 @@ export default function ProjectScreen({
               onSavePlan={body => dispatch({ type: "newDoc", projectId, initial: { title: "Approved work plan", body } })}
               key={project.id}
               project={assistantProject}
+              documents={project.docs}
+              activeDocId={project.activeDocId}
+              onAccept={(proposal) => dispatch({ type: "acceptDeliverable", projectId, proposal })}
+              onApply={(docId, expectedBody, body) => dispatch({ type: "applyProposal", projectId, docId, expectedBody, body })}
+              run={project.assistant.run}
+              onRun={(run) => dispatch({ type: "saveGuidedRun", projectId, run })}
               messages={project.assistant.messages}
               draft={project.assistant.draft}
               onDraft={(value) => dispatch({ type: "setAssistantDraft", projectId, draft: value })}
               onMessages={(messages) => dispatch({ type: "setAssistantMessages", projectId, messages })}
-              onSource={(sourceId, query) => {
+              onSource={(sourceId, query, occurrence) => {
                 if (currentIdRef.current !== projectId || !project.sources.some((s) => s.id === sourceId)) return;
                 seqRef.current += 1;
-                setCite({ projectId, sourceId, query, seq: seqRef.current });
+                setCite({ projectId, sourceId, query, occurrence, seq: seqRef.current });
                 dispatch({ type: "openSource", projectId, sourceId });
               }}
             />

@@ -1,4 +1,5 @@
 import { unzipSync } from "fflate";
+import { extractWord } from "./docx";
 
 function part(xml: Uint8Array | undefined): Document {
   if (!xml) throw Error("Missing document part");
@@ -16,42 +17,25 @@ function cellText(el: Element) {
 }
 
 export async function extractDocument(filename: string, bytes: ArrayBuffer): Promise<string> {
-  if (/\.pdf$/i.test(filename)) {
-    const pdfjs = await import("pdfjs-dist");
-    const worker = await import("pdfjs-dist/build/pdf.worker.min.mjs?url");
-    pdfjs.GlobalWorkerOptions.workerSrc = worker.default;
-    const task = pdfjs.getDocument({ data: new Uint8Array(bytes), useSystemFonts: true });
-    try {
-      const pdf = await task.promise;
-      const pages: string[] = [];
-      let readable = false;
-      let length = 0;
-      for (let i = 1; i <= pdf.numPages; i++) {
-        const page = await pdf.getPage(i);
-        const { items } = await page.getTextContent();
-        const content = items.map(item => "str" in item ? item.str + (item.hasEOL ? "\n" : " ") : "").join("").trim();
-        readable ||= Boolean(content);
-        pages.push("Page " + i + "\n" + (content || "[No readable text on this page]"));
-        length += pages[pages.length - 1].length;
-        if (length > 1048576) throw RangeError("Text limit");
-        page.cleanup();
-      }
-      return readable ? pages.join("\n\n") : "";
-    } finally { await task.destroy(); }
-  }
+  if (/\.pdf$/i.test(filename)) return (await import("./pdf")).extractPdf(bytes);
 
   const word = /\.docx$/i.test(filename);
+  const skipped = new Set<string>();
   let expanded = 0;
   const files = unzipSync(new Uint8Array(bytes), { filter(entry) {
-    const needed = word ? entry.name === "word/document.xml" :
+    if (word) {
+      const part = /^word\/(header|footer|footnotes|endnotes)\d*\.xml$/.exec(entry.name);
+      if (part) skipped.add(part[1]);
+    }
+    const needed = word ? entry.name === "word/document.xml" || entry.name === "word/styles.xml" :
       /^xl\/(workbook\.xml|_rels\/workbook\.xml\.rels|sharedStrings\.xml|worksheets\/[^/]+\.xml)$/.test(entry.name);
     if (needed) expanded += entry.originalSize;
     if (expanded > 32 * 1024 * 1024) throw RangeError("Expanded document limit");
     return needed;
   }});
   if (word) {
-    const paragraphs = elements(part(files["word/document.xml"]), "p");
-    return paragraphs.map(cellText).filter(Boolean).join("\n");
+    const text = extractWord(files);
+    return text && skipped.size ? text + "\n[Word parts omitted: " + [...skipped].join(", ") + "]" : text;
   }
   const shared = files["xl/sharedStrings.xml"] ? elements(part(files["xl/sharedStrings.xml"]), "si").map(cellText) : [];
   const rels = elements(part(files["xl/_rels/workbook.xml.rels"]), "Relationship");

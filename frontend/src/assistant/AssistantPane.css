@@ -425,3 +425,40 @@
 .cli-setup :is(input,textarea) { width: 100%; box-sizing: border-box; }
 .cli-setup code { overflow-wrap: anywhere; }
 .cli-setup button { justify-self: start; }
+
+.guided-run { border: 1px solid var(--note-border); border-radius: 10px; padding: 12px; margin-block: 8px; }
+.guided-run h2 { font-size: 14px; }
+.guided-run > p { color: var(--text-muted); font-size: 12px; margin-block: 5px; }
+.guided-run > label { display: block; font-size: 12px; margin-block: 5px; }
+.guided-run select { max-width: 100%; }
+.guided-run ol { list-style: none; padding: 0; margin: 8px 0; }
+.guided-run li { border-top: 1px solid var(--note-border); padding-block: 7px; }
+.guided-run summary { cursor: pointer; }
+.guided-run summary span { float: right; color: var(--text-muted); font-size: 12px; }
+.guided-run details p { white-space: pre-wrap; overflow-wrap: anywhere; margin: 8px 0; }
+.deliverable-form { display: grid; gap: 6px; margin-top: 8px; font-size: 12px; }
+.deliverable-form label { display: grid; gap: 4px; }
+.deliverable-form :is(input, textarea) { width: 100%; min-width: 0; box-sizing: border-box; padding: 6px; font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--border-strong); border-radius: 6px; }
+.deliverable-form p { color: var(--text-muted); }
+.file-view { max-height: 16rem; margin: 6px 0; padding: 8px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 6px; }
+.diff-add, .diff-remove { display: inline-block; width: 100%; }
+.diff-add { background: rgba(46, 160, 67, 0.18); }
+.diff-remove { background: rgba(218, 54, 51, 0.18); }
+.diff-skip { color: var(--text-muted); }
+.doc-history { flex: none; max-height: 45%; overflow: auto; padding: 6px 14px; font-size: 12px; background: var(--surface); border-bottom: 1px solid var(--border); }
+.doc-history summary { cursor: pointer; }
+.local-audit pre, .audit-path { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; }
+.local-audit [data-testid="audit-result"] { font-size: 13px; overflow-wrap: anywhere; }
+.guided-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.guided-decision { display: grid; gap: 6px; padding: 10px; margin-bottom: 8px; background: var(--purple-tint); border-radius: 8px; }
+.guided-decision textarea { display: block; width: 100%; box-sizing: border-box; }
+
+dialog:has(#model-settings) { width: min(780px,94vw); max-width:94vw; height:min(650px,86vh); }
+dialog:has(#model-settings) .cli-setup { max-width:620px; margin:0 auto; padding:24px; }
+
+dialog:has(#model-settings) { width:100%; max-width:100%; height:100%; max-height:100%; margin:0; border:0; border-radius:0; background:var(--surface); }
+dialog:has(#model-settings) .dialog-head { padding:18px 5vw; }
+dialog:has(#model-settings) .cli-setup { max-width:680px; padding:clamp(18px,5vw,64px); }
+.settings-tabs { display:flex; gap:8px; border-bottom:1px solid var(--note-border); padding-bottom:12px; }
+.settings-tabs button { background:transparent; color:var(--text); padding:8px 12px; border:1px solid transparent; border-radius:6px; }
+.settings-tabs button[aria-pressed=true] { background:var(--purple-tint); border-color:var(--note-border); }
