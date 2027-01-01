@@ -1,12 +1,16 @@
 # Desktop handoff
 
+## Windows Preview 3 release
+
+The release integrates the tested desktop work through `fd2d1ec` with the existing main history. Packaging includes the synthetic studio demo, project licence and versioned tunnel runtime notices. The older branch handoffs below record what was known at the time. The current outstanding milestone is the live provider and ChatGPT connector round trip. [Public release](https://github.com/RDS-Rath/CourseworkAgent/releases/tag/v0.1.0-preview.3)
+
 ## Milestone 9 completion
 
 On `feature/complete-rubric-grading`, based on `cb103e5`, the desktop reviewer inspects static SVG geometry, displays drawings and grades explicit checklist rules or qualitative score bands. The studio example uses a separate synthetic marking key. Original source weights alone give no grade.
 
 In the packaged Windows app, the rationale alone scored 25, a plan with the wrong shell width scored 80, and the complete submission scored 100. Editing the rationale in Work from 300 to 301 words changed 100 to 90 automatically. Restoring the text restored the score. The no-gap ZIP contains the original two files and a manifest recording the checks, points and hashes. Local edits can regrade automatically. For hosted model calls, use the review button to authorize a fresh call.
 
-Verification included 91 frontend tests, 63 native tests, a production build, a qualitative report through Magnitude and independent ZIP inspection. The QA projects are preserved. The public installer predates this change.
+Verification included 91 frontend tests, 63 native tests, a production build, a qualitative report through Magnitude and independent ZIP inspection. The QA projects are preserved. Preview 3 now distributes this change.
 
 The accepted scope is documented in [the complete studio walkthrough](examples/studio-review/complete). Pixel-level visual assessment and arbitrary file formats remain outside this version.
 
@@ -26,7 +30,7 @@ The frontend release build, 28 JavaScript tests and 61 native tests passed. Cove
 
 ## Milestone 7 software verification
 
-Branch `feature/verified-software-run` builds on `2958fe6`. In a packaged Windows build, I imported two studio room schedules, opened Local tools and cancelled the approval once for each. Neither ran until approved. Windows PowerShell 5.1.26100.10248 returned four data rows and three columns for the valid file. The invalid file returned two rows, three columns and one problem at record 3, line 3. Both reports took 0.4 seconds. [Successful result](docs/images/table-audit-passed.png) Â· [Failed result](docs/images/table-audit-failed.png)
+Branch `feature/verified-software-run` builds on `2958fe6`. In a packaged Windows build, I imported two studio room schedules, opened Local tools and cancelled the approval once for each. Neither ran until approved. Windows PowerShell 5.1.26100.10248 returned four data rows and three columns for the valid file. The invalid file returned two rows, three columns and one problem at record 3, line 3. Both reports took 0.4 seconds. [Successful result](docs/images/table-audit-passed.png) · [Failed result](docs/images/table-audit-failed.png)
 
 The frontend production build, 47 Rust tests and offline release build passed. Native tests include timeouts, non-zero process exits, capped output, quoted and multiline data. The first supported tool runs locally on Windows. Results are session-only.
 

@@ -1,5 +1,7 @@
 # Coding workflow
 
+For desktop releases, keep generated installers and downloaded dependencies out of Git. Build the NSIS package from the reviewed release tree, run the installed studio demo, then verify the public asset against its SHA-256 checksum.
+
 The AWS out-of-pocket budget for this project is £0. Use the synthetic demo and emulated services during development. Before any real deployment confirm the target has an active Free plan, the services are eligible and the user has authorized deployment. Avoid paid upgrades, automatic upgrade triggers and metered extras. If the plan is unknown or paid, keep working offline. Treat alerts and credit balances as information only. Keep credentials and account details out of the repository.
 
 Use Devin first for implementation tasks. Choose an available model within the included allowance for each task. Use local sessions for work that needs the existing checkout or virtual environment. Cloud sessions need a branch accessible from the remote and their own Linux virtual environment. Give each concurrent writer a separate branch and non-overlapping scope. Include the relevant acceptance criteria from ROADMAP.md.

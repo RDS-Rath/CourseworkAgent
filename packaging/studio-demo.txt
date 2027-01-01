@@ -1,0 +1,9 @@
+Pantheon | Studio walkthrough
+
+1. Open CourseworkAgent.exe in the installation folder. Choose New project.
+2. In Examples\Community art studio, select Studio brief.html and Assessment rubric.txt as coursework instructions. The supplementary rubric supplies six scoring rules for this fictional assignment.
+3. Open Rubric review and submission and tick both sources. Add Design rationale.txt and Dimensioned floor plan.svg as submission files.
+4. Review the files. Expand each check or inspect the drawing. The complete pair scores 100/100. With the rationale alone the score is 25/100.
+5. Export the complete submission ZIP. It contains your two original files and pantheon-review/manifest.json.
+
+These explicit checks run locally. For AI chat, connect your own local model service or provider in Settings.

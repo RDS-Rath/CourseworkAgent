@@ -1,10 +1,10 @@
-# CourseworkAgent on Windows
+# Pantheon on Windows
 
 ## Start a project
 
 The app opens on Home. Drop files onto the upload button or into an open project. To keep read access to a directory, choose **Link a local folder** at the bottom of New project. Use **Browse linked folder** to open subfolders and import files on demand. The installer includes the Community art studio example.
 
-I'm using the source build here. The downloadable Preview 1 still labels private notes as Chats and has no source picker or AI connection.
+Install [Windows Preview 3](https://github.com/RDS-Rath/CourseworkAgent/releases/tag/v0.1.0-preview.3) on D: and open **CourseworkAgent.exe**. Start the offline grading demo using **Examples/Start here.txt**. See the [complete studio walkthrough](examples/studio-review/complete).
 
 1. Open **New project**. Choose **Upload coursework files** to start with your brief, instructions or rubric. Review the suggested details. Review the suggested date and submission time against the source. Missing years and conflicting dates need confirmation. You can also choose **Enter details manually**. University and module are optional. They give the local model context when you send a question. Entering a name does not sign you in or fetch a syllabus.
 2. For more files, choose **Add sources** on the project page or use **+** under **Sources**. Select PDF, DOCX, XLSX, CSV, TSV, HTML, Markdown or text files. The app stores extracted text, PDF page labels and Excel sheet names and cell references. Document inputs support up to 16 MiB with a 1 MiB extracted text limit. PDF pages with little or no text are read offline with Windows OCR, using an installed recognizer language, for up to 50 pages per file. Check OCR text against the original. Word headers, footnotes, embedded images and spreadsheet formatting are outside the reader’s current coverage.
@@ -71,7 +71,7 @@ npm run tauri dev
 This starts Vite on `http://127.0.0.1:1420` (loopback only) and opens the app window
 against it with hot reload.
 
-Installer bundling is disabled (`bundle.active` is `false`) at this stage.
+The release uses NSIS with `packaging/windows.nsi`. Pass APP, OUTPUT, NODEDIR and TUNNELDIR defines to makensis. Use the release-built x64 executable, Node for Windows with its LICENSE and the Windows amd64 tunnel-client v0.0.23 distribution including its notices.
 
 ### Connect the desktop preview to ChatGPT
 
@@ -89,7 +89,7 @@ Saved keys are encrypted with Windows DPAPI for your Windows account and stored 
 
 Once the status reads **Tunnel ready**, open ChatGPT Plugins and add a custom MCP server using the same tunnel and the main channel. Try searching a distinctive phrase in the brief and ask ChatGPT to read the passage and return its citation. Paste that citation into **Open cited source** in Pantheon.
 
-For a developer build, place the official Windows tunnel-client.exe and node.exe in a tunnel-tools folder beside Pantheon.exe. The local studio preview includes both. See the [OpenAI setup guide](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels) for workspace access and key permissions.
+For a developer build, put the official Windows tunnel-client.exe and node.exe in a tunnel-tools folder beside the application executable. Preview 3 includes both tools and their notices. See the [OpenAI setup guide](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels) for workspace access and key permissions.
 
 ### Run a local table audit
 

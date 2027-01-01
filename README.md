@@ -1,43 +1,31 @@
 # Pantheon
 
-A Windows workspace for reading coursework briefs, checking requirements against the source and developing an editable work plan with a local AI model.
+Pantheon is a Windows coursework workspace. Start with a brief, follow each requirement back to its source, work with local AI agents and check the finished files against the rubric.
 
-**[Download the Windows installer](https://github.com/RDS-Rath/CourseworkAgent/releases/tag/v0.1.0-preview.2)** Â· [Build from source](DESKTOP.md) Â· [Feature list](featurelist.md)
+**[Download Pantheon Preview 3 for Windows x64](https://github.com/RDS-Rath/CourseworkAgent/releases/download/v0.1.0-preview.3/Pantheon-0.1.0-preview.3-windows-x64-setup.exe)** · [Release notes and checksum](https://github.com/RDS-Rath/CourseworkAgent/releases/tag/v0.1.0-preview.3)
 
-## Example: a community art studio
+The unsigned installer requires WebView2 and a writable D: drive. Open **CourseworkAgent.exe** in the install folder to launch Pantheon. For AI chat, connect Magnitude, Ollama or your own provider in Settings. The included studio scoring demo runs locally without a model account.
 
-A spatial design student has a 12 m Ã— 8 m shell to turn into an art studio. The fictional brief asks for a dimensioned floor plan and a 300-word rationale. The room schedule allocates 48 mÂ² to a workshop, 24 mÂ² to a gallery and the rest to storage, circulation and services. [Try the two sample files](examples/studio-floor-plan)
+## Try the studio demo
 
-![Dark desktop workspace showing the original studio brief beside three marking criteria, with spatial layout highlighted](docs/images/studio-brief-dark.png)
+A design brief asks for a 1:50 floor plan and a 300-word rationale. The installer includes the brief, a supplementary demo marking key and two finished files under **Examples → Community art studio**.
 
-Clicking **Spatial layout: 40%** highlights the sentence in the brief. The student can then ask for a work plan, request changes and approve a copy under **Work**.
+1. Create a project with **Studio brief.html** and **Assessment rubric.txt**.
+2. Open **Rubric review and submission** and select both sources. Add **Design rationale.txt** on its own. The drawing is missing and the rationale earns 25/100.
+3. Add **Dimensioned floor plan.svg** and review again. Expand a rule to see its evidence or inspect the drawing itself. The complete pair earns 100/100 against the six demo checks.
+4. Export the ZIP. It contains the two original files and a manifest with their hashes, the marks and the supporting evidence.
 
-![Dark desktop workspace with the approved studio work plan in the editor and the model conversation beside it](docs/images/studio-plan-dark.png)
+![Pantheon showing the floor plan beside the original studio brief](docs/images/studio-inspection.png)
 
-The approved document is a plan for completing the assignment. Drawing the floor plan is the student's next task.
+![Six studio grading checks with their marks in the desktop app](docs/images/studio-grade.png)
 
-## In the current source build
+## What else can I try?
 
-Drop a scanned brief, a Word rubric and supporting spreadsheets into one project. Pantheon reads scanned pages locally on Windows and shows the page or Word section beside a finding. [Try the library assignment](examples/milestone-3) Â· [See a Word citation](docs/images/library-word-citation.png)
+- Import an assignment folder, scanned PDF, Word rubric or spreadsheet. Follow citations back to their pages or sections. [Library assignment](examples/milestone-3)
+- Approve a work plan, answer an agent in chat and resume a paused run. [Studio agent run](docs/images/studio-run-decision.png)
+- Run an approved local table audit and inspect the row behind a failure. [Audit examples](examples/table-audit)
+- Generate and revise Word, PowerPoint, Python and notebook files. [Studio handover](examples/studio-handover)
 
-Start an agent run with Magnitude. The planner reads your brief, two specialists develop proposals and the reviewer checks them. Answer a question in chat or choose autonomous mode. Pause after a step and pick up after restarting. [See the studio run](docs/images/studio-run-decision.png)
+[Windows guide](DESKTOP.md) · [Milestones and remaining work](featurelist.md) · [Architecture](DESIGN.md) · [Build log](docs/build-log.md)
 
-The source build can also remember an OpenAI or Claude API key and a project's tunnel key on your Windows account, if you ask it to. This is implemented but not yet verified. [Setup and limits](DESKTOP.md#saved-keys)
-
-Run a local quality check on an imported spreadsheet saved as CSV or TSV. Pantheon shows the runtime and asks for approval, then flags malformed records by line. [Try the studio audit](examples/table-audit)
-
-Generate a Word handover report or a PowerPoint deck from the project brief. Review the proposed contents, compare revisions and restore earlier drafts in Work. [Try the studio handover](examples/studio-handover)
-
-Open **Rubric review and submission** to compare a finished deck with the brief. Expand a slide reference to read its supporting quote. You can export a draft ZIP with the original files and a record of any gaps. [Compare the two studio decks](examples/studio-review)
-
-Inspect the actual floor plan, check the rationale against a six-rule marking key and export the complete package. [Try the graded studio submission](examples/studio-review/complete)
-
-## Interview walkthrough
-
-Open the studio example from the two included sample files. Select the spatial-layout criterion to highlight its source, ask Magnitude for a plan, then approve the plan into Work. Use the screenshots above to show the same path offline. The public Preview 2 installer still uses the original CourseworkAgent name.
-
-## Try it
-
-Install the unsigned preview on a writable D: drive with WebView2. Open **New project** and drop the two files from the installer's **Examples** folder onto the upload button. **Link a local folder** at the bottom lets you browse a folder and import individual files later. Local AI chat works with Magnitude or Ollama.
-
-Copyright Â© 2026 Rishidevrath Shetty. All rights reserved. [Personal preview licence](LICENSE).
+Copyright © 2026 Rishidevrath Shetty. All rights reserved. [Personal preview licence](LICENSE).

@@ -1,5 +1,7 @@
 # CourseworkAgent architecture
 
+Preview 3 ships a Tauri desktop shell, React workspace, native Windows adapters and local SQLite persistence. Review works on the selected file bytes. Static SVG inspection and explicit checklists run locally. Model-assisted score bands require a supported rubric and a verifiable quotation. Export packages include the originals and evidence manifest. [Walkthrough](examples/studio-review/complete)
+
 I'm starting with Windows. I want to be able to open a project on a train, read the brief and carry on editing without signing in. A model or a remote machine should only come into it when the work needs one. This document describes the design. The [feature list](featurelist.md) shows which parts work today.
 
 ## A project is the unit of work

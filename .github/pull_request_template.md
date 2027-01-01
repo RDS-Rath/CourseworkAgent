@@ -1,5 +1,7 @@
 ## What changed?
 
+For a Windows release, include the installed-app checks, public download and checksum verification in the test summary.
+
 ## How did you test it?
 
 ## Does this affect saved projects or deployment?

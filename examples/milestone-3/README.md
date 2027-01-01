@@ -1,5 +1,7 @@
 # Milestone 3 fixture pack: coursework formats
 
+Run this example with [Pantheon Preview 3 for Windows](https://github.com/RDS-Rath/CourseworkAgent/releases/tag/v0.1.0-preview.3).
+
 Synthetic coursework for testing the reader's Milestone 3 formats: PDF text, scanned PDF pages, Word headings and tables, Excel cells, CSV and TSV. Every college, module, room and request is fictional. The request log has no personal data.
 
 The eight sample files are ready to import together. The desktop check used the Windows English OCR recognizer.

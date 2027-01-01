@@ -1,5 +1,7 @@
 # Try the studio rubric review
 
+Run this example with [Pantheon Preview 3 for Windows](https://github.com/RDS-Rath/CourseworkAgent/releases/tag/v0.1.0-preview.3).
+
 Create a project with the [studio brief](../studio-floor-plan/Studio%20brief.html). Connect Magnitude, open **Rubric review and submission** in the chat pane and select the brief.
 
 1. Add [the two-slide draft](Studio%20slides.pptx) under **Files to submit** and choose **Review selected files**. It assigns areas to two rooms and gives no visitor route.

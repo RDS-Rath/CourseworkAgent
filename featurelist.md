@@ -1,6 +1,6 @@
 # Feature list
 
-Milestone 5 preview: OpenAI and Claude have session-only key fields in Settings. Project source search and passage reading pass local MCP checks. Successful hosted replies and a live ChatGPT connector round trip are still pending. [Build evidence](docs/build-log.md)
+Preview 3 ships the tested local coursework workflow. Milestone 5 remains partial. The integration notes below the milestone table record earlier checkpoints.
 
 [Roadmap](ROADMAP.md) gives the acceptance tests. [Design](DESIGN.md) describes how the parts fit together.
 
@@ -37,7 +37,7 @@ The checks below track the complete student workflow. Individual desktop feature
 | 2 | Guide the first decision and build a plan | Verified for fixed and open topics. Request a draft directly, or explore three suggested topics and supply a custom choice. Revise in chat and approve a copy in Work. |
 | 3 | Read more coursework formats | Verified on Windows with [eight sample files](examples/milestone-3). Imported a native PDF, a scan, a mixed PDF, two Word documents, XLSX, CSV and TSV together. Checked page numbers, nested Word citations, tables and the saved submission time. |
 | 4 | Improve retrieval and source history | Verified. Search full imported text and show skipped sources per reply. Reimporting a changed filename creates a numbered copy. A saved citation still opened its original passage after a same-name reimport in the Windows test. |
-| 5 | Bring your own agent and MCP tools | Pending. Connect a userâ€™s Codex or Claude Code CLI to project-scoped search_sources and read_passage tools and follow its citation in the IDE. |
+| 5 | Provider connections and project MCP tools | Partial. Local source search, passage lookup, citation reopening and per-project tunnel settings are implemented. Remaining acceptance checks are live OpenAI and Anthropic replies and a complete ChatGPT web connector search, read and citation round trip. |
 | 6 | Coordinate agents | Verified in the packaged Windows app with local Magnitude. The planner asks in chat, two specialists draft concurrently and the reviewer checks their work. Restart restored a pending question and a paused stage. Applying one proposal blocked the other from overwriting it. [Run walkthrough](HANDOFF.md#milestone-6-agent-coordination) |
 | 7 | Run software and verify results | Verified in the Windows app. Discovered PowerShell, approved a real CSV audit, inspected counts and checked a malformed row against the error record and line. [Try both inputs](examples/table-audit) |
 | 8 | Create and revise deliverables | Verified for Word, PowerPoint, Python and Jupyter exports in the Windows app. Preview a new file or compare a revision, accept it into Work, then restore a saved version after reopening the project. [Try the studio handover](examples/studio-handover) |
@@ -69,7 +69,7 @@ The checks below track the complete student workflow. Individual desktop feature
 
 - [D1.1](https://github.com/RDS-Rath/CourseworkAgent/commit/a56c76e83f94be96cc36c1fb4f123f41bbe3dfc3) opened on an empty Home screen, rejected a missing title, created a project and reopened it in the same session.
 - [D1.2](https://github.com/RDS-Rath/CourseworkAgent/commit/f00ee42b17e6a27f4972124f75c0774333d6fd39) kept drafts separate across two chats and retained them after hiding the explorer and returning Home. Threads hold local notes only.
-- [D1.3](https://github.com/RDS-Rath/CourseworkAgent/commit/da7420b8f9d314941f4d6a5c3917e2d7e31f9ec0) retained edits across chat switches and after closing and reopening the document. Both dividers responded to drag and arrow keys. Inspected the workspace at 1180 Ã— 760 and 880 Ã— 600.
+- [D1.3](https://github.com/RDS-Rath/CourseworkAgent/commit/da7420b8f9d314941f4d6a5c3917e2d7e31f9ec0) retained edits across chat switches and after closing and reopening the document. Both dividers responded to drag and arrow keys. Inspected the workspace at 1180 × 760 and 880 × 600.
 
 - [D1.4](https://github.com/RDS-Rath/CourseworkAgent/commit/60a2e42) switched to Dark, applied a custom purple and changed the reading size in the Windows editor.
 - [D1.5](https://github.com/RDS-Rath/CourseworkAgent/commit/22e854cff426cc6e9f986741b2a69cc77d58db0a) renamed a project, checked the deadline from Home, restored a deleted project, document and conversation, and verified the unsent draft. I cancelled permanent deletion once before confirming it.
