@@ -45,3 +45,14 @@ test("a reply citing a whole short brief can be saved", () => {
   const saved = reducer(state, { type: "setAssistantMessages", projectId, messages });
   assert.doesNotThrow(() => serializeState(saved));
 });
+
+test("restoring a specialist proposal keeps the accepted edit in Work history", () => {
+  const { state, projectId, docId } = fixture();
+  const applied = reducer(state, { type: "applyProposal", projectId, docId, expectedBody: "Original", body: "Specialist edit" });
+  const accepted = applied.projects[0].docs[0];
+  assert.equal(accepted.body, "Specialist edit");
+  const restored = reducer(applied, { type: "restoreWorkVersion", projectId, docId, version: 0, expectedRevision: accepted.revision });
+  const doc = restored.projects[0].docs[0];
+  assert.equal(doc.body, "Original");
+  assert.deepEqual(doc.versions, ["Original", "Specialist edit"]);
+});
