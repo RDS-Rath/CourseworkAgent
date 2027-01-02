@@ -2,7 +2,7 @@
 
 Pantheon is a desktop workspace for coursework. Drop in an assignment brief and its supporting files, and Pantheon helps you answer three questions: **What do I need to make? Where do I start? What’s still missing?**
 
-**[Download Pantheon for Windows](https://github.com/RDS-Rath/CourseworkAgent/releases/download/v0.1.0-preview.3/Pantheon-0.1.0-preview.3-windows-x64-setup.exe)** · [Installation guide](DESKTOP.md) · [Release notes](https://github.com/RDS-Rath/CourseworkAgent/releases/tag/v0.1.0-preview.3)
+**[Download Pantheon for Windows](https://github.com/RDS-Rath/Pantheon/releases/download/v0.1.0-preview.3/Pantheon-0.1.0-preview.3-windows-x64-setup.exe)** · [Installation guide](DESKTOP.md) · [Release notes](https://github.com/RDS-Rath/Pantheon/releases/tag/v0.1.0-preview.3)
 
 ![A studio assignment open in Pantheon, with the original brief on the left and the student's dimensioned floor plan on the right](docs/images/studio-inspection.png)
 
